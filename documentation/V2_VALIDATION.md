@@ -71,11 +71,19 @@ not mean those gates have passed.
 
 ## Dependency audit
 
-The production dependency audit reports zero known vulnerabilities. A compatible
-TypeScript ESLint update from 8.72.1 to 8.73.0 removed the old minimatch finding;
-14 development dependency entries remain flagged high through picomatch and its
-lint/glob dependents. Registry latest picomatch 4.0.7 is still in the reported
-vulnerable range. No forced framework downgrade or cross-major override was
-introduced. This is not a clean full-tree audit; upstream tooling remediation
-remains tracked. These counts describe affected dependency entries, not 14
-independent runtime vulnerabilities.
+Rechecked 2026-11-18 using `npm audit --json`: zero known vulnerabilities across
+production and development dependencies. No package or lockfile changes were
+made during this recheck. The earlier 14 development findings are no longer
+reported by the current audit response; this is not evidence that a local code
+patch fixed them. Audit status depends on the advisory data and should be checked
+again before deployment.
+
+## Resume verification — 2026-11-18
+
+Repository implementation remains unchanged since the saved checkpoint. The
+user-owned compose.yaml edit is preserved. A fresh Places request still returned
+HTTP 403 PERMISSION_DENIED, with the generic diagnostic “The caller does not have
+permission.” That response does not identify whether billing, API enablement,
+key restrictions, or another provider setting is responsible.
+GOOGLE_ROUTES_SERVER_API_KEY remains absent from the local .env. No secret values
+were printed. Live Routes, signed-in staging, and deployment gates remain open.

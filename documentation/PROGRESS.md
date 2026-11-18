@@ -203,3 +203,17 @@ Commit convention: Conventional Commits, one focused change per commit.
 - Core v2 implementation/controlled automated acceptance is complete. Live
   Google/Clerk staging and deployment/operator checks are blocked externally;
   this is not a claim of a verified production release. See V2_VALIDATION.md.
+
+
+## Resumed verification — 2026-11-18
+
+- Resumed from RESUME.md and confirmed implementation commits are intact.
+- Retried a minimal Google Places request: still HTTP 403 PERMISSION_DENIED with
+  generic permission diagnostic. No key values exposed or committed.
+- Dedicated GOOGLE_ROUTES_SERVER_API_KEY remains absent; requested working
+  provider configuration and staging URL to continue external verification.
+- Fresh full npm audit reports zero known vulnerabilities (production and dev).
+  No dependency changes were made. This supersedes the prior reported count,
+  without claiming a local patch resolved the former upstream advisory.
+- Updated checkpoint and validation report. User-owned compose.yaml preserved.
+  Code and automated acceptance remain complete; live release gates remain open.

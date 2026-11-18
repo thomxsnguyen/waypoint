@@ -32,9 +32,10 @@ implementation or expand into v3 without a new request.
    has not been supplied. Automated Clerk/Google doubles do not cover this gate.
 4. Complete deployment/operator checks, including backups and monitoring, for
    the selected hosting target. No production deployment has been verified.
-5. Recheck development dependency advisories when resuming: the last audit had
-   zero production findings and 14 affected development entries through
-   picomatch. These are dated results, not a claim about future package status.
+5. Recheck dependency advisories before deployment. On 2026-11-18 the full npm
+   audit reported zero known vulnerabilities without dependency changes. The
+   prior 14 development findings are no longer reported; this is dated evidence,
+   not a guarantee about future advisory status.
 
 ## Working agreement
 
@@ -44,3 +45,11 @@ Keep live-provider verification distinct from automated fixtures. Do not add AI,
 budgets, booking, collaboration, or other v3 features to fill a configuration wait.
 
 Suggested resume request: “Resume Waypoint v2 from documentation/RESUME.md.”
+
+## Latest resume attempt — 2026-11-18
+
+Re-read checkpoint and validation evidence, inspected repository state, and
+retried the Places diagnostic. Still HTTP 403 PERMISSION_DENIED; dedicated Routes
+key absent. Requested corrected provider configuration and staging URL. Updated
+full dependency audit status to zero findings. No implementation changes or
+repeat automated-suite run were needed for these documentation-only updates.
