@@ -279,6 +279,11 @@ export default function Itinerary() {
       )}
       {optimizing && day && (
         <OptimizationDialog
+          key={day.id}
+          onRefresh={() => {
+            days.reload();
+            places.reload();
+          }}
           tripId={trip.id}
           timezone={trip.timezone}
           day={day}

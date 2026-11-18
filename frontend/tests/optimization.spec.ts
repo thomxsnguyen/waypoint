@@ -91,6 +91,9 @@ test("review, cancel, stale approval, apply and reload", async ({
   });
   await dialog.getByRole("button", { name: "Apply proposed schedule" }).click();
   await expect(dialog.getByRole("alert")).toContainText("itinerary changed");
+  await expect(page.locator(".activity-card").first()).toContainText(
+    "Edited in another tab",
+  );
   await expect(
     dialog.getByRole("button", { name: "Apply proposed schedule" }),
   ).toHaveCount(0);

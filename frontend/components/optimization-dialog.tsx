@@ -32,6 +32,7 @@ export function OptimizationDialog({
   places,
   onClose,
   onSaved,
+  onRefresh,
 }: {
   tripId: string;
   timezone: string;
@@ -39,6 +40,7 @@ export function OptimizationDialog({
   places: SavedPlace[];
   onClose: () => void;
   onSaved: () => void;
+  onRefresh: () => void;
 }) {
   const api = useAPI();
   const [busy, setBusy] = useState(false);
@@ -49,7 +51,9 @@ export function OptimizationDialog({
     const activity = day.activities.find((a) => a.id === id);
     return (
       places.find((p) => p.id === activity?.saved_place_id)?.details?.name ||
-      `Activity ${day.activities.findIndex((a) => a.id === id) + 1} (place details unavailable)`
+      (activity
+        ? `Activity ${day.activities.findIndex((a) => a.id === id) + 1} (place details unavailable)`
+        : "Activity (refreshing place details)")
     );
   }
   async function generate(e: FormEvent<HTMLFormElement>) {
@@ -120,6 +124,7 @@ export function OptimizationDialog({
         `${(e as Error).message} Generate a new preview before applying.`,
       );
       setPreview(null);
+      onRefresh();
     } finally {
       setBusy(false);
     }
