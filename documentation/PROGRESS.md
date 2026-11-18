@@ -1,5 +1,7 @@
 # Project progress
 
+Latest checkpoint: [RESUME.md](RESUME.md), saved 2026-11-18 for continuing later.
+
 Initial scope: finish and verify the v1 manual trip planner. On 2026-11-17,
 the user authorized v2 single-day smart planning under the project scope.
 AI, collaboration, budgets, and booking remain outside this work.

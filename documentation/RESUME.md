@@ -1,0 +1,46 @@
+# Resume checkpoint — 2026-11-18
+
+The user requested saving progress so remaining verification can be handled later.
+Resume from this file, then read PROGRESS.md and V2_VALIDATION.md. Do not restart
+implementation or expand into v3 without a new request.
+
+## Saved state
+
+- V2 implementation and controlled automated acceptance are complete through
+  commit `bfcd10b`. This does not establish production release readiness.
+- Implemented: single-day proposals; walking/driving/transit estimates; optional
+  starting place; fixed starts and visiting windows; comparison UI; explicit
+  approval; transactional apply with stale-plan protection.
+- Last verified 2026-11-17: Go race/PostgreSQL tests, vet, frontend typecheck/lint,
+  production build, production test-auth isolation, and three browser scenarios.
+- Benchmark results and implementation limits are in V2_VALIDATION.md.
+- Only `compose.yaml` has an existing user-owned uncommitted edit. Preserve it;
+  do not include it incidentally in a commit. Other implementation work is committed.
+- The isolated `waypoint-mvp-test-db` container was stopped after validation.
+
+## Deferred work, in order
+
+1. Recheck local configuration without printing secrets. Last checked, `.env`
+   contained a server Maps key but no `GOOGLE_ROUTES_SERVER_API_KEY`. Google
+   Places returned HTTP 403 PERMISSION_DENIED during live smoke setup. The cause
+   is not established; verify API enablement, key restrictions, and billing.
+2. Once configured, run the opt-in Routes smoke documented in README.md with two
+   nearby real place IDs. It makes paid requests (12 matrix elements). Never
+   commit keys or print their values.
+3. Verify a real signed-in journey: create trip, save places, preview, cancel,
+   approve, reload, and check isolation using a second account. A staging URL
+   has not been supplied. Automated Clerk/Google doubles do not cover this gate.
+4. Complete deployment/operator checks, including backups and monitoring, for
+   the selected hosting target. No production deployment has been verified.
+5. Recheck development dependency advisories when resuming: the last audit had
+   zero production findings and 14 affected development entries through
+   picomatch. These are dated results, not a claim about future package status.
+
+## Working agreement
+
+Stay within v2 scope. Write a Markdown plan before a new feature/fix, use meaningful
+tests, record actual results, and make frequent focused Conventional Commits.
+Keep live-provider verification distinct from automated fixtures. Do not add AI,
+budgets, booking, collaboration, or other v3 features to fill a configuration wait.
+
+Suggested resume request: “Resume Waypoint v2 from documentation/RESUME.md.”
