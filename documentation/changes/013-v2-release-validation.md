@@ -20,3 +20,16 @@ minimatch dependency range; update that existing transitive dependency and rerun
 checks. Do not force a framework downgrade or override picomatch across major
 versions. Registry latest picomatch is 4.0.7 and remains inside its reported
 vulnerable range, so document unresolved upstream tooling findings honestly.
+
+Final UI review: on failed/stale approval, refresh the day's activities and saved
+places before the next comparison so another-tab changes are reflected in names
+and constraint controls. Keep the error visible and old approval cleared. Cover
+this by asserting another-tab notes are refreshed immediately after rejection.
+
+Final verification: fresh Go race suite with PostgreSQL, vet, test-only API build,
+frontend typecheck/lint/production build, and production test-auth isolation passed.
+The final browser suite passed all three scenarios (13.7 seconds), including
+refreshing another-tab notes after stale approval, origin/transit/window preview,
+explicit apply, and reload persistence. Benchmarks and audit limitations are
+recorded in V2_VALIDATION.md. Live Places resolution returned 403; successful
+Google/Clerk staging verification remains blocked on external configuration.
