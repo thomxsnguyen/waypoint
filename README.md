@@ -2,9 +2,9 @@
 
 A personal trip planner built from the [MVP implementation guide](documentation/implementation/WAYPOINT_MVP_IMPLEMENTATION.md). Next.js / React / TypeScript, a Go API, and PostgreSQL.
 
-Implemented: Clerk accounts, owned trip CRUD, Google Places search, saved places and notes, day-by-day activity editing, accessible ordering, and synchronized Google Maps markers. No route optimization, budgets, reservations, AI, collaboration, or background workers.
+Implemented: Clerk accounts, owned trip CRUD, Google Places search, saved places and notes, day-by-day activity editing, accessible ordering, and synchronized Google Maps markers. V2 adds single-day optimization with walking/driving/transit estimates, a starting place, visiting windows, fixed starts, and explicit preview approval. Budgets, booking, AI, collaboration, and background workers remain outside this release.
 
-**Release status:** The MVP code and automated checks are implemented. Production release still requires your Clerk and Google credentials, a deployment target, and a live-provider staging smoke test. Automated browser tests use external-service doubles and a real Go API/PostgreSQL database; they do not prove a live Clerk login or Google billing/key configuration.
+**Release status:** V2 implementation and controlled automated validation are complete; live-provider and deployment verification remain external gates. The current server Maps key returned Google HTTP 403 during live smoke setup. See the [v2 validation record](documentation/V2_VALIDATION.md) for evidence, limits, and remaining gates. Production release requires working Clerk/Google configuration, a deployment target, and a signed-in staging smoke test. Automated browser tests use external-service doubles and a real Go API/PostgreSQL database; they do not prove a live Clerk login or Google billing/key configuration.
 
 ## Run locally
 
@@ -87,7 +87,7 @@ Go tests also exercise real RSA-signed session tokens through Clerk's official v
 
 The API verifies every resource's owner, including day/activity IDs. Composite foreign keys prevent cross-trip activity references. Mutations lock the trip row so date edits, place removal, appends, reorders, and deletions cannot race across tabs. A reorder must be an exact permutation; positions remain contiguous. Concurrent edits use last successful write wins, followed by a frontend refetch.
 
-Dates are calendar dates; activity times are local wall-clock values in the trip's IANA time zone. Trip dates expand automatically. Shortening a range that contains activities returns `409`. Activity ordering is authoritative; entering a time does not reorder anything. Activities ending after midnight show a warning without moving days. Conflict solving is not implemented.
+Dates are calendar dates; activity times are local wall-clock values in the trip's IANA time zone. Trip dates expand automatically. Shortening a range that contains activities returns `409`. Activity ordering is authoritative; entering a time does not reorder anything. Activities ending after midnight show a warning without moving days. Manual editing does not automatically resolve conflicts; the optional v2 preview checks day bounds, fixed starts, and supplied visiting windows before approval.
 
 Saved places store Google place IDs and user-created notes only. Display details and coordinates are resolved on reads and are not persisted. Missing provider details preserve saved places/activities and omit unavailable markers. Repeated saves return the existing row without replacing notes. Removing a referenced saved place returns `409` until its activities are removed. Removing a trip deletes all its dependent planning data.
 
@@ -117,7 +117,7 @@ Test restores before relying on backups. The down migration drops all planning t
 
 Implementation follows [Clerk's Next.js integration](https://clerk.com/docs/nextjs/getting-started/quickstart) and [official Go session verification](https://clerk.com/docs/guides/sessions/verifying), plus [Google Places field masks](https://developers.google.com/maps/documentation/places/web-service/choose-fields), [storage/attribution policies](https://developers.google.com/maps/documentation/places/web-service/policies), and [advanced map markers](https://developers.google.com/maps/documentation/javascript/advanced-markers/basic-customization). Review provider terms for your billing region before deployment.
 
-## v2 backend preview (in progress)
+## v2 smart planning
 
 The API can preview a single day's optimized order using Google Routes estimates.
 The API also supports explicit approval with stale-plan protection. On the itinerary screen, choose **Optimize day**, set day bounds, optional visiting windows, and any fixed starts,
@@ -134,14 +134,35 @@ docker compose -f compose.yaml -f compose.routing.yaml up --build
 ```
 
 Absent routing credentials leave manual planning available; preview returns an
-unavailable error when estimates are needed. The preview supports WALK and
-traffic-unaware DRIVE, up to 20 activities, with no automatic provider retries.
+unavailable error when estimates are needed. The preview supports WALK and traffic-unaware DRIVE for up to 20 activities
+plus an optional saved starting place. TRANSIT supports ten locations total and
+rechecks legs at actual scheduled departures, within seven days past / 100 days
+future; DST-transition days are explicitly unsupported. There are no automatic
+provider retries.
 Its in-memory rate limits assume one API instance and reset on restart; configure
-Google project spending/quota controls as well. Estimates exclude the first-stop
-approach and return leg, do not verify venue opening hours, and are not guaranteed optimal.
+Google project spending/quota controls as well. First-stop travel is included when
+a starting place is selected. Return travel is excluded. Estimates do not verify
+venue opening hours and are not guaranteed optimal.
 Visiting windows are supplied by you for each preview; each complete visit must
 fit within its window. These constraints are not saved as reusable opening hours.
 A preview never saves changes. Applying its server-issued approval ID saves the
 reviewed order and start times atomically. IDs expire after ten minutes and on API
 restart; approvals support one API instance. Automated tests use a fake Routes provider; live
 provider verification is still required before release.
+
+
+### Optional live Routes smoke
+
+The normal suite never calls paid Google services. After configuring a valid
+Routes server key, export `GOOGLE_ROUTES_SERVER_API_KEY` and
+`ROUTES_SMOKE_PLACE_IDS` (two distinct nearby Google place IDs, comma-separated),
+then run from backend:
+
+```sh
+WAYPOINT_LIVE_ROUTES=1 go test ./internal/routing -run TestLiveGoogleRoutes -v -count=1
+```
+
+This makes 12 matrix-element requests across walking, driving, and transit. It
+checks provider responses and a controlled feasible proposal; it does not replace
+a live Clerk sign-in → preview → approve → reload staging journey. Credentials
+must remain in local environment/secrets configuration and must never be committed.

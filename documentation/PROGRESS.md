@@ -173,3 +173,31 @@ Commit convention: Conventional Commits, one focused change per commit.
   time persistence after reload. Mobile controls inspected and overflow checked.
 - Remaining v2: starting location, transit/departure semantics, controlled
   benchmarks, live-provider staging verification, and existing release caveats.
+
+## v2 final implementation and validation — 2026-11-17
+
+- Starting-location support: one owned saved place, first-leg time/cost included,
+  up to 20 activities plus origin for WALK/DRIVE. No return-leg promise.
+- Transit: explicit trip-local departure, ten-location cap, supported date range,
+  rejection of DST-transition days, and actual-departure rechecks for original
+  and candidate schedules before approval. Budget covers all potential rechecks.
+- Combined browser flow covers transit + origin + visiting window, cancel,
+  stale approval, apply, and reload. Failed approvals refresh source data so
+  another-tab edits appear before regeneration.
+- Reproducible quality fixtures and 5/10/20-activity allocation/runtime benchmarks
+  added. Results and limitations are in V2_VALIDATION.md. The five-stop heuristic
+  matched exhaustive optimum on that one controlled fixture only.
+- Fresh Go race suite with PostgreSQL, vet, test-API compilation, frontend
+  typecheck/lint/build, and production test-auth isolation check passed. Final
+  browser suite results are recorded in the validation report.
+- Compatible TypeScript ESLint 8.73.0 removes the minimatch finding. Production
+  dependency audit: zero known vulnerabilities. Fourteen development dependency
+  entries remain flagged high through upstream picomatch; no incompatible
+  overrides or forced framework downgrades were used.
+- Added opt-in live Routes smoke (12 matrix elements); ordinary tests stay offline
+  from providers. Attempted live setup using the user's configured server Maps
+  key failed at Places with HTTP 403 PERMISSION_DENIED. No credentials printed
+  or committed. Dedicated Routes key and staging URL remain unavailable.
+- Core v2 implementation/controlled automated acceptance is complete. Live
+  Google/Clerk staging and deployment/operator checks are blocked externally;
+  this is not a claim of a verified production release. See V2_VALIDATION.md.

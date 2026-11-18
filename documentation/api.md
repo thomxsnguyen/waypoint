@@ -1,4 +1,4 @@
-# Waypoint MVP API
+# Waypoint API
 
 Base path: `/api/v1`. Protected requests require `Authorization: Bearer <Clerk session token>`. Bodies use `Content-Type: application/json`; unknown fields are rejected. Ownership always comes from the verified subject. A missing or not-owned resource returns `404`.
 
@@ -58,7 +58,7 @@ Responses use `Cache-Control: no-store`. `X-Request-ID` correlates structured lo
 
 Concurrent writes are serialized per trip. The last successful edit wins; clients refetch after mutation. A failed reorder/date change rolls back the entire transaction. Authentication uses the Clerk SDK with signature, expiry/not-before, exact issuer, authorized browser origin, session identity, and optional audience checks.
 
-## v2 optimization preview (backend milestone)
+## v2 optimization preview
 
 `POST /api/v1/trips/{trip}/days/{day}/optimization-preview` requires the trip
 owner's session. Example body:
@@ -67,9 +67,10 @@ owner's session. Example body:
 {"travel_mode":"WALK","start_minute":540,"end_minute":1080,"fixed_activity_ids":[]}
 ```
 
-Modes: WALK or DRIVE (traffic-unaware). Bounds are integer local wall-clock
+Modes: WALK, DRIVE (traffic-unaware), or TRANSIT. Bounds are integer local wall-clock
 minutes in the trip's IANA time zone, between 0 and 1440, with end after start.
-Up to 20 activities. Fixed IDs must uniquely identify this day's activities with
+Up to 20 activities for walking/driving; transit allows ten locations including
+an optional starting place. Fixed IDs must uniquely identify this day's activities with
 saved start times. Other saved times are informational and can shift in preview.
 
 The standard `data` envelope includes day_id, timezone, travel_mode, original,
@@ -82,11 +83,12 @@ No saved order, times, or notes change during preview. Feasible previews include
 an approval_id and expires_at; infeasible previews return null for both.
 Approval IDs expire after ten minutes and become invalid on API restart.
 
-Errors include 400 for invalid input/over 20 activities, 404 for a foreign trip
+Errors include 400 for invalid input or exceeded mode limits, 404 for a foreign trip
 or nonmember day, 429 for route quotas, and 503 for unconfigured/timed-out routing.
 Provider response errors use 502. Budgets are 800 elements/user/minute and 4000
-per API instance/minute, charged before requests (including failures); n stops
-cost n*n elements for n>=2. These are separate from existing API/Places limits.
+per API instance/minute, charged before requests (including failures); n locations (including origin)
+cost n*n elements for n>=2. Transit additionally reserves 8*activity_count elements
+for worst-case original/proposed leg rechecks. These are separate from existing API/Places limits.
 
 
 ## v2 optimization approval
@@ -127,3 +129,23 @@ The response echoes supplied windows. These are user-entered constraints for the
 current preview, not verified venue opening hours. They are not persisted as
 reusable constraints: approval saves only the reviewed activity order/start times.
 Changing a window in the UI discards its previous preview and approval.
+
+
+### Starting place and transit
+
+Optional `origin_saved_place_id` must identify a saved place owned by this trip.
+Day start becomes departure from that place. Include origin-to-first-activity
+travel in schedule feasibility and savings. The origin is not an extra activity;
+return travel is excluded. Empty/omitted origin means start at the first activity.
+
+For TRANSIT, the trip day and day-start minute determine departure in the trip's
+IANA zone. Dates must be within seven days past / 100 days future. DST-transition
+days are rejected with 400 because the local-minute model cannot distinguish
+ambiguous/skipped hours. Walking/driving support 21 matrix locations (20 activities
+plus origin); transit supports ten. These limits apply before provider calls.
+
+Transit first samples a matrix, then rechecks the original/proposed route at
+actual leg departure times, accounting for durations and waiting. A sampled
+candidate that becomes infeasible or no longer improves a feasible original is
+replaced by the rechecked original. No approval is issued for infeasible results.
+The heuristic may miss a different feasible route; estimates are not guarantees.

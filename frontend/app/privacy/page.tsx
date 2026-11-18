@@ -17,8 +17,9 @@ export default function Privacy() {
       </p>
       <p>
         Place search sends your search text and destination to Google. Resolving
-        saved places sends their Google place identifiers. Loading the map
-        connects your browser to Google. See the{" "}
+        saved places sends their Google place identifiers. Travel-time estimates
+        send Google place identifiers, travel mode, and transit departure times
+        to Google. Loading the map connects your browser to Google. See the{" "}
         <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.
       </p>
       <p>

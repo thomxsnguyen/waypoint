@@ -8,7 +8,8 @@ export default function Terms() {
         Waypoint helps you organize personal travel plans. You control your
         itinerary and are responsible for confirming place details, opening
         times, bookings, and your travel arrangements. Waypoint does not make
-        bookings or provide route optimization.
+        bookings. Optional schedule suggestions use estimated travel times and
+        are saved only when you approve them.
       </p>
       <p>
         Map and place information is supplied by Google. By using these
