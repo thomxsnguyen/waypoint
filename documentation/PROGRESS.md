@@ -217,3 +217,15 @@ Commit convention: Conventional Commits, one focused change per commit.
   without claiming a local patch resolved the former upstream advisory.
 - Updated checkpoint and validation report. User-owned compose.yaml preserved.
   Code and automated acceptance remain complete; live release gates remain open.
+
+## Local verification selected — 2026-11-18
+
+- User chose local verification and confirmed there is no staging environment.
+- Production Docker images built; Waypoint DB/API healthy, web running on 3000.
+- HTTP checks passed for public pages, health, anonymous/invalid-token rejection,
+  and CORS rejection. No development data was deleted or test auth enabled.
+- Browser connection unavailable; discovery returned no browsers. Requested local
+  sign-in and a browser connection for interactive verification. No credentials
+  or session tokens requested.
+- Left Waypoint services running; other projects' containers untouched. Google
+  configuration remains a separate blocker to live place/routing operations.

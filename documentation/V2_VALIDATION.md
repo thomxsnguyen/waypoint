@@ -87,3 +87,21 @@ permission.” That response does not identify whether billing, API enablement,
 key restrictions, or another provider setting is responsible.
 GOOGLE_ROUTES_SERVER_API_KEY remains absent from the local .env. No secret values
 were printed. Live Routes, signed-in staging, and deployment gates remain open.
+
+## Local production-stack verification — 2026-11-18
+
+User selected local verification; no staging environment yet. Built and started
+`docker compose -f compose.yaml -f compose.routing.yaml up -d --build` using the
+existing local environment. API and PostgreSQL report healthy; web is running at
+http://localhost:3000, API at http://localhost:8080. Existing DB volume preserved;
+other projects' containers were not changed.
+
+Direct HTTP checks passed: /health 200; anonymous /api/v1/trips 401; invalid-token
+/api/v1/trips 401; disallowed Origin 403; home, trips, terms, and privacy pages 200.
+These checks used the production containers, not the build-tagged test API.
+They do not establish successful Clerk authentication or the signed-in user flow.
+
+Browser runtime reported no connected browsers (empty discovery list). Requested
+the user to sign in locally and connect a browser, or perform the interactive
+check manually. Containers are intentionally left running for that verification.
+Routes key remains unconfigured and the last live Places request returned 403.
