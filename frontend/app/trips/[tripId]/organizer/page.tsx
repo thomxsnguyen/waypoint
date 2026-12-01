@@ -113,6 +113,7 @@ function Workspace({ id }: { id: string }) {
   async function save(change: Partial<Organizer>) {
     setBusy(true);
     setError("");
+    if (change.packing) setSaved({ ...current, packing: change.packing });
     try {
       setSaved(
         await api<Organizer>(path, json("PUT", { ...current, ...change })),
@@ -120,6 +121,7 @@ function Workspace({ id }: { id: string }) {
       return true;
     } catch (e) {
       setError((e as Error).message);
+      setSaved(current);
       if (e instanceof APIError && e.status === 409) resource.reload();
       return false;
     } finally {
@@ -218,7 +220,7 @@ function Workspace({ id }: { id: string }) {
           <h3>Packing list</h3>
           <Rows
             items={o.packing.map((p, i) => (
-              <label>
+              <label key={i}>
                 <input
                   type="checkbox"
                   checked={p.packed}

@@ -16,3 +16,5 @@ Trip organizer UI and destination-aware discovery implemented. Expenses and budg
 Itinerary export is available from the itinerary view. The print layout includes every day, activity times, durations, notes and available place attribution. Browser print supports saving a PDF. TypeScript passed.
 
 Optional AI suggestions use a server-configured Ollama model and send only the destination on explicit request. The UI is hidden when the provider is unconfigured. The export nullability issue found during typechecking was corrected; typecheck now passes.
+
+December 1 verification passed: Go race suite against isolated PostgreSQL, go vet, frontend typecheck, ESLint, production build and production test-login isolation. All four Chromium journeys passed, including packing state after reload, categorized expenditure, reservations, second-city search and print media for a populated itinerary. API coverage includes owner isolation, stale writes and a model contract test with a local HTTP fixture. A live Ollama model was not configured.
