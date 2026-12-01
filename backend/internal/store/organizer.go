@@ -1,0 +1,33 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"github.com/jackc/pgx/v5"
+	"waypoint/internal/domain"
+)
+
+func (s *Store) Organizer(ctx context.Context, owner, id string) (domain.Organizer, error) {
+	var o domain.Organizer
+	if err := validID(id); err != nil {
+		return o, err
+	}
+	err := s.Pool.QueryRow(ctx, `SELECT organizer, organizer_revision FROM trips WHERE id=$1 AND user_id=$2`, id, owner).Scan(&o, &o.Revision)
+	return o, mapped(err)
+}
+func (s *Store) SaveOrganizer(ctx context.Context, owner, id string, o domain.Organizer) (domain.Organizer, error) {
+	if err := validID(id); err != nil {
+		return o, err
+	}
+	if err := o.Validate(); err != nil {
+		return o, err
+	}
+	err := s.Pool.QueryRow(ctx, `UPDATE trips SET organizer=$1, organizer_revision=organizer_revision+1 WHERE id=$2 AND user_id=$3 AND organizer_revision=$4 RETURNING organizer_revision`, o, id, owner, o.Revision).Scan(&o.Revision)
+	if errors.Is(err, pgx.ErrNoRows) {
+		if _, err = s.Trip(ctx, owner, id); err != nil {
+			return o, err
+		}
+		return o, domain.Conflict("Another tab updated this organizer. Review the latest entries and retry.")
+	}
+	return o, err
+}

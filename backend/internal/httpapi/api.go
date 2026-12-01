@@ -120,6 +120,8 @@ func (a *API) Router() http.Handler {
 	mux.HandleFunc("POST /api/v1/trips/{trip}/places", a.protected(a.savePlace))
 	mux.HandleFunc("PATCH /api/v1/trips/{trip}/places/{place}", a.protected(a.updatePlace))
 	mux.HandleFunc("DELETE /api/v1/trips/{trip}/places/{place}", a.protected(a.deletePlace))
+	mux.HandleFunc("GET /api/v1/trips/{trip}/organizer", a.protected(a.organizer))
+	mux.HandleFunc("PUT /api/v1/trips/{trip}/organizer", a.protected(a.organizer))
 	mux.HandleFunc("GET /api/v1/trips/{trip}/days", a.protected(a.days))
 	mux.HandleFunc("POST /api/v1/trips/{trip}/days/{day}/optimization-preview", a.protected(a.optimizationPreview))
 	mux.HandleFunc("POST /api/v1/trips/{trip}/days/{day}/optimization-apply", a.protected(a.optimizationApply))
@@ -421,4 +423,21 @@ func (a *API) middleware(next http.Handler) http.Handler {
 		r = r.WithContext(ctx)
 		next.ServeHTTP(rw, r)
 	})
+}
+
+func (a *API) organizer(w http.ResponseWriter, r *http.Request) error {
+	var o domain.Organizer
+	var err error
+	if r.Method == "PUT" {
+		if err = decode(w, r, &o); err != nil {
+			return err
+		}
+		o, err = a.Store.SaveOrganizer(r.Context(), user(r), r.PathValue("trip"), o)
+	} else {
+		o, err = a.Store.Organizer(r.Context(), user(r), r.PathValue("trip"))
+	}
+	if err == nil {
+		write(w, 200, o)
+	}
+	return err
 }

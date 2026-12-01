@@ -1,0 +1,63 @@
+package domain
+
+import (
+	"strings"
+	"time"
+)
+
+type Expense struct {
+	Name     string `json:"name"`
+	Category string `json:"category"`
+	Cents    int64  `json:"cents"`
+}
+type Reservation struct {
+	Name      string `json:"name"`
+	Kind      string `json:"kind"`
+	Date      string `json:"date"`
+	Reference string `json:"reference"`
+}
+type PackingItem struct {
+	Name   string `json:"name"`
+	Packed bool   `json:"packed"`
+}
+type Organizer struct {
+	Revision     int64         `json:"revision"`
+	Budget       int64         `json:"budget"`
+	Expenses     []Expense     `json:"expenses"`
+	Reservations []Reservation `json:"reservations"`
+	Packing      []PackingItem `json:"packing"`
+	Destinations []string      `json:"destinations"`
+}
+
+func (o Organizer) Validate() error {
+	label := func(s string) bool { return strings.TrimSpace(s) != "" && len(s) <= 200 }
+	const maxCents = 99999999999
+	if o.Revision < 0 || o.Budget < 0 || o.Budget > maxCents || o.Expenses == nil || o.Reservations == nil || o.Packing == nil || o.Destinations == nil {
+		return Invalid("Provide a valid budget and organizer lists.")
+	}
+	for _, e := range o.Expenses {
+		if !label(e.Name) || !label(e.Category) || e.Cents <= 0 || e.Cents > maxCents {
+			return Invalid("Each expense needs a name, category and positive amount.")
+		}
+	}
+	for _, r := range o.Reservations {
+		_, err := time.Parse(time.DateOnly, r.Date)
+		if err != nil || !label(r.Name) || len(r.Reference) > 200 || (r.Kind != "Flight" && r.Kind != "Hotel" && r.Kind != "Activity") {
+			return Invalid("Check the reservation name, type, date and reference.")
+		}
+	}
+	for _, p := range o.Packing {
+		if !label(p.Name) {
+			return Invalid("Enter a packing item name.")
+		}
+	}
+	seen := map[string]bool{}
+	for _, d := range o.Destinations {
+		k := strings.ToLower(strings.TrimSpace(d))
+		if !label(d) || seen[k] {
+			return Invalid("Enter distinct destination names.")
+		}
+		seen[k] = true
+	}
+	return nil
+}
