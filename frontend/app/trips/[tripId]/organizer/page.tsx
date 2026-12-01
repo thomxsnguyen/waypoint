@@ -271,6 +271,41 @@ function Workspace({ id }: { id: string }) {
           </EntryForm>
         </section>
       </fieldset>
+      <Suggestions id={id} />
     </>
+  );
+}
+
+function Suggestions({ id }: { id: string }) {
+  const path = `/api/v1/trips/${id}/suggestions`;
+  const api = useAPI();
+  const config = useResource<{ enabled: boolean }>(path);
+  const [result, setResult] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (!config.data?.enabled) return null;
+  async function generate() {
+    setBusy(true);
+    setError("");
+    try {
+      setResult(await api<string>(path, json("POST")));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="panel">
+      <h3>AI travel suggestions</h3>
+      <p>
+        Share the trip destination with the configured model for activity ideas.
+      </p>
+      <button disabled={busy} onClick={generate}>
+        {busy ? "Generating…" : "Suggest activities"}
+      </button>
+      <ErrorMessage message={error} />
+      {result && <p style={{ whiteSpace: "pre-wrap" }}>{result}</p>}
+    </section>
   );
 }

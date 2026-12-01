@@ -21,6 +21,8 @@ import (
 )
 
 type API struct {
+	ModelURL  string
+	ModelName string
 	Store     *store.Store
 	Auth      auth.Verifier
 	Places    places.Provider
@@ -120,6 +122,8 @@ func (a *API) Router() http.Handler {
 	mux.HandleFunc("POST /api/v1/trips/{trip}/places", a.protected(a.savePlace))
 	mux.HandleFunc("PATCH /api/v1/trips/{trip}/places/{place}", a.protected(a.updatePlace))
 	mux.HandleFunc("DELETE /api/v1/trips/{trip}/places/{place}", a.protected(a.deletePlace))
+	mux.HandleFunc("GET /api/v1/trips/{trip}/suggestions", a.protected(a.suggestions))
+	mux.HandleFunc("POST /api/v1/trips/{trip}/suggestions", a.protected(a.suggestions))
 	mux.HandleFunc("GET /api/v1/trips/{trip}/organizer", a.protected(a.organizer))
 	mux.HandleFunc("PUT /api/v1/trips/{trip}/organizer", a.protected(a.organizer))
 	mux.HandleFunc("GET /api/v1/trips/{trip}/days", a.protected(a.days))

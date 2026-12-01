@@ -14,3 +14,5 @@ Organizer API and migration implemented. Reads and versioned replacements are ow
 Trip organizer UI and destination-aware discovery implemented. Expenses and budget use USD cents. TypeScript passed.
 
 Itinerary export is available from the itinerary view. The print layout includes every day, activity times, durations, notes and available place attribution. Browser print supports saving a PDF. TypeScript passed.
+
+Optional AI suggestions use a server-configured Ollama model and send only the destination on explicit request. The UI is hidden when the provider is unconfigured. The export nullability issue found during typechecking was corrected; typecheck now passes.
