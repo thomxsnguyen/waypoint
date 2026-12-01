@@ -12,3 +12,5 @@ Use one budget currency per trip. Reservations are organizer records. Multi-city
 Organizer API and migration implemented. Reads and versioned replacements are owner-scoped. Go unit suite passed; database-backed coverage follows below.
 
 Trip organizer UI and destination-aware discovery implemented. Expenses and budget use USD cents. TypeScript passed.
+
+Itinerary export is available from the itinerary view. The print layout includes every day, activity times, durations, notes and available place attribution. Browser print supports saving a PDF. TypeScript passed.

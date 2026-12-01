@@ -1044,3 +1044,11 @@ footer a {
 .organizer ul {list-style:none;padding:0}
 .organizer li {display:flex; align-items:center; justify-content:space-between; gap:.5rem; overflow-wrap:anywhere}
 .organizer input[type=checkbox] {width:auto; margin-right:.5rem}
+
+.itinerary-export li {break-inside:avoid; margin-bottom:1rem}
+.itinerary-export h3 {break-after:avoid}
+@media print {
+  body:has(.itinerary-export) :is(header,footer,nav,.back-link,.trip-heading .actions,.itinerary-export button) { display:none }
+  body:has(.itinerary-export) { background:white; color:black }
+  body:has(.itinerary-export) main {max-width:none; width:100%; margin:0; padding:0}
+}

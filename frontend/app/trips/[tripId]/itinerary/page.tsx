@@ -83,7 +83,12 @@ export default function Itinerary() {
           <p className="eyebrow">Make each day your own</p>
           <h2>The day-by-day</h2>
         </div>
-        <p className="muted small">All times in {trip.timezone}</p>
+        <div>
+          <p className="muted small">All times in {trip.timezone}</p>
+          <Link className="text-link" href={`/trips/${trip.id}/export`}>
+            Export itinerary
+          </Link>
+        </div>
       </div>
       <ErrorMessage
         message={error || days.error || places.error}
