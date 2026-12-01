@@ -2,9 +2,9 @@
 
 A personal trip planner built from the [MVP implementation guide](documentation/implementation/WAYPOINT_MVP_IMPLEMENTATION.md). Next.js / React / TypeScript, a Go API, and PostgreSQL.
 
-Implemented: Clerk accounts, owned trip CRUD, Google Places search, saved places and notes, day-by-day activity editing, accessible ordering, and synchronized Google Maps markers. V2 adds single-day optimization with walking/driving/transit estimates, a starting place, visiting windows, fixed starts, and explicit preview approval. Budgets, booking, AI, collaboration, and background workers remain outside this release.
+Implemented: Clerk accounts, owned trip CRUD, Google Places search, saved places and notes, day-by-day activity editing, accessible ordering, and synchronized Google Maps markers. V2 adds single-day optimization with walking/driving/transit estimates, a starting place, visiting windows, fixed starts, and explicit preview approval. V3 adds a travel organizer, additional search destinations, printable itineraries and opt-in AI suggestions.
 
-**Release status:** V2 implementation and controlled automated validation are complete; live-provider and deployment verification remain external gates. The current server Maps key returned Google HTTP 403 during live smoke setup. See the [v2 validation record](documentation/V2_VALIDATION.md) for evidence, limits, and remaining gates. Production release requires working Clerk/Google configuration, a deployment target, and a signed-in staging smoke test. Automated browser tests use external-service doubles and a real Go API/PostgreSQL database; they do not prove a live Clerk login or Google billing/key configuration.
+**Release status:** Local live Places lookup and walking, driving and transit smoke checks passed on December 1, 2026. The deployed signed-in journey and production operations checks remain open. See the [v2 validation record](documentation/V2_VALIDATION.md) for evidence, limits, and remaining gates. Production release requires working Clerk/Google configuration, a deployment target, and a signed-in staging smoke test. Automated browser tests use external-service doubles and a real Go API/PostgreSQL database; they do not prove a live Clerk login or Google billing/key configuration.
 
 ## Run locally
 
@@ -111,7 +111,7 @@ pg_dump --format=custom --file=waypoint.dump "$DATABASE_URL"
 pg_restore --no-owner --dbname="$RECOVERY_DATABASE_URL" waypoint.dump
 ```
 
-Test restores before relying on backups. The down migration drops all planning tables and is intended only for disposable databases; for production, restore a tested backup or apply a forward repair migration. If deliberately rolling back a disposable database, run `001_initial.down.sql` in a transaction and delete version `1` from `schema_migrations` in that same transaction.
+Test restores before relying on backups. The down migration drops all planning tables and is intended only for disposable databases; for production, restore a tested backup or apply a forward repair migration. If deliberately rolling back a disposable database, apply down migrations in descending order (002, then 001) and delete each matching schema_migrations version in the same transaction.
 
 ## Provider references
 
@@ -166,3 +166,11 @@ This makes 12 matrix-element requests across walking, driving, and transit. It
 checks provider responses and a controlled feasible proposal; it does not replace
 a live Clerk sign-in → preview → approve → reload staging journey. Credentials
 must remain in local environment/secrets configuration and must never be committed.
+
+## V3 travel management
+
+Open **Organizer** on any trip to set a USD budget, record expenses by category, organize flight/hotel/activity reservations with confirmation references, check packing items, and manage additional destinations. Select a saved destination under **Discover & save** to search around it. All activities use the trip time zone. Existing trips start with an empty organizer. Concurrent saves use revisions; a stale tab receives a conflict and refreshes before retrying.
+
+Choose **Itinerary → Export itinerary → Print or save PDF** for a document covering all trip days.
+
+AI activity ideas are optional. To enable them, configure a reachable Ollama server with an installed model. Set `OLLAMA_BASE_URL` to its server URL (for example `http://host.docker.internal:11434` on Docker Desktop) and `OLLAMA_MODEL` to the installed model name. Recreate the API with `docker compose -f compose.yaml -f compose.routing.yaml up -d api`. Choose **Suggest activities** in Organizer to send the primary destination to the model. Suggestions are displayed for review and do not modify the itinerary.

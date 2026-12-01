@@ -1,4 +1,8 @@
-# Resume checkpoint — 2026-11-18
+# Current checkpoint — 2026-12-01
+
+V3 implementation is running on the local stack. Read [the v3 implementation and verification record](changes/014-v3-travel-management.md) and the December 1 entry in PROGRESS.md. Local Places and Routes live checks passed. Optional AI needs an installed Ollama model for a live check. A real signed-in release walkthrough and production deployment remain open.
+
+# Historical checkpoint — 2026-11-18
 
 The user requested saving progress so remaining verification can be handled later.
 Resume from this file, then read PROGRESS.md and V2_VALIDATION.md. Do not restart

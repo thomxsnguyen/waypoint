@@ -149,3 +149,9 @@ actual leg departure times, accounting for durations and waiting. A sampled
 candidate that becomes infeasible or no longer improves a feasible original is
 replaced by the rechecked original. No approval is issued for infeasible results.
 The heuristic may miss a different feasible route; estimates are not guarantees.
+
+### Travel organizer and suggestions
+
+GET /api/v1/trips/{trip}/organizer returns revision, budget (USD cents), expenses (name, category, cents), reservations (kind, name, date, reference), packing (name, packed) and destinations (strings). PUT the complete organizer with the revision returned by GET. The revision increments on success. A stale revision returns 409; fetch the latest organizer before retrying. These endpoints require the owning user. Place search accepts an optional destination query parameter and defaults to the trip's primary destination.
+
+GET /api/v1/trips/{trip}/suggestions reports whether a model is configured. POST requests destination-based activity ideas, returning text. An unconfigured or unavailable provider returns 503. Suggestions are limited to five per user per minute.

@@ -229,3 +229,11 @@ Commit convention: Conventional Commits, one focused change per commit.
   or session tokens requested.
 - Left Waypoint services running; other projects' containers untouched. Google
   configuration remains a separate blocker to live place/routing operations.
+
+## V3 travel management — 2026-12-01
+
+Completed the six roadmap items in the existing Go/PostgreSQL and Next.js application. Budget amounts use USD. Additional destinations share the trip itinerary and its time zone. The optional suggestions feature requires a configured Ollama model.
+
+All four Chromium scenarios passed against the test API and PostgreSQL. Go race tests, vet, frontend typechecking, ESLint, production build and test-login isolation passed. The model integration was tested against an HTTP fixture. See the [v3 record](changes/014-v3-travel-management.md).
+
+Rebuilt the local app, verified migration versions 1 and 2 and HTTP 200 from API health and the web trips page. The local live Google Places and three-mode Routes checks passed earlier on December 1. A real signed-in release walkthrough and deployment remain separate operator checks.

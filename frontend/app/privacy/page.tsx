@@ -6,7 +6,8 @@ export default function Privacy() {
       <h1>Privacy</h1>
       <p>
         Waypoint stores an authentication account identifier, your trips, saved
-        place identifiers, activity schedules, and notes so you can reopen your
+        place identifiers, activity schedules, notes, budgets, expenses,
+        reservations, packing lists, and destinations so you can reopen your
         plans. Trips are accessible only through the owning account.
       </p>
       <p>
@@ -23,11 +24,15 @@ export default function Privacy() {
         <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.
       </p>
       <p>
-        Deleting a trip removes its saved places, days, and activities from the
-        active database. Database backups may retain older records until they
-        expire under the deployment operator’s retention policy. Operational
-        logs record request status and timing without authorization tokens or
-        note content.
+        When you request AI activity suggestions, Waypoint sends the trip
+        destination to the configured model server.
+      </p>
+      <p>
+        Deleting a trip removes its organizer, saved places, days, and
+        activities from the active database. Database backups may retain older
+        records until they expire under the deployment operator’s retention
+        policy. Operational logs record request status and timing without
+        authorization tokens or note content.
       </p>
       <p>
         Contact the operator of this deployment for account data requests and
