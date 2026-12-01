@@ -25,7 +25,7 @@ export default function ExportPage() {
       <button disabled={!ready} onClick={() => window.print()}>
         Print or save PDF
       </button>
-      {ready && (
+      {ready && days.data && places.data && (
         <>
           <p>All times in {trip.timezone}</p>
           {days.data.map((day) => (
