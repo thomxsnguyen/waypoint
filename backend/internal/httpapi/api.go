@@ -201,7 +201,14 @@ func (a *API) search(w http.ResponseWriter, r *http.Request) error {
 	if err = a.providerBudget(r, 1); err != nil {
 		return err
 	}
-	data, err := a.Places.Search(r.Context(), q, trip.Destination)
+	destination := strings.TrimSpace(r.URL.Query().Get("destination"))
+	if destination == "" {
+		destination = trip.Destination
+	}
+	if len(destination) > 200 {
+		return domain.Invalid("Destination is too long.")
+	}
+	data, err := a.Places.Search(r.Context(), q, destination)
 	if err == nil {
 		write(w, 200, data)
 	}

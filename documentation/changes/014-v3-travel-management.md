@@ -10,3 +10,5 @@ Keep the existing Go API, PostgreSQL and Next.js client. Implement the six roadm
 Use one budget currency per trip. Reservations are organizer records. Multi-city discovery uses the trip's existing itinerary and time zone.
 
 Organizer API and migration implemented. Reads and versioned replacements are owner-scoped. Go unit suite passed; database-backed coverage follows below.
+
+Trip organizer UI and destination-aware discovery implemented. Expenses and budget use USD cents. TypeScript passed.

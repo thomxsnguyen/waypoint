@@ -39,3 +39,17 @@ export type ActivityInput = Pick<
   Activity,
   "saved_place_id" | "start_time" | "duration_minutes" | "notes"
 >;
+
+export type Organizer = {
+  revision: number;
+  budget: number;
+  expenses: { name: string; category: string; cents: number }[];
+  reservations: {
+    name: string;
+    kind: string;
+    date: string;
+    reference: string;
+  }[];
+  packing: { name: string; packed: boolean }[];
+  destinations: string[];
+};

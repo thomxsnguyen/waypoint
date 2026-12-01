@@ -4,11 +4,21 @@ import { useTrip } from "@/components/trip-context";
 import { ErrorMessage, Modal } from "@/components/ui";
 import { GoogleAttribution, PlaceInfo } from "@/components/place-info";
 import { json, useAPI, useResource } from "@/lib/api";
-import type { Place, SavedPlace } from "@/lib/types";
+import type { Organizer, Place, SavedPlace } from "@/lib/types";
 export default function Places() {
   const { trip } = useTrip();
   const api = useAPI();
   const saved = useResource<SavedPlace[]>(`/api/v1/trips/${trip.id}/places`);
+  const organizer = useResource<Organizer>(
+    `/api/v1/trips/${trip.id}/organizer`,
+  );
+  const [selected, setSelected] = useState("");
+  const destinations = [
+    ...new Set([trip.destination, ...(organizer.data?.destinations ?? [])]),
+  ];
+  const destination = destinations.includes(selected)
+    ? selected
+    : trip.destination;
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Place[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -30,7 +40,7 @@ export default function Places() {
       setSearching(true);
       setSearchError("");
       api<Place[]>(
-        `/api/v1/places/search?trip_id=${trip.id}&q=${encodeURIComponent(q)}`,
+        `/api/v1/places/search?trip_id=${trip.id}&destination=${encodeURIComponent(destination)}&q=${encodeURIComponent(q)}`,
         { signal: abort.signal },
       )
         .then(setResults)
@@ -45,7 +55,7 @@ export default function Places() {
       clearTimeout(timer);
       abort.abort();
     };
-  }, [query, trip.id, api]);
+  }, [query, trip.id, api, destination]);
   async function mutate(
     id: string,
     path: string,
@@ -88,7 +98,24 @@ export default function Places() {
           <p className="eyebrow">Collect a little inspiration</p>
           <h2>Find your favorite places</h2>
         </div>
-        <span className="muted">Searching near {trip.destination}</span>
+        {destinations.length > 1 ? (
+          <label>
+            Search destination
+            <select
+              value={destination}
+              onChange={(e) => {
+                setSelected(e.target.value);
+                setResults(null);
+              }}
+            >
+              {destinations.map((d) => (
+                <option key={d}>{d}</option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <span className="muted">Searching near {destination}</span>
+        )}
       </div>
       <div className="discovery-grid">
         <section>
