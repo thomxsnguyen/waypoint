@@ -1,0 +1,10 @@
+# V3 travel management
+
+Keep the existing Go API, PostgreSQL and Next.js client. Implement the six roadmap items within the existing trip ownership boundary.
+
+1. Add versioned trip organizer storage with optimistic concurrency and validation.
+2. Expose budget, categorized expenses, reservations, packing and additional destinations in the trip workspace. Use saved destinations for discovery.
+3. Export the ordered itinerary and provide opt-in travel suggestions with a configured model.
+4. Verify ownership, persistence, conflicts and normal browser workflows. Record results here.
+
+Use one budget currency per trip. Reservations are organizer records. Multi-city discovery uses the trip's existing itinerary and time zone.
