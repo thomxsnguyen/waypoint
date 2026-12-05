@@ -31,14 +31,42 @@ function LinkButton({
   connect: (token: string, account: string) => void;
   cancel: () => void;
 }) {
+  const [selection, setSelection] = useState<{
+    publicToken: string;
+    accounts: { id: string; name: string }[];
+  } | null>(null);
   const { open, ready, error } = usePlaidLink({
     token,
     onExit: cancel,
     onSuccess: (publicToken, metadata) => {
-      const account = metadata.accounts[0];
-      connect(publicToken ?? "", account?.id ?? "");
+      if (metadata.accounts.length > 1 && publicToken) {
+        setSelection({
+          publicToken,
+          accounts: metadata.accounts.map((a) => ({ id: a.id, name: a.name })),
+        });
+      } else {
+        connect(publicToken ?? "", metadata.accounts[0]?.id ?? "");
+      }
     },
   });
+  if (selection)
+    return (
+      <>
+        <p>Which test card should Waypoint sync?</p>
+        {selection.accounts.map((a) => (
+          <button
+            className="secondary"
+            key={a.id}
+            onClick={() => connect(selection.publicToken, a.id)}
+          >
+            {a.name}
+          </button>
+        ))}
+        <button className="quiet" onClick={cancel}>
+          Cancel
+        </button>
+      </>
+    );
   return (
     <>
       <button disabled={!ready} onClick={() => open()}>
