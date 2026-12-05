@@ -57,6 +57,7 @@ test("review, cancel, stale approval, apply and reload", async ({
   await page.getByRole("button", { name: "Sign in as traveler A" }).click();
   await page.getByRole("button", { name: "Optimize day", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Optimize this day" });
+  await expect(dialog.getByLabel("Starting place")).toBeHidden();
   await dialog.getByRole("button", { name: "Generate preview" }).click();
   await expect(dialog.getByText("7 min estimated travel saved")).toBeVisible();
   expect(await readDays()).toEqual(before);
@@ -100,6 +101,7 @@ test("review, cancel, stale approval, apply and reload", async ({
   expect((await readDays())[0].activities[0].notes).toBe(
     "Edited in another tab",
   );
+  await dialog.getByText("Schedule options", { exact: true }).click();
   await dialog
     .getByText("Visiting windows (optional)", { exact: true })
     .click();

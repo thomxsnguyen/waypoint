@@ -45,6 +45,7 @@ export function OptimizationDialog({
   const api = useAPI();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [mode, setMode] = useState("WALK");
   const [preview, setPreview] = useState<Preview | null>(null);
   const base = `/api/v1/trips/${tripId}/days/${day.id}`;
   function name(id: string) {
@@ -150,82 +151,97 @@ export function OptimizationDialog({
         <fieldset disabled={busy} className="optimization-inputs">
           <label>
             Travel mode
-            <select name="mode" defaultValue="WALK">
+            <select
+              name="mode"
+              value={mode}
+              onChange={(e) => setMode(e.target.value)}
+            >
               <option value="WALK">Walking</option>
               <option value="DRIVE">Driving (without traffic)</option>
               <option value="TRANSIT">Public transit</option>
             </select>
           </label>
-          <p className="muted small">
-            Transit supports up to 10 locations including your starting place,
-            within 7 days past or 100 days ahead. It is unavailable on
-            daylight-saving transition days.
-          </p>
-          <label>
-            Starting place
-            <select name="origin" defaultValue="">
-              <option value="">Start at the first activity</option>
-              {places.map((p, i) => (
-                <option key={p.id} value={p.id}>
-                  {p.details?.name ||
-                    `Saved place ${i + 1} (details unavailable)`}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="muted small">
-            With a starting place, day start is your departure time. Return
-            travel is not included.
-          </p>
-          <div className="optimization-columns">
-            <label>
-              Day start
-              <input name="start" type="time" required defaultValue="09:00" />
-            </label>
-            <label>
-              Day end
-              <input name="end" type="time" required defaultValue="18:00" />
-            </label>
-          </div>
-          <fieldset>
-            <legend>Keep these start times fixed</legend>
+          {mode === "TRANSIT" && (
             <p className="muted small">
-              Unchecked activities can move to a different time.
+              Transit supports up to 10 stops, from 7 days ago to 100 days
+              ahead, except on daylight-saving transition days.
             </p>
-            {day.activities
-              .filter((a) => a.start_time)
-              .map((a) => (
-                <label className="optimization-check" key={a.id}>
-                  <input type="checkbox" name="fixed" value={a.id} />
-                  {name(a.id)} · {a.start_time}
+          )}
+          <details className="schedule-options">
+            <summary>Schedule options</summary>
+            <div className="schedule-options-body">
+              <label>
+                Starting place
+                <select name="origin" defaultValue="">
+                  <option value="">Start at the first activity</option>
+                  {places.map((p, i) => (
+                    <option key={p.id} value={p.id}>
+                      {p.details?.name ||
+                        `Saved place ${i + 1} (details unavailable)`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="muted small">
+                With a starting place, day start is your departure time. Return
+                travel is not included.
+              </p>
+              <div className="optimization-columns">
+                <label>
+                  Day start
+                  <input
+                    name="start"
+                    type="time"
+                    required
+                    defaultValue="09:00"
+                  />
                 </label>
-              ))}
-            {!day.activities.some((a) => a.start_time) && (
-              <p>No saved start times to fix.</p>
-            )}
-          </fieldset>
-          <details>
-            <summary>Visiting windows (optional)</summary>
-            <p className="muted small">
-              Enter times you have checked. Each visit must fit fully within its
-              window. These limits apply to this preview only and are not saved
-              as opening hours.
-            </p>
-            {day.activities.map((activity) => (
-              <fieldset key={activity.id}>
-                <legend>{name(activity.id)}</legend>
-                <div className="optimization-columns">
-                  <label>
-                    Earliest start for {name(activity.id)}
-                    <input type="time" name={`opening-${activity.id}`} />
-                  </label>
-                  <label>
-                    Latest finish for {name(activity.id)}
-                    <input type="time" name={`closing-${activity.id}`} />
-                  </label>
-                </div>
+                <label>
+                  Day end
+                  <input name="end" type="time" required defaultValue="18:00" />
+                </label>
+              </div>
+              <fieldset>
+                <legend>Keep these start times fixed</legend>
+                <p className="muted small">
+                  Unchecked activities can move to a different time.
+                </p>
+                {day.activities
+                  .filter((a) => a.start_time)
+                  .map((a) => (
+                    <label className="optimization-check" key={a.id}>
+                      <input type="checkbox" name="fixed" value={a.id} />
+                      {name(a.id)} · {a.start_time}
+                    </label>
+                  ))}
+                {!day.activities.some((a) => a.start_time) && (
+                  <p>No saved start times to fix.</p>
+                )}
               </fieldset>
-            ))}
+              <details>
+                <summary>Visiting windows (optional)</summary>
+                <p className="muted small">
+                  Enter times you have checked. Each visit must fit fully within
+                  its window. These limits apply to this preview only and are
+                  not saved as opening hours.
+                </p>
+                {day.activities.map((activity) => (
+                  <fieldset key={activity.id}>
+                    <legend>{name(activity.id)}</legend>
+                    <div className="optimization-columns">
+                      <label>
+                        Earliest start for {name(activity.id)}
+                        <input type="time" name={`opening-${activity.id}`} />
+                      </label>
+                      <label>
+                        Latest finish for {name(activity.id)}
+                        <input type="time" name={`closing-${activity.id}`} />
+                      </label>
+                    </div>
+                  </fieldset>
+                ))}
+              </details>
+            </div>
           </details>
           <button type="submit">
             {busy ? "Working…" : "Generate preview"}

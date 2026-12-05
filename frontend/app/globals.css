@@ -1130,3 +1130,10 @@ footer a {
 .purchase-amount { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--green); }
 .purchase-details .muted { font-size: .82rem; margin-top: .18rem; }
 .bank-panel .bank-status { justify-self: start; background: #f4efdf; color: #6d5630; padding: .12rem .5rem; border-radius: .35rem; font-size: .73rem; }
+
+.schedule-options {
+  border-top: 1px solid var(--line);
+  padding-top: .7rem;
+}
+.schedule-options > summary { color: var(--green); cursor: pointer; font-weight: 600; }
+.schedule-options-body { display: grid; gap: .8rem; padding-top: .8rem; }
