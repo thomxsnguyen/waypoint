@@ -25,6 +25,10 @@ test("review and assign a Sandbox charge to the trip budget", async ({
             {
               id: "dinner",
               merchant: "Sandbox dinner",
+              category: "FOOD_AND_DRINK",
+              location: "Shibuya, Tokyo",
+              channel: "in store",
+              description: "DINNER TOKYO",
               date: "2026-12-02",
               cents: 4500,
               currency: "USD",
@@ -51,6 +55,9 @@ test("review and assign a Sandbox charge to the trip budget", async ({
   await expect(page.getByText(/Remaining \$1,500.00/)).toBeVisible();
   await page.getByRole("button", { name: "Add to trip", exact: true }).click();
   await expect(page.getByText(/Remaining \$1,455.00/)).toBeVisible();
+  await expect(page.getByRole("list", { name: "Bank expenses" })).toContainText(
+    "Shibuya, Tokyo",
+  );
   await page.reload();
   await expect(page.getByText(/Remaining \$1,455.00/)).toBeVisible();
 });

@@ -6,6 +6,10 @@ import { json, useAPI } from "@/lib/api";
 import type { Organizer, Trip } from "@/lib/types";
 
 type Charge = {
+  category: string;
+  location: string;
+  description: string;
+  channel: string;
   id: string;
   merchant: string;
   date: string;
@@ -14,6 +18,38 @@ type Charge = {
   pending: boolean;
   assigned: boolean;
 };
+export function PurchaseDetails({ charge: c }: { charge: Charge }) {
+  const category = c.category?.toLowerCase().replaceAll("_", " ");
+  const source = [
+    category && category.charAt(0).toUpperCase() + category.slice(1),
+    c.channel === "in store"
+      ? "In store"
+      : c.channel === "online"
+        ? "Online"
+        : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <div>
+      <strong>{c.merchant || c.description || "Card purchase"}</strong> ·{" "}
+      {c.currency === "USD"
+        ? new Intl.NumberFormat("en-US", {
+            style: "currency",
+            currency: "USD",
+          }).format(c.cents / 100)
+        : `${(c.cents / 100).toFixed(2)} ${c.currency || "(currency unavailable)"}`}
+      <div className="muted">
+        {c.date}
+        {source && ` · ${source}`}
+      </div>
+      {c.location && <div>{c.location}</div>}
+      {c.description && c.description !== c.merchant && (
+        <div className="muted">Statement: {c.description}</div>
+      )}
+    </div>
+  );
+}
 export type BankView = {
   enabled: boolean;
   connected: boolean;
@@ -99,7 +135,8 @@ export function BankExpenses({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [disconnect, setDisconnect] = useState(false);
-  const [allDates, setAllDates] = useState(false);
+  const [allDates, setAllDates] = useState(true);
+  const [limit, setLimit] = useState(10);
   const path = `/api/v1/trips/${trip.id}/bank`;
   async function act(action: string, options: Record<string, unknown> = {}) {
     setBusy(true);
@@ -198,7 +235,10 @@ export function BankExpenses({
             <input
               type="checkbox"
               checked={allDates}
-              onChange={(e) => setAllDates(e.target.checked)}
+              onChange={(e) => {
+                setAllDates(e.target.checked);
+                setLimit(10);
+              }}
             />{" "}
             Include purchases outside trip dates
           </label>
@@ -207,11 +247,16 @@ export function BankExpenses({
           <p>No transactions for these dates yet.</p>
         )}
         <ul>
-          {visible.map((c) => (
+          {visible.slice(0, limit).map((c) => (
             <li key={c.id}>
-              <strong>{c.merchant}</strong> · {c.date} ·{" "}
-              {(c.cents / 100).toFixed(2)} {c.currency || "unknown currency"}
-              {c.pending ? " · Pending" : c.assigned ? " · In trip budget" : ""}
+              <PurchaseDetails charge={c} />
+              {c.pending
+                ? "Pending"
+                : c.assigned
+                  ? "In trip budget"
+                  : c.date < trip.start_date || c.date > trip.end_date
+                    ? "Outside trip dates"
+                    : ""}
               <div className="actions">
                 {bank.enabled && (
                   <>
@@ -267,6 +312,11 @@ export function BankExpenses({
             </li>
           ))}
         </ul>
+        {visible.length > limit && (
+          <button className="secondary" onClick={() => setLimit(limit + 10)}>
+            Show more purchases
+          </button>
+        )}
       </fieldset>
       {disconnect && (
         <Modal

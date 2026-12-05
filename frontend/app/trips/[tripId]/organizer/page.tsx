@@ -3,7 +3,11 @@ import { useEffect, useState, type ReactNode, type FormEvent } from "react";
 import { useTrip } from "@/components/trip-context";
 import { ErrorMessage } from "@/components/ui";
 import { APIError, json, useAPI, useResource } from "@/lib/api";
-import { BankExpenses, type BankView } from "@/components/bank-expenses";
+import {
+  PurchaseDetails,
+  BankExpenses,
+  type BankView,
+} from "@/components/bank-expenses";
 import type { Organizer } from "@/lib/types";
 
 const money = (cents: number) =>
@@ -166,6 +170,17 @@ function Workspace({ id }: { id: string }) {
             <Amount label="Budget (USD)" min={0} />
           </EntryForm>
           <h4>Expenses</h4>
+          {bank.data?.charges.some((c) => c.assigned) && (
+            <ul aria-label="Bank expenses">
+              {bank.data.charges
+                .filter((c) => c.assigned)
+                .map((c) => (
+                  <li key={c.id}>
+                    <PurchaseDetails charge={c} />
+                  </li>
+                ))}
+            </ul>
+          )}
           <Rows
             items={o.expenses.map(
               (e) => `${e.name} · ${e.category} · ${money(e.cents)}`,
