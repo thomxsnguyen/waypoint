@@ -26,6 +26,7 @@ export default function Places() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [editing, setEditing] = useState<SavedPlace | null>(null);
+  const [removing, setRemoving] = useState<SavedPlace | null>(null);
   const [notice, setNotice] = useState("");
   useEffect(() => {
     const abort = new AbortController();
@@ -238,14 +239,8 @@ export default function Places() {
                     className="small quiet danger"
                     disabled={Boolean(busy)}
                     onClick={() => {
-                      const name = place.details?.name || "this saved place";
-                      if (window.confirm(`Remove ${name} and all its activities from this trip’s itinerary?`)) {
-                        void mutate(
-                          place.id,
-                          `/api/v1/trips/${trip.id}/places/${place.id}`,
-                          "DELETE",
-                        );
-                      }
+                      setError("");
+                      setRemoving(place);
                     }}
                   >
                     Remove
@@ -256,6 +251,45 @@ export default function Places() {
           )}
         </aside>
       </div>
+      {removing && (
+        <Modal
+          title="Remove saved place?"
+          onClose={() => !busy && setRemoving(null)}
+        >
+          <p>
+            Removing{" "}
+            <strong>{removing.details?.name || "this saved place"}</strong> will
+            also remove all of its activities from this trip’s itinerary.
+          </p>
+          <ErrorMessage message={error} />
+          <div className="actions">
+            <button
+              className="secondary"
+              disabled={Boolean(busy)}
+              onClick={() => setRemoving(null)}
+            >
+              Keep place
+            </button>
+            <button
+              className="danger-fill"
+              disabled={Boolean(busy)}
+              onClick={async () => {
+                if (
+                  await mutate(
+                    removing.id,
+                    `/api/v1/trips/${trip.id}/places/${removing.id}`,
+                    "DELETE",
+                  )
+                ) {
+                  setRemoving(null);
+                }
+              }}
+            >
+              {busy ? "Removing…" : "Remove place"}
+            </button>
+          </div>
+        </Modal>
+      )}
       {editing && (
         <Modal title="Place notes" onClose={() => setEditing(null)}>
           <form onSubmit={saveNotes}>

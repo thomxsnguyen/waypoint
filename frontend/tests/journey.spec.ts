@@ -133,14 +133,14 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await page.getByRole("link", { name: "Discover & save" }).click();
   const temple = page.locator(".saved-card").filter({ hasText: "Sensō-ji" });
   const remove = temple.getByRole("button", { name: "Remove" });
-  page.once("dialog", dialog => dialog.dismiss());
   await remove.click();
+  const confirmation = page.getByRole("dialog", { name: "Remove saved place?" });
+  await expect(confirmation).toContainText("Sensō-ji");
+  await confirmation.getByRole("button", { name: "Keep place" }).click();
+  await expect(confirmation).toHaveCount(0);
   await expect(temple).toBeVisible();
-  page.once("dialog", async dialog => {
-    expect(dialog.message()).toContain("Sensō-ji and all its activities");
-    await dialog.accept();
-  });
   await remove.click();
+  await confirmation.getByRole("button", { name: "Remove place" }).click();
   await expect(temple).toHaveCount(0);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.getByRole("button", { name: "Sign in as traveler B" }).click();
