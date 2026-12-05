@@ -174,8 +174,8 @@ export function BankExpenses({
           bank.enabled && (
             <>
               <p>
-                Connect one Sandbox credit card to review purchases for this
-                trip.
+                Choose First Platypus Bank in Sandbox, sign in with user_good /
+                pass_good, and select Plaid Credit Card ending in 3333.
               </p>
               {token ? (
                 <LinkButton
