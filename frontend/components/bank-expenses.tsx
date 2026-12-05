@@ -32,14 +32,18 @@ export function PurchaseDetails({ charge: c }: { charge: Charge }) {
     .filter(Boolean)
     .join(" · ");
   return (
-    <div>
-      <strong>{c.merchant || c.description || "Card purchase"}</strong> ·{" "}
-      {c.currency === "USD"
-        ? new Intl.NumberFormat("en-US", {
-            style: "currency",
-            currency: "USD",
-          }).format(c.cents / 100)
-        : `${(c.cents / 100).toFixed(2)} ${c.currency || "(currency unavailable)"}`}
+    <div className="purchase-details">
+      <div className="purchase-line">
+        <strong>{c.merchant || c.description || "Card purchase"}</strong>
+        <b className="purchase-amount">
+          {c.currency === "USD"
+            ? new Intl.NumberFormat("en-US", {
+                style: "currency",
+                currency: "USD",
+              }).format(c.cents / 100)
+            : `${(c.cents / 100).toFixed(2)} ${c.currency || "(currency unavailable)"}`}
+        </b>
+      </div>
       <div className="muted">
         {c.date}
         {source && ` · ${source}`}
@@ -175,45 +179,55 @@ export function BankExpenses({
   );
   return (
     <section className="panel bank-panel">
-      <h3>Bank transactions</h3>
+      <header className="bank-heading">
+        <h3>Bank transactions</h3>
+        {bank.connected && (
+          <p className="muted bank-sync">
+            {bank.sync_error
+              ? "Sync failed. Waypoint will retry."
+              : bank.last_sync
+                ? `Last synced ${new Date(bank.last_sync).toLocaleString()}`
+                : "Waiting for the first sync…"}
+          </p>
+        )}
+      </header>
       <ErrorMessage message={error} />
       <p role="status">{message}</p>
       <fieldset disabled={busy} aria-label="Bank transactions">
         {bank.connected ? (
           <>
-            <p className="muted bank-sync">
-              {bank.sync_error
-                ? "Sync failed. Waypoint will retry."
-                : bank.last_sync
-                  ? `Last synced ${new Date(bank.last_sync).toLocaleString()}`
-                  : "Waiting for the first sync…"}
-            </p>
-            <label>
-              <input
-                type="checkbox"
-                checked={bank.auto}
-                onChange={(e) =>
-                  void act("rule", { enabled: e.target.checked })
-                }
-              />{" "}
-              <span>
-                Auto-add purchases during this trip
-                <small>
-                  {trip.start_date} – {trip.end_date}
-                </small>
-              </span>
-            </label>
-            <div className="actions">
-              <button className="secondary" onClick={() => void act("sample")}>
-                Simulate $45 dinner
-              </button>
-              <button
-                className="quiet danger"
-                onClick={() => setDisconnect(true)}
-              >
-                Disconnect test card
-              </button>
-            </div>
+            <details className="bank-settings">
+              <summary>Card settings</summary>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={bank.auto}
+                  onChange={(e) =>
+                    void act("rule", { enabled: e.target.checked })
+                  }
+                />{" "}
+                <span>
+                  Auto-add purchases during this trip
+                  <small>
+                    {trip.start_date} – {trip.end_date}
+                  </small>
+                </span>
+              </label>
+              <div className="actions">
+                <button
+                  className="secondary"
+                  onClick={() => void act("sample")}
+                >
+                  Simulate $45 dinner
+                </button>
+                <button
+                  className="quiet danger"
+                  onClick={() => setDisconnect(true)}
+                >
+                  Disconnect test card
+                </button>
+              </div>
+            </details>
           </>
         ) : (
           bank.enabled && (
@@ -238,32 +252,34 @@ export function BankExpenses({
             </>
           )
         )}
-        {bank.connected && (
-          <label>
-            <input
-              type="checkbox"
-              checked={allDates}
-              onChange={(e) => {
-                setAllDates(e.target.checked);
-                setLimit(10);
-              }}
-            />{" "}
-            Include purchases outside trip dates
-          </label>
-        )}
-        {dismissedCount > 0 && (
-          <label>
-            <input
-              type="checkbox"
-              checked={showDismissed}
-              onChange={(e) => {
-                setShowDismissed(e.target.checked);
-                setLimit(10);
-              }}
-            />{" "}
-            Show dismissed purchases ({dismissedCount})
-          </label>
-        )}
+        <div className="bank-filters">
+          {bank.connected && (
+            <label>
+              <input
+                type="checkbox"
+                checked={allDates}
+                onChange={(e) => {
+                  setAllDates(e.target.checked);
+                  setLimit(10);
+                }}
+              />{" "}
+              Outside trip dates
+            </label>
+          )}
+          {dismissedCount > 0 && (
+            <label>
+              <input
+                type="checkbox"
+                checked={showDismissed}
+                onChange={(e) => {
+                  setShowDismissed(e.target.checked);
+                  setLimit(10);
+                }}
+              />{" "}
+              Dismissed ({dismissedCount})
+            </label>
+          )}
+        </div>
         {visible.length === 0 && bank.connected && (
           <p>
             {allDates
@@ -308,7 +324,7 @@ export function BankExpenses({
                       c.currency === "USD" && (
                         <>
                           <button
-                            className="small secondary"
+                            className="small"
                             onClick={() => void act("assign", { charge: c.id })}
                           >
                             Add to trip

@@ -1091,3 +1091,42 @@ footer a {
   border-top: 1px solid var(--line);
 }
 .bank-panel .actions { flex-wrap: wrap; justify-content: flex-start; }
+
+.organizer .bank-panel { overflow: hidden; padding-top: 0; }
+.bank-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 0 -1.25rem 1rem;
+  padding: 1.45rem 1.25rem;
+  background: #264e3e;
+  color: #fff;
+}
+.bank-heading::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 40%;
+  background: repeating-radial-gradient(ellipse at 115% 140%, transparent 0 15px, #c3d9ad30 16px 17px, transparent 18px 24px);
+  mask-image: linear-gradient(90deg, transparent, black 55%);
+}
+.bank-heading h3 { color: inherit; margin: 0 0 .3rem; font-size: 1.35rem; }
+.bank-heading .bank-sync { color: #dce9dc; font-size: .78rem; }
+.bank-settings { background: var(--pale); border-radius: .7rem; padding: .65rem .85rem; }
+.bank-settings summary { cursor: pointer; color: var(--green); font-weight: 650; }
+.bank-settings label { display: flex; align-items: baseline; gap: .5rem; margin: .8rem 0; }
+.bank-settings label input { accent-color: var(--green); }
+.bank-filters { display: flex; flex-wrap: wrap; gap: .4rem; }
+.bank-filters:empty { display: none; }
+.bank-filters label {
+  display: inline-flex; align-items: center; gap: .35rem;
+  border: 1px solid var(--line); border-radius: 2rem; margin: 0;
+  padding: .32rem .65rem; font-size: .8rem; cursor: pointer;
+}
+.bank-filters label:has(:checked) { color: var(--green); background: var(--pale); border-color: #afc4b3; }
+.bank-filters label input[type="checkbox"] { margin: 0; accent-color: var(--green); }
+.purchase-details { min-width: 0; width: 100%; }
+.purchase-line { display: flex; justify-content: space-between; align-items: baseline; gap: .7rem; }
+.purchase-amount { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--green); }
+.purchase-details .muted { font-size: .82rem; margin-top: .18rem; }
+.bank-panel .bank-status { justify-self: start; background: #f4efdf; color: #6d5630; padding: .12rem .5rem; border-radius: .35rem; font-size: .73rem; }
