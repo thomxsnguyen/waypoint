@@ -46,4 +46,16 @@ func TestBankAssignmentAndManualMatch(t *testing.T) {
 	if o.Revision != 2 || len(o.Expenses) != 0 {
 		t.Fatal(o)
 	}
+	a.call("POST", path+"/bank", fmt.Sprintf(`{"action":"exclude","charge":"%s"}`, id), 204)
+	v = decodeData[bankView](t, a.call("GET", path+"/bank", "", 200))
+	if len(v.Charges) != 1 || !v.Charges[0].Dismissed || v.Charges[0].Assigned {
+		t.Fatal(v)
+	}
+	restore := fmt.Sprintf(`{"action":"restore","charge":"%s"}`, id)
+	b.call("POST", "/api/v1/trips/"+other.ID+"/bank", restore, 409)
+	a.call("POST", path+"/bank", restore, 204)
+	v = decodeData[bankView](t, a.call("GET", path+"/bank", "", 200))
+	if len(v.Charges) != 1 || v.Charges[0].Dismissed || v.Charges[0].Assigned {
+		t.Fatal(v)
+	}
 }
