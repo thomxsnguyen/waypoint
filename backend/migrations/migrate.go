@@ -23,7 +23,7 @@ func Up(ctx context.Context, pool *pgxpool.Pool) error {
 	if _, err = tx.Exec(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())`); err != nil {
 		return err
 	}
-	for i, name := range []string{"001_initial.up.sql", "002_organizer.up.sql"} {
+	for i, name := range []string{"001_initial.up.sql", "002_organizer.up.sql", "003_bank_sync.up.sql"} {
 		version := i + 1
 		var applied bool
 		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version=$1)`, version).Scan(&applied); err != nil {
