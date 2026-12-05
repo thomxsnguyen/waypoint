@@ -1,6 +1,6 @@
 # Plaid Sandbox prototype for trip spending
 
-**Status** — Proposed design for `feature/bank-expense-import`. The prototype would use synthetic US credit-card accounts and USD trip budgets.
+**Status** — Sandbox prototype on `feature/bank-expense-import`. It supports one synthetic US credit card per user and USD trip budgets. [Setup and verification](plaid-sandbox-setup.md)
 
 ## Traveler experience
 

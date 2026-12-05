@@ -50,6 +50,8 @@ The API applies numbered migrations transactionally at startup, with a database 
 
 ## Documentation
 
+- [Plaid Sandbox setup and test purchase](docs/engineering/plaid-sandbox-setup.md)
+
 - [Day optimization and travel organizer](documentation/trip-planning.md)
 - [Running the test suites](documentation/testing.md)
 - [Architecture and behavior](documentation/architecture.md) and [API contract](documentation/api.md)
