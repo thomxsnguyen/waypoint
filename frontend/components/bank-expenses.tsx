@@ -6,6 +6,7 @@ import { json, useAPI } from "@/lib/api";
 import type { Organizer, Trip } from "@/lib/types";
 
 type Charge = {
+  dismissed: boolean;
   category: string;
   location: string;
   description: string;
@@ -135,6 +136,8 @@ export function BankExpenses({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [disconnect, setDisconnect] = useState(false);
+  const [showDismissed, setShowDismissed] = useState(false);
+  const dismissedCount = bank.charges.filter((c) => c.dismissed).length;
   const [allDates, setAllDates] = useState(true);
   const [limit, setLimit] = useState(10);
   const path = `/api/v1/trips/${trip.id}/bank`;
@@ -165,9 +168,10 @@ export function BankExpenses({
   }
   const visible = bank.charges.filter(
     (c) =>
-      c.assigned ||
-      allDates ||
-      (c.date >= trip.start_date && c.date <= trip.end_date),
+      (!c.dismissed || showDismissed) &&
+      (c.assigned ||
+        allDates ||
+        (c.date >= trip.start_date && c.date <= trip.end_date)),
   );
   return (
     <section className="panel">
@@ -243,8 +247,27 @@ export function BankExpenses({
             Include purchases outside trip dates
           </label>
         )}
+        {dismissedCount > 0 && (
+          <label>
+            <input
+              type="checkbox"
+              checked={showDismissed}
+              onChange={(e) => {
+                setShowDismissed(e.target.checked);
+                setLimit(10);
+              }}
+            />{" "}
+            Show dismissed purchases ({dismissedCount})
+          </label>
+        )}
         {visible.length === 0 && bank.connected && (
-          <p>No transactions for these dates yet.</p>
+          <p>
+            {allDates
+              ? dismissedCount
+                ? "Your synced purchases are dismissed. Show them above to review or restore them."
+                : "No purchases available to review yet."
+              : "No purchases to review for these trip dates."}
+          </p>
         )}
         <ul>
           {visible.slice(0, limit).map((c) => (
@@ -260,7 +283,14 @@ export function BankExpenses({
               <div className="actions">
                 {bank.enabled && (
                   <>
-                    {c.assigned ? (
+                    {c.dismissed ? (
+                      <button
+                        className="small secondary"
+                        onClick={() => void act("restore", { charge: c.id })}
+                      >
+                        Restore purchase
+                      </button>
+                    ) : c.assigned ? (
                       <button
                         className="quiet"
                         onClick={() => void act("exclude", { charge: c.id })}

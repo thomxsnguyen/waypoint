@@ -10,6 +10,7 @@ import (
 )
 
 type bankCharge struct {
+	Dismissed   bool   `json:"dismissed"`
 	Category    string `json:"category"`
 	Location    string `json:"location"`
 	Channel     string `json:"channel"`
@@ -46,8 +47,8 @@ func (a *API) bank(w http.ResponseWriter, r *http.Request) error {
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		rows, err := pool.Query(ctx, `SELECT id::text,merchant,purchased::text,cents,currency,pending,trip_id IS NOT NULL,category,location,channel,description FROM bank_charges c
-   WHERE user_id=$1 AND (trip_id=$2 OR (trip_id IS NULL AND NOT excluded AND EXISTS(SELECT 1 FROM bank_items b WHERE b.item_id=c.item_id)))
+		rows, err := pool.Query(ctx, `SELECT id::text,merchant,purchased::text,cents,currency,pending,trip_id IS NOT NULL,category,location,channel,description,excluded FROM bank_charges c
+   WHERE user_id=$1 AND (trip_id=$2 OR (trip_id IS NULL AND EXISTS(SELECT 1 FROM bank_items b WHERE b.item_id=c.item_id)))
    ORDER BY purchased DESC,id`, owner, trip)
 		if err != nil {
 			return err
@@ -55,7 +56,7 @@ func (a *API) bank(w http.ResponseWriter, r *http.Request) error {
 		defer rows.Close()
 		for rows.Next() {
 			var c bankCharge
-			if err = rows.Scan(&c.ID, &c.Merchant, &c.Date, &c.Cents, &c.Currency, &c.Pending, &c.Assigned, &c.Category, &c.Location, &c.Channel, &c.Description); err != nil {
+			if err = rows.Scan(&c.ID, &c.Merchant, &c.Date, &c.Cents, &c.Currency, &c.Pending, &c.Assigned, &c.Category, &c.Location, &c.Channel, &c.Description, &c.Dismissed); err != nil {
 				return err
 			}
 			v.Charges = append(v.Charges, c)
@@ -112,6 +113,14 @@ func (a *API) bank(w http.ResponseWriter, r *http.Request) error {
 			}
 		} else if _, err := pool.Exec(ctx, "DELETE FROM bank_rules WHERE trip_id=$1", trip); err != nil {
 			return err
+		}
+	case "restore":
+		tag, err := pool.Exec(ctx, `UPDATE bank_charges c SET excluded=false WHERE id=$1 AND user_id=$2 AND trip_id IS NULL AND excluded AND EXISTS(SELECT 1 FROM bank_items b WHERE b.item_id=c.item_id)`, in.Charge, owner)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return domain.Conflict("Purchase unavailable. Refresh the Organizer.")
 		}
 	case "assign", "exclude":
 		if _, err := uuid.Parse(in.Charge); err != nil {
