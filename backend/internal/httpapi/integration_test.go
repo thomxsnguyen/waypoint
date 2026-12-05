@@ -163,7 +163,6 @@ func TestPersistentJourneyAndIsolation(t *testing.T) {
 	}
 	a.call("PATCH", "/api/v1/activities/"+first.ID, `{"start_time":null,"notes":"Updated","duration_minutes":45}`, 200)
 	a.call("PATCH", "/api/v1/activities/"+first.ID, `{"duration_minutes":0}`, 400)
-	a.call("DELETE", base+"/places/"+place.ID, "", 409)
 	orderPath := "/api/v1/days/" + days[0].ID + "/order"
 	for _, ids := range [][]string{{first.ID, second.ID}, {first.ID, first.ID, third.ID}, {first.ID, second.ID, otherDay.ID}} {
 		raw, _ := json.Marshal(map[string]any{"activity_ids": ids})
@@ -205,6 +204,16 @@ func TestPersistentJourneyAndIsolation(t *testing.T) {
 	saved := decodeData[[]domain.SavedPlace](t, a.call("GET", base+"/places", "", 200))
 	if !saved[1].Unavailable || saved[0].Notes != "book ahead" {
 		t.Fatal("provider outage lost saved content")
+	}
+	for _, day := range days[:2] {
+		a.call("POST", "/api/v1/days/"+day.ID+"/activities", fmt.Sprintf(`{"saved_place_id":%q,"duration_minutes":60}`, saved[1].ID), 201)
+	}
+	a.call("DELETE", base+"/places/"+place.ID, "", 204)
+	persisted = decodeData[[]domain.Day](t, a.call("GET", base+"/days", "", 200))
+	for _, day := range persisted {
+		if len(day.Activities) != 1 || day.Activities[0].SavedPlaceID != saved[1].ID || day.Activities[0].Position != 0 {
+			t.Fatal("unexpected activities after saved place removal", day)
+		}
 	}
 	a.call("DELETE", base, "", 204)
 	for _, table := range []string{"saved_places", "itinerary_days", "activities"} {

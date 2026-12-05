@@ -17,7 +17,7 @@ Success: `{"data": ...}`. Deletion: `204`, no body. Errors: `{"error":{"code":"V
 | GET | `/trips/{id}/places?details=false` | Saved records without provider calls (counts/metadata) |
 | POST | `/trips/{id}/places` | `provider_place_id`, optional `notes`; duplicate returns existing record, `201` |
 | PATCH | `/trips/{id}/places/{placeId}` | `notes`; returns updated notes |
-| DELETE | `/trips/{id}/places/{placeId}` | Delete unused saved place; `409` if referenced |
+| DELETE | `/trips/{id}/places/{placeId}` | Delete the saved place and its activities across all trip days |
 | GET | `/trips/{id}/days` | Ordered days with ordered activity arrays |
 | POST | `/days/{id}/activities` | Activity fields below; appends and returns activity, `201` |
 | PATCH | `/activities/{id}` | Subset of `start_time`, `duration_minutes`, `notes`; returns activity |

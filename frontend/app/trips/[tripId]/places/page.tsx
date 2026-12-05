@@ -237,13 +237,16 @@ export default function Places() {
                   <button
                     className="small quiet danger"
                     disabled={Boolean(busy)}
-                    onClick={() =>
-                      mutate(
-                        place.id,
-                        `/api/v1/trips/${trip.id}/places/${place.id}`,
-                        "DELETE",
-                      )
-                    }
+                    onClick={() => {
+                      const name = place.details?.name || "this saved place";
+                      if (window.confirm(`Remove ${name} and all its activities from this trip’s itinerary?`)) {
+                        void mutate(
+                          place.id,
+                          `/api/v1/trips/${trip.id}/places/${place.id}`,
+                          "DELETE",
+                        );
+                      }
+                    }}
                   >
                     Remove
                   </button>

@@ -131,16 +131,17 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   );
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByRole("link", { name: "Discover & save" }).click();
-  await page
-    .getByRole("article")
-    .filter({
-      has: page.getByRole("heading", { name: "Sensō-ji", exact: true }),
-    })
-    .getByRole("button", { name: "Remove", exact: true })
-    .click();
-  await expect(page.locator(".error[role=alert]")).toContainText(
-    "Remove this place's itinerary activities",
-  );
+  const temple = page.locator(".saved-card").filter({ hasText: "Sensō-ji" });
+  const remove = temple.getByRole("button", { name: "Remove" });
+  page.once("dialog", dialog => dialog.dismiss());
+  await remove.click();
+  await expect(temple).toBeVisible();
+  page.once("dialog", async dialog => {
+    expect(dialog.message()).toContain("Sensō-ji and all its activities");
+    await dialog.accept();
+  });
+  await remove.click();
+  await expect(temple).toHaveCount(0);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.getByRole("button", { name: "Sign in as traveler B" }).click();
   await expect(page.locator(".error[role=alert]")).toContainText(
@@ -155,7 +156,8 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await page.getByRole("button", { name: "Sign in as traveler A" }).click();
   await page.goto(tripURL + "/itinerary");
   await page.getByRole("button", { name: /Day 2/ }).click();
-  await expect(page.locator(".activity-card")).toHaveCount(2);
+  await expect(page.locator(".activity-card")).toHaveCount(1);
+  await expect(page.locator(".activity-card")).toContainText("Tokyo National Museum");
   await page.screenshot({
     path: "test-results/itinerary-desktop.png",
     fullPage: true,

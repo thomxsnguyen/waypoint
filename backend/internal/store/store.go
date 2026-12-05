@@ -241,12 +241,17 @@ func (s *Store) ChangePlace(ctx context.Context, user, trip, id string, notes *s
 		return mapped(err)
 	}
 	if notes == nil {
-		var used bool
-		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM activities WHERE saved_place_id=$1)`, id).Scan(&used); err != nil {
+		_, err = tx.Exec(ctx, `WITH removed AS (
+			DELETE FROM activities WHERE trip_id=$1 AND saved_place_id=$2 RETURNING day_id
+		), remaining AS (
+			SELECT id, row_number() OVER (PARTITION BY day_id ORDER BY position) - 1 AS pos
+			FROM activities
+			WHERE day_id IN (SELECT day_id FROM removed) AND saved_place_id <> $2
+		)
+		UPDATE activities a SET position=r.pos
+		FROM remaining r WHERE a.id=r.id AND a.position<>r.pos`, trip, id)
+		if err != nil {
 			return err
-		}
-		if used {
-			return domain.Conflict("Remove this place's itinerary activities before removing the saved place.")
 		}
 		_, err = tx.Exec(ctx, `DELETE FROM saved_places WHERE id=$1`, id)
 	} else {
