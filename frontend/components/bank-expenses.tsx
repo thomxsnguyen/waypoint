@@ -174,14 +174,14 @@ export function BankExpenses({
         (c.date >= trip.start_date && c.date <= trip.end_date)),
   );
   return (
-    <section className="panel">
+    <section className="panel bank-panel">
       <h3>Bank transactions</h3>
       <ErrorMessage message={error} />
       <p role="status">{message}</p>
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy} aria-label="Bank transactions">
         {bank.connected ? (
           <>
-            <p>
+            <p className="muted bank-sync">
               {bank.sync_error
                 ? "Sync failed. Waypoint will retry."
                 : bank.last_sync
@@ -196,8 +196,12 @@ export function BankExpenses({
                   void act("rule", { enabled: e.target.checked })
                 }
               />{" "}
-              Automatically add eligible purchases from this card for{" "}
-              {trip.name} ({trip.start_date} to {trip.end_date})
+              <span>
+                Auto-add purchases during this trip
+                <small>
+                  {trip.start_date} – {trip.end_date}
+                </small>
+              </span>
             </label>
             <div className="actions">
               <button className="secondary" onClick={() => void act("sample")}>
@@ -269,17 +273,19 @@ export function BankExpenses({
               : "No purchases to review for these trip dates."}
           </p>
         )}
-        <ul>
+        <ul className="bank-purchases">
           {visible.slice(0, limit).map((c) => (
             <li key={c.id}>
               <PurchaseDetails charge={c} />
-              {c.pending
-                ? "Pending"
-                : c.assigned
-                  ? "In trip budget"
-                  : c.date < trip.start_date || c.date > trip.end_date
-                    ? "Outside trip dates"
-                    : ""}
+              <small className="bank-status">
+                {c.pending
+                  ? "Pending"
+                  : c.assigned
+                    ? "In trip budget"
+                    : c.date < trip.start_date || c.date > trip.end_date
+                      ? "Outside trip dates"
+                      : ""}
+              </small>
               <div className="actions">
                 {bank.enabled && (
                   <>
