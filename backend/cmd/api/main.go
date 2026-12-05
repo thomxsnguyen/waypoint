@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 	"waypoint/internal/auth"
+	"waypoint/internal/banking"
 	"waypoint/internal/httpapi"
 	"waypoint/internal/places"
 	"waypoint/internal/routing"
@@ -50,7 +51,15 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	api := &httpapi.API{ModelURL: os.Getenv("OLLAMA_BASE_URL"), ModelName: os.Getenv("OLLAMA_MODEL"), Store: &store.Store{Pool: pool}, Auth: verifier, Places: places.NewGoogle(os.Getenv("GOOGLE_MAPS_SERVER_API_KEY")), Origin: origin, Routes: routing.NewGoogle(os.Getenv("GOOGLE_ROUTES_SERVER_API_KEY"))}
+	bank, err := banking.New(pool, os.Getenv("PLAID_CLIENT_ID"), os.Getenv("PLAID_SANDBOX_SECRET"), os.Getenv("BANK_TOKEN_KEY"))
+	if err != nil {
+		return err
+	}
+	if bank != nil {
+		bank.WebhookURL = os.Getenv("PLAID_WEBHOOK_URL")
+		go bank.Run(ctx)
+	}
+	api := &httpapi.API{Bank: bank, ModelURL: os.Getenv("OLLAMA_BASE_URL"), ModelName: os.Getenv("OLLAMA_MODEL"), Store: &store.Store{Pool: pool}, Auth: verifier, Places: places.NewGoogle(os.Getenv("GOOGLE_MAPS_SERVER_API_KEY")), Origin: origin, Routes: routing.NewGoogle(os.Getenv("GOOGLE_ROUTES_SERVER_API_KEY"))}
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"

@@ -17,6 +17,7 @@ import (
 )
 
 type Service struct {
+	WebhookURL                string
 	Pool                      *pgxpool.Pool
 	clientID, secret, baseURL string
 	http                      *http.Client
@@ -39,7 +40,7 @@ func New(pool *pgxpool.Pool, id, secret, key string) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Service{pool, id, secret, "https://sandbox.plaid.com", &http.Client{Timeout: 12 * time.Second}, vault}, nil
+	return &Service{"", pool, id, secret, "https://sandbox.plaid.com", &http.Client{Timeout: 12 * time.Second}, vault}, nil
 }
 
 func (s *Service) call(ctx context.Context, path string, in, out any) error {
@@ -69,7 +70,11 @@ func (s *Service) Link(ctx context.Context, owner string) (string, error) {
 	var out struct {
 		Token string `json:"link_token"`
 	}
-	err := s.call(ctx, "/link/token/create", map[string]any{"client_name": "Waypoint Sandbox", "language": "en", "country_codes": []string{"US"}, "products": []string{"transactions"}, "user": map[string]string{"client_user_id": owner}, "account_filters": map[string]any{"credit": map[string]any{"account_subtypes": []string{"credit card"}}}}, &out)
+	params := map[string]any{"client_name": "Waypoint Sandbox", "language": "en", "country_codes": []string{"US"}, "products": []string{"transactions"}, "user": map[string]string{"client_user_id": owner}, "account_filters": map[string]any{"credit": map[string]any{"account_subtypes": []string{"credit card"}}}}
+	if s.WebhookURL != "" {
+		params["webhook"] = s.WebhookURL
+	}
+	err := s.call(ctx, "/link/token/create", params, &out)
 	return out.Token, err
 }
 
@@ -111,4 +116,18 @@ func (s *Service) Connect(ctx context.Context, owner, public, account string) er
 		_ = s.remove(cleanup, out.Token)
 	}
 	return err
+}
+
+func (s *Service) Sample(ctx context.Context, owner string) error {
+	var sealed []byte
+	var account string
+	if err := s.Pool.QueryRow(ctx, "SELECT token,account_id FROM bank_items WHERE user_id=$1", owner).Scan(&sealed, &account); err != nil {
+		return err
+	}
+	raw, err := s.vault.Open(nil, nil, sealed, []byte(owner))
+	if err != nil {
+		return err
+	}
+	date := time.Now().UTC().Format(time.DateOnly)
+	return s.call(ctx, "/sandbox/transactions/create", map[string]any{"access_token": string(raw), "transactions": []any{map[string]any{"account_id": account, "date_transacted": date, "date_posted": date, "amount": 45, "description": "Waypoint test dinner", "iso_currency_code": "USD"}}}, &struct{}{})
 }

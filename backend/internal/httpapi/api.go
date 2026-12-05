@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 	"waypoint/internal/auth"
+	"waypoint/internal/banking"
 	"waypoint/internal/domain"
 	"waypoint/internal/places"
 	"waypoint/internal/routing"
@@ -21,6 +22,7 @@ import (
 )
 
 type API struct {
+	Bank      *banking.Service
 	ModelURL  string
 	ModelName string
 	Store     *store.Store
@@ -105,6 +107,19 @@ func (a *API) protected(fn endpoint) http.HandlerFunc {
 }
 func (a *API) Router() http.Handler {
 	mux := http.NewServeMux()
+	if a.Bank != nil && a.Bank.WebhookURL != "" {
+		mux.HandleFunc("POST /api/v1/bank/webhook", a.wrap(func(w http.ResponseWriter, r *http.Request) error {
+			body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 32<<10))
+			if err != nil || !a.Bank.Verify(r.Context(), r.Header.Get("Plaid-Verification"), body) {
+				return &domain.Error{Status: 401, Code: "INVALID_WEBHOOK", Message: "Invalid notification."}
+			}
+			if err = a.Bank.Notify(r.Context(), body); err != nil {
+				return err
+			}
+			write(w, 204, nil)
+			return nil
+		}))
+	}
 	mux.HandleFunc("GET /health", a.wrap(func(w http.ResponseWriter, r *http.Request) error {
 		if err := a.Store.Pool.Ping(r.Context()); err != nil {
 			return &domain.Error{Status: 503, Code: "DATABASE_UNAVAILABLE", Message: "Database unavailable."}
@@ -124,6 +139,8 @@ func (a *API) Router() http.Handler {
 	mux.HandleFunc("DELETE /api/v1/trips/{trip}/places/{place}", a.protected(a.deletePlace))
 	mux.HandleFunc("GET /api/v1/trips/{trip}/suggestions", a.protected(a.suggestions))
 	mux.HandleFunc("POST /api/v1/trips/{trip}/suggestions", a.protected(a.suggestions))
+	mux.HandleFunc("GET /api/v1/trips/{trip}/bank", a.protected(a.bank))
+	mux.HandleFunc("POST /api/v1/trips/{trip}/bank", a.protected(a.bank))
 	mux.HandleFunc("GET /api/v1/trips/{trip}/organizer", a.protected(a.organizer))
 	mux.HandleFunc("PUT /api/v1/trips/{trip}/organizer", a.protected(a.organizer))
 	mux.HandleFunc("GET /api/v1/trips/{trip}/days", a.protected(a.days))
