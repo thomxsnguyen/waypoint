@@ -20,6 +20,10 @@ export default function Places() {
     ? selected
     : trip.destination;
   const [query, setQuery] = useState("");
+  const yelpSearch = new URLSearchParams({
+    find_desc: query.trim() || "restaurants",
+    find_loc: destination,
+  });
   const [results, setResults] = useState<Place[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
@@ -133,6 +137,14 @@ export default function Places() {
               placeholder="Try museums, ramen, or a place name…"
             />
           </label>
+          <a
+            className="text-link small"
+            href={`https://www.yelp.com/search?${yelpSearch}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Search on Yelp ↗
+          </a>
           <GoogleAttribution />
           <ErrorMessage message={searchError} />
           {searching ? (

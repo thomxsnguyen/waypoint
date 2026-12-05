@@ -36,6 +36,16 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   const tripURL = page.url();
   await expect(page.getByText("Food and museums")).toBeVisible();
   await page.getByRole("link", { name: "Discover & save" }).click();
+  const yelp = page.getByRole("link", { name: "Search on Yelp" });
+  await expect(yelp).toHaveAttribute(
+    "href",
+    "https://www.yelp.com/search?find_desc=restaurants&find_loc=Tokyo%2C+Japan",
+  );
+  await page.getByLabel("Search places").fill("fish & chips");
+  await expect(yelp).toHaveAttribute(
+    "href",
+    "https://www.yelp.com/search?find_desc=fish+%26+chips&find_loc=Tokyo%2C+Japan",
+  );
   await page.getByLabel("Search places").fill("museum");
   await expect(
     page.getByRole("heading", { name: "Tokyo National Museum", exact: true }),
