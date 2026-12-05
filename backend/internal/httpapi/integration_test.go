@@ -12,8 +12,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"waypoint/internal/testdb"
+
 	"waypoint/internal/domain"
 	"waypoint/internal/store"
 	"waypoint/migrations"
@@ -39,39 +39,8 @@ func (testPlaces) Details(_ context.Context, id string) (domain.Place, error) {
 	}
 	return domain.Place{Provider: "google", ProviderPlaceID: id, Name: id, Location: &domain.Location{Lat: 35, Lng: 139}}, nil
 }
-func database(t *testing.T) *pgxpool.Pool {
-	t.Helper()
-	raw := os.Getenv("TEST_DATABASE_URL")
-	if raw == "" {
-		t.Skip("TEST_DATABASE_URL not set; integration tests require isolated PostgreSQL")
-	}
-	ctx := context.Background()
-	admin, err := pgxpool.New(ctx, raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	schema := "test_" + strings.ReplaceAll(uuid.NewString(), "-", "")
-	if _, err = admin.Exec(ctx, `CREATE SCHEMA `+schema); err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := pgxpool.ParseConfig(raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg.ConnConfig.RuntimeParams["search_path"] = schema
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { pool.Close(); _, _ = admin.Exec(ctx, `DROP SCHEMA `+schema+` CASCADE`); admin.Close() })
-	if err = migrations.Up(ctx, pool); err != nil {
-		t.Fatal(err)
-	}
-	if err = migrations.Up(ctx, pool); err != nil {
-		t.Fatalf("migration not idempotent: %v", err)
-	}
-	return pool
-}
+
+var database = testdb.New
 
 type client struct {
 	t       *testing.T
@@ -276,7 +245,7 @@ func TestConcurrentAppends(t *testing.T) {
 func TestMigrationRollback(t *testing.T) {
 	pool := database(t)
 	ctx := context.Background()
-	for i, name := range []string{"002_organizer.down.sql", "001_initial.down.sql"} {
+	for i, name := range []string{"003_bank_sync.down.sql", "002_organizer.down.sql", "001_initial.down.sql"} {
 		sql, err := os.ReadFile("../../migrations/" + name)
 		if err != nil {
 			t.Fatal(err)
@@ -284,7 +253,7 @@ func TestMigrationRollback(t *testing.T) {
 		if _, err = pool.Exec(ctx, string(sql)); err != nil {
 			t.Fatal(err)
 		}
-		if _, err = pool.Exec(ctx, `DELETE FROM schema_migrations WHERE version=$1`, 2-i); err != nil {
+		if _, err = pool.Exec(ctx, `DELETE FROM schema_migrations WHERE version=$1`, 3-i); err != nil {
 			t.Fatal(err)
 		}
 	}

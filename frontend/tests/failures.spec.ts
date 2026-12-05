@@ -98,6 +98,7 @@ test("provider outages preserve editable activities and date changes refresh day
   await expect(
     page.getByRole("heading", { name: "Find your favorite places" }),
   ).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(
     page.getByText("Your collection is waiting.", { exact: false }),
