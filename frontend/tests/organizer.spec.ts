@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-test("organizer persists across reload, searches a second destination and exports the itinerary", async ({
+test("organizer persists across reload, searches the trip destination and exports the itinerary", async ({
   page,
 }) => {
   await page.goto("/trips");
@@ -22,20 +22,18 @@ test("organizer persists across reload, searches a second destination and export
   await page.getByLabel("Reservation name").fill("Night flight");
   await page.getByLabel("Date", { exact: true }).fill("2026-12-02");
   await page.getByRole("button", { name: "Add reservation" }).click();
-  await page.getByLabel("Packing item").fill("Passport");
-  await page.getByRole("button", { name: "Add item" }).click();
-  await page.getByLabel("Passport").check();
-  await page.getByLabel("Destination name").fill("Kyoto");
-  await page.getByRole("button", { name: "Add destination" }).click();
-  await expect(page.getByText("Kyoto", { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Passport")).toBeChecked();
+  await expect(page.getByRole("heading", { name: "Packing list" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("heading", { name: "Additional destinations" }),
+  ).toHaveCount(0);
   await expect(page.getByText(/Night flight/)).toBeVisible();
   await expect(page.getByText(/Lunch · Food/)).toBeVisible();
   await page.getByRole("link", { name: "Discover & save" }).click();
-  await page.getByLabel("Search destination").selectOption("Kyoto");
   const searched = page.waitForResponse(
-    (r) => r.url().includes("destination=Kyoto") && r.status() === 200,
+    (r) => r.url().includes("destination=Tokyo") && r.status() === 200,
   );
   await page.getByLabel("Search places").fill("museum");
   await searched;
