@@ -31,5 +31,5 @@ frontend typecheck/lint/production build, and production test-auth isolation pas
 The final browser suite passed all three scenarios (13.7 seconds), including
 refreshing another-tab notes after stale approval, origin/transit/window preview,
 explicit apply, and reload persistence. Benchmarks and audit limitations are
-recorded in V2_VALIDATION.md. Live Places resolution returned 403; successful
+recorded in v2-release-validation.md. Live Places resolution returned 403; successful
 Google/Clerk staging verification remains blocked on external configuration.

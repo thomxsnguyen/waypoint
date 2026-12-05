@@ -17,4 +17,4 @@ Saved places store Google place IDs and user-created notes only. Display details
 
 Limits: 366 days per trip, 100 saved places per trip, 100 activities per day, 1–1,440 minute durations, 5,000-byte notes/descriptions, 20 search results per query, and 50 trips per list page. HTTP bodies are capped at 32 KiB. Lookup concurrency is bounded at five; provider requests have timeouts. In-process limits allow 240 API requests per user/minute and 240 place lookups per user/minute, with a 2,000/minute global provider cap. Configure lower Google project quotas as appropriate; this MVP targets one API instance.
 
-API contract: [documentation/api.md](api.md).
+API contract: [API reference](api-reference.md).

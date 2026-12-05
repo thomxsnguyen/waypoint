@@ -1,6 +1,6 @@
 # Project progress
 
-Latest checkpoint: [RESUME.md](RESUME.md), saved 2026-11-18 for continuing later.
+Latest checkpoint: [project-handoff.md](project-handoff.md), saved 2026-11-18 for continuing later.
 
 Initial scope: finish and verify the v1 manual trip planner. On 2026-11-17,
 the user authorized v2 single-day smart planning under the project scope.
@@ -187,7 +187,7 @@ Commit convention: Conventional Commits, one focused change per commit.
   stale approval, apply, and reload. Failed approvals refresh source data so
   another-tab edits appear before regeneration.
 - Reproducible quality fixtures and 5/10/20-activity allocation/runtime benchmarks
-  added. Results and limitations are in V2_VALIDATION.md. The five-stop heuristic
+  added. Results and limitations are in v2-release-validation.md. The five-stop heuristic
   matched exhaustive optimum on that one controlled fixture only.
 - Fresh Go race suite with PostgreSQL, vet, test-API compilation, frontend
   typecheck/lint/build, and production test-auth isolation check passed. Final
@@ -202,12 +202,12 @@ Commit convention: Conventional Commits, one focused change per commit.
   or committed. Dedicated Routes key and staging URL remain unavailable.
 - Core v2 implementation/controlled automated acceptance is complete. Live
   Google/Clerk staging and deployment/operator checks are blocked externally;
-  this is not a claim of a verified production release. See V2_VALIDATION.md.
+  this is not a claim of a verified production release. See v2-release-validation.md.
 
 
 ## Resumed verification — 2026-11-18
 
-- Resumed from RESUME.md and confirmed implementation commits are intact.
+- Resumed from project-handoff.md and confirmed implementation commits are intact.
 - Retried a minimal Google Places request: still HTTP 403 PERMISSION_DENIED with
   generic permission diagnostic. No key values exposed or committed.
 - Dedicated GOOGLE_ROUTES_SERVER_API_KEY remains absent; requested working

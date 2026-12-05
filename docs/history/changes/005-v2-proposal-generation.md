@@ -31,7 +31,7 @@ The evaluator's independent 100-stop validation limit remains unchanged.
 Fixtures cover reduced travel, asymmetric routes, fixed-time feasibility,
 unavailable routes, impossible days, unchanged equal-cost orders, cancellation,
 size limits, and preservation of inputs/activity IDs. Run race tests and vet.
-Record results and limitations in PROGRESS.md before the implementation commit.
+Record results and limitations in development-log.md before the implementation commit.
 
 Status: implemented and verified.
 

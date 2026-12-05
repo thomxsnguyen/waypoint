@@ -98,9 +98,10 @@ waypoint/
 ├── .env.example
 ├── compose.yaml
 ├── docs/
-│   ├── PROJECT_SCOPE.md
-│   ├── MVP_IMPLEMENTATION.md
-│   └── api.md
+│   ├── product/project-scope.md
+│   └── engineering/
+│       ├── mvp-implementation-plan.md
+│       └── api-reference.md
 ├── frontend/
 │   ├── app/
 │   │   ├── (auth)/sign-in/

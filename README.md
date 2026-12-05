@@ -45,15 +45,15 @@ The API applies numbered migrations transactionally at startup, with a database 
 | --- | --- |
 | [frontend](frontend/) | Next.js app, React components, and browser tests |
 | [backend](backend/) | Go API, database migrations, and backend tests |
-| [documentation](documentation/) | Project scope, implementation notes, and change history |
+| [docs](docs/) | Project scope, implementation notes, and change history |
 | [.github/workflows](.github/workflows/) | Continuous integration |
 
 ## Documentation
 
-- [Day optimization and travel organizer](documentation/trip-planning.md)
-- [Running the test suites](documentation/testing.md)
-- [Architecture and behavior](documentation/architecture.md) and [API contract](documentation/api.md)
-- [Deployment, backups, and recovery](documentation/deployment.md)
-- [Project scope](documentation/WAYPOINT_PROJECT_SCOPE.md) and [MVP implementation guide](documentation/implementation/WAYPOINT_MVP_IMPLEMENTATION.md)
+- [Day optimization and travel organizer](docs/product/trip-planning.md)
+- [Running the test suites](docs/engineering/testing.md)
+- [Architecture and behavior](docs/engineering/architecture.md) and [API contract](docs/engineering/api-reference.md)
+- [Deployment, backups, and recovery](docs/operations/deployment-and-recovery.md)
+- [Project scope](docs/product/project-scope.md) and [MVP implementation guide](docs/engineering/mvp-implementation-plan.md)
 
-**Release status:** Local live Places lookup and walking, driving and transit smoke checks passed on December 1, 2026. The deployed signed-in journey and production operations checks remain open. See the [v2 validation record](documentation/V2_VALIDATION.md) for evidence, limits, and remaining gates. Production release requires working Clerk/Google configuration, a deployment target, and a signed-in staging smoke test. Automated browser tests use external-service doubles and a real Go API/PostgreSQL database; they do not prove a live Clerk login or Google billing/key configuration.
+**Release status:** Local live Places lookup and walking, driving and transit smoke checks passed on December 1, 2026. The deployed signed-in journey and production operations checks remain open. See the [v2 validation record](docs/history/v2-release-validation.md) for evidence, limits, and remaining gates. Production release requires working Clerk/Google configuration, a deployment target, and a signed-in staging smoke test. Automated browser tests use external-service doubles and a real Go API/PostgreSQL database; they do not prove a live Clerk login or Google billing/key configuration.

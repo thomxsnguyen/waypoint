@@ -6,7 +6,7 @@ The API can preview a single day's optimized order using Google Routes estimates
 The API also supports explicit approval with stale-plan protection. On the itinerary screen, choose **Optimize day**, set day bounds, optional visiting windows, and any fixed starts,
 then generate and review the comparison. **Apply proposed schedule** saves the
 reviewed order and times; **Cancel** keeps your saved plan. See the
-[preview API contract](api.md) and [progress log](PROGRESS.md).
+[preview API contract](../engineering/api-reference.md) and [progress log](../history/development-log.md).
 
 For native API development, configure `GOOGLE_ROUTES_SERVER_API_KEY` with a
 server-only key restricted to the Routes API, enabled with billing and project
@@ -39,7 +39,7 @@ provider verification is still required before release.
 The normal suite never calls paid Google services. After configuring a valid
 Routes server key, export `GOOGLE_ROUTES_SERVER_API_KEY` and
 `ROUTES_SMOKE_PLACE_IDS` (two distinct nearby Google place IDs, comma-separated),
-then run from backend:
+then run from the repository’s `backend/` directory:
 
 ```sh
 WAYPOINT_LIVE_ROUTES=1 go test ./internal/routing -run TestLiveGoogleRoutes -v -count=1

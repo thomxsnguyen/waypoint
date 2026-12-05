@@ -1,11 +1,11 @@
 # Current checkpoint — 2026-12-01
 
-V3 implementation is running on the local stack. Read [the v3 implementation and verification record](changes/014-v3-travel-management.md) and the December 1 entry in PROGRESS.md. Local Places and Routes live checks passed. Optional AI needs an installed Ollama model for a live check. A real signed-in release walkthrough and production deployment remain open.
+V3 implementation is running on the local stack. Read [the v3 implementation and verification record](changes/014-v3-travel-management.md) and the December 1 entry in development-log.md. Local Places and Routes live checks passed. Optional AI needs an installed Ollama model for a live check. A real signed-in release walkthrough and production deployment remain open.
 
 # Historical checkpoint — 2026-11-18
 
 The user requested saving progress so remaining verification can be handled later.
-Resume from this file, then read PROGRESS.md and V2_VALIDATION.md. Do not restart
+Resume from this file, then read development-log.md and v2-release-validation.md. Do not restart
 implementation or expand into v3 without a new request.
 
 ## Saved state
@@ -17,7 +17,7 @@ implementation or expand into v3 without a new request.
   approval; transactional apply with stale-plan protection.
 - Last verified 2026-11-17: Go race/PostgreSQL tests, vet, frontend typecheck/lint,
   production build, production test-auth isolation, and three browser scenarios.
-- Benchmark results and implementation limits are in V2_VALIDATION.md.
+- Benchmark results and implementation limits are in v2-release-validation.md.
 - Only `compose.yaml` has an existing user-owned uncommitted edit. Preserve it;
   do not include it incidentally in a commit. Other implementation work is committed.
 - The isolated `waypoint-mvp-test-db` container was stopped after validation.
@@ -28,7 +28,7 @@ implementation or expand into v3 without a new request.
    contained a server Maps key but no `GOOGLE_ROUTES_SERVER_API_KEY`. Google
    Places returned HTTP 403 PERMISSION_DENIED during live smoke setup. The cause
    is not established; verify API enablement, key restrictions, and billing.
-2. Once configured, run the opt-in Routes smoke documented in README.md with two
+2. Once configured, run the opt-in Routes smoke documented in the [trip planning guide](../product/trip-planning.md) with two
    nearby real place IDs. It makes paid requests (12 matrix elements). Never
    commit keys or print their values.
 3. Verify a real signed-in journey: create trip, save places, preview, cancel,
@@ -48,7 +48,7 @@ tests, record actual results, and make frequent focused Conventional Commits.
 Keep live-provider verification distinct from automated fixtures. Do not add AI,
 budgets, booking, collaboration, or other v3 features to fill a configuration wait.
 
-Suggested resume request: “Resume Waypoint v2 from documentation/RESUME.md.”
+Suggested resume request: “Resume Waypoint v2 from docs/history/project-handoff.md.”
 
 ## Latest resume attempt — 2026-11-18
 
