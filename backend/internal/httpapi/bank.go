@@ -10,13 +10,17 @@ import (
 )
 
 type bankCharge struct {
-	ID       string `json:"id"`
-	Merchant string `json:"merchant"`
-	Date     string `json:"date"`
-	Cents    int64  `json:"cents"`
-	Currency string `json:"currency"`
-	Pending  bool   `json:"pending"`
-	Assigned bool   `json:"assigned"`
+	Category    string `json:"category"`
+	Location    string `json:"location"`
+	Channel     string `json:"channel"`
+	Description string `json:"description"`
+	ID          string `json:"id"`
+	Merchant    string `json:"merchant"`
+	Date        string `json:"date"`
+	Cents       int64  `json:"cents"`
+	Currency    string `json:"currency"`
+	Pending     bool   `json:"pending"`
+	Assigned    bool   `json:"assigned"`
 }
 type bankView struct {
 	Enabled   bool         `json:"enabled"`
@@ -42,7 +46,7 @@ func (a *API) bank(w http.ResponseWriter, r *http.Request) error {
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		rows, err := pool.Query(ctx, `SELECT id::text,merchant,purchased::text,cents,currency,pending,trip_id IS NOT NULL FROM bank_charges c
+		rows, err := pool.Query(ctx, `SELECT id::text,merchant,purchased::text,cents,currency,pending,trip_id IS NOT NULL,category,location,channel,description FROM bank_charges c
    WHERE user_id=$1 AND (trip_id=$2 OR (trip_id IS NULL AND NOT excluded AND EXISTS(SELECT 1 FROM bank_items b WHERE b.item_id=c.item_id)))
    ORDER BY purchased DESC,id`, owner, trip)
 		if err != nil {
@@ -51,7 +55,7 @@ func (a *API) bank(w http.ResponseWriter, r *http.Request) error {
 		defer rows.Close()
 		for rows.Next() {
 			var c bankCharge
-			if err = rows.Scan(&c.ID, &c.Merchant, &c.Date, &c.Cents, &c.Currency, &c.Pending, &c.Assigned); err != nil {
+			if err = rows.Scan(&c.ID, &c.Merchant, &c.Date, &c.Cents, &c.Currency, &c.Pending, &c.Assigned, &c.Category, &c.Location, &c.Channel, &c.Description); err != nil {
 				return err
 			}
 			v.Charges = append(v.Charges, c)
