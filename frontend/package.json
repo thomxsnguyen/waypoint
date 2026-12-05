@@ -14,7 +14,8 @@
     "@clerk/nextjs": "^7.9.23",
     "next": "^16.4.5",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-plaid-link": "^5.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",

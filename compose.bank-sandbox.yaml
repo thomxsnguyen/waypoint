@@ -1,0 +1,17 @@
+# Isolated ports and database volume for the banking worktree.
+services:
+  db:
+    ports: !reset []
+  api:
+    ports: !override ["127.0.0.1:18081:8080"]
+    environment:
+      CORS_ALLOWED_ORIGIN: http://localhost:3200
+      PLAID_CLIENT_ID: ${PLAID_CLIENT_ID:?Set your Plaid Sandbox client ID}
+      PLAID_SANDBOX_SECRET: ${PLAID_SANDBOX_SECRET:?Set your Sandbox secret}
+      BANK_TOKEN_KEY: ${BANK_TOKEN_KEY:?Generate a 32-byte base64 key}
+      PLAID_WEBHOOK_URL: ${PLAID_WEBHOOK_URL:-}
+  web:
+    ports: !override ["127.0.0.1:3200:3000"]
+    build:
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:18081

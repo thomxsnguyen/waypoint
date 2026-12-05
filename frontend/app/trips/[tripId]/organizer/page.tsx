@@ -1,8 +1,9 @@
 "use client";
-import { useState, type ReactNode, type FormEvent } from "react";
+import { useEffect, useState, type ReactNode, type FormEvent } from "react";
 import { useTrip } from "@/components/trip-context";
 import { ErrorMessage } from "@/components/ui";
 import { APIError, json, useAPI, useResource } from "@/lib/api";
+import { BankExpenses, type BankView } from "@/components/bank-expenses";
 import type { Organizer } from "@/lib/types";
 
 const money = (cents: number) =>
@@ -93,6 +94,14 @@ export default function OrganizerPage() {
 }
 function Workspace({ id }: { id: string }) {
   const path = `/api/v1/trips/${id}/organizer`;
+  const { trip } = useTrip();
+  const bank = useResource<BankView>(`/api/v1/trips/${id}/bank`);
+  const reloadBank = bank.reload;
+  useEffect(() => {
+    if (!bank.data?.connected) return;
+    const timer = setInterval(reloadBank, 15000);
+    return () => clearInterval(timer);
+  }, [bank.data?.connected, reloadBank]);
   const api = useAPI();
   const resource = useResource<Organizer>(path);
   const [saved, setSaved] = useState<Organizer | null>(null);
@@ -128,7 +137,11 @@ function Workspace({ id }: { id: string }) {
       setBusy(false);
     }
   }
-  const spent = o.expenses.reduce((sum, e) => sum + e.cents, 0);
+  const imported =
+    bank.data?.charges
+      .filter((c) => c.assigned && !c.pending && c.currency === "USD")
+      .reduce((sum, c) => sum + c.cents, 0) ?? 0;
+  const spent = imported + o.expenses.reduce((sum, e) => sum + e.cents, 0);
   return (
     <>
       <h2>Travel organizer</h2>
@@ -137,8 +150,12 @@ function Workspace({ id }: { id: string }) {
         <section className="panel">
           <h3>Trip budget</h3>
           <p>
-            Budget {money(o.budget)} · Spent {money(spent)} · Remaining{" "}
-            {money(o.budget - spent)}
+            Budget {money(o.budget)}{" "}
+            {bank.data && !bank.error && (
+              <>
+                · Spent {money(spent)} · Remaining {money(o.budget - spent)}
+              </>
+            )}
           </p>
           <EntryForm
             action="Set budget"
@@ -177,6 +194,18 @@ function Workspace({ id }: { id: string }) {
             <Amount label="Amount (USD)" min={0.01} />
           </EntryForm>
         </section>
+        <ErrorMessage message={bank.error} retry={reloadBank} />
+        {bank.data && (bank.data.enabled || bank.data.charges.length > 0) && (
+          <BankExpenses
+            trip={trip}
+            bank={bank.data}
+            organizer={o}
+            reload={() => {
+              reloadBank();
+              resource.reload();
+            }}
+          />
+        )}
         <section className="panel">
           <h3>Reservations</h3>
           <Rows
