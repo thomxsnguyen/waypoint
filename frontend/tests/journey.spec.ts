@@ -50,6 +50,9 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await expect(
     page.getByRole("heading", { name: "Tokyo National Museum", exact: true }),
   ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Find Tokyo National Museum on Yelp" })).toHaveAttribute(
+    "href", "https://www.yelp.com/search?find_desc=Tokyo+National+Museum&find_loc=Ueno+Park%2C+Tokyo",
+  );
   await page
     .getByRole("article")
     .filter({

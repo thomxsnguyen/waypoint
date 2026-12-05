@@ -46,7 +46,7 @@ export default function ExportPage() {
                         {a.duration_minutes} minutes
                       </p>
                       {a.notes && <p>{a.notes}</p>}
-                      {place?.details && <PlaceInfo place={place.details} />}
+                      {place?.details && <PlaceInfo destination={trip.destination} place={place.details} />}
                     </li>
                   );
                 })}

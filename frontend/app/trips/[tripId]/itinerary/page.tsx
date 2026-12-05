@@ -202,7 +202,7 @@ export default function Itinerary() {
                         </div>
                         <div className="activity-body">
                           {p?.details ? (
-                            <PlaceInfo place={p.details} />
+                            <PlaceInfo destination={trip.destination} place={p.details} />
                           ) : (
                             <p className="muted">
                               Place details are unavailable. You can still edit

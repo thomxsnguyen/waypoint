@@ -19,20 +19,41 @@ function safeURL(url: string) {
     return undefined;
   }
 }
-export function PlaceInfo({ place }: { place: Place }) {
+export function PlaceInfo({
+  place,
+  destination,
+}: {
+  place: Place;
+  destination: string;
+}) {
+  const search = new URLSearchParams({
+    find_desc: place.name,
+    find_loc: place.address?.trim() || destination,
+  });
   return (
     <>
       <p className="muted">{place.address}</p>
-      {safeURL(place.external_url) && (
+      <div className="actions">
+        {safeURL(place.external_url) && (
+          <a
+            className="text-link small"
+            href={safeURL(place.external_url)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View on Google Maps ↗
+          </a>
+        )}
         <a
           className="text-link small"
-          href={safeURL(place.external_url)}
+          href={`https://www.yelp.com/search?${search}`}
           target="_blank"
           rel="noopener noreferrer"
+          aria-label={`Find ${place.name} on Yelp`}
         >
-          View on Google Maps ↗
+          Find on Yelp ↗
         </a>
-      )}
+      </div>
       {place.attributions?.map((a, i) => (
         <p className="attribution" key={i}>
           {safeURL(a.url) ? (

@@ -181,7 +181,7 @@ export default function Places() {
                     </div>
                     <div className="place-content">
                       <h3>{place.name}</h3>
-                      <PlaceInfo place={place} />
+                      <PlaceInfo destination={destination} place={place} />
                       <button
                         className="small secondary"
                         disabled={Boolean(busy) || isSaved}
@@ -232,7 +232,7 @@ export default function Places() {
               <article className="saved-card" key={place.id}>
                 <h3>{place.details?.name || "Saved place"}</h3>
                 {place.details ? (
-                  <PlaceInfo place={place.details} />
+                  <PlaceInfo destination={destination} place={place.details} />
                 ) : (
                   <p className="muted">
                     Place details are temporarily unavailable. Your saved place
