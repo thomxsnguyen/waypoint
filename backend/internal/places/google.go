@@ -25,8 +25,10 @@ type Google struct {
 func NewGoogle(key string) *Google { return &Google{key, &http.Client{Timeout: 8 * time.Second}} }
 
 type googlePlace struct {
-	ID          string `json:"id"`
-	DisplayName struct {
+	Rating          *float64 `json:"rating"`
+	UserRatingCount *int     `json:"userRatingCount"`
+	ID              string   `json:"id"`
+	DisplayName     struct {
 		Text string `json:"text"`
 	} `json:"displayName"`
 	Address  string `json:"formattedAddress"`
@@ -42,7 +44,7 @@ type googlePlace struct {
 }
 
 func (p googlePlace) normalized() domain.Place {
-	out := domain.Place{Provider: "google", ProviderPlaceID: p.ID, Name: p.DisplayName.Text, Address: p.Address, ExternalURL: p.URL, Attributions: []domain.Attribution{}}
+	out := domain.Place{Provider: "google", Rating: p.Rating, UserRatingCount: p.UserRatingCount, ProviderPlaceID: p.ID, Name: p.DisplayName.Text, Address: p.Address, ExternalURL: p.URL, Attributions: []domain.Attribution{}}
 	if p.Location != nil {
 		out.Location = &domain.Location{Lat: p.Location.Latitude, Lng: p.Location.Longitude}
 	}
@@ -52,7 +54,7 @@ func (p googlePlace) normalized() domain.Place {
 	return out
 }
 
-const fields = "id,displayName,formattedAddress,location,googleMapsUri,attributions"
+const fields = "id,displayName,formattedAddress,location,googleMapsUri,attributions,rating,userRatingCount"
 
 func (g *Google) request(ctx context.Context, method, path, mask string, body any, out any) error {
 	if g.Key == "" {

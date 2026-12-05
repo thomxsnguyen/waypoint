@@ -19,20 +19,20 @@ func TestGoogleContract(t *testing.T) {
 		if r.URL.Host != "places.googleapis.com" || r.URL.Path != "/v1/places:searchText" || r.Method != "POST" {
 			t.Fatalf("unexpected target %s %s", r.Method, r.URL)
 		}
-		if r.Header.Get("X-Goog-FieldMask") != "places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri,places.attributions" {
+		if r.Header.Get("X-Goog-FieldMask") != "places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri,places.attributions,places.rating,places.userRatingCount" {
 			t.Fatal("incorrect field mask")
 		}
 		body, _ := io.ReadAll(r.Body)
 		if !strings.Contains(string(body), "museum in Tokyo") {
 			t.Fatalf("missing destination: %s", body)
 		}
-		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"places":[{"id":"test-id","displayName":{"text":"Museum"},"formattedAddress":"Tokyo","location":{"latitude":35,"longitude":139},"googleMapsUri":"https://maps.google.com/","attributions":[{"provider":"Example","providerUri":"https://example.com"}]}]}`))}, nil
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"places":[{"id":"test-id","rating":4.6,"userRatingCount":820,"displayName":{"text":"Museum"},"formattedAddress":"Tokyo","location":{"latitude":35,"longitude":139},"googleMapsUri":"https://maps.google.com/","attributions":[{"provider":"Example","providerUri":"https://example.com"}]}]}`))}, nil
 	})
 	out, err := g.Search(context.Background(), "museum", "Tokyo")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(out) != 1 || out[0].Name != "Museum" || out[0].Location.Lat != 35 || len(out[0].Attributions) != 1 {
+	if len(out) != 1 || out[0].Rating == nil || *out[0].Rating != 4.6 || out[0].UserRatingCount == nil || *out[0].UserRatingCount != 820 || out[0].Name != "Museum" || out[0].Location.Lat != 35 || len(out[0].Attributions) != 1 {
 		t.Fatalf("bad normalization: %+v", out)
 	}
 }

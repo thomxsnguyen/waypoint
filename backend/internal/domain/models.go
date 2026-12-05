@@ -75,6 +75,8 @@ type Attribution struct {
 	URL  string `json:"url"`
 }
 type Place struct {
+	Rating          *float64      `json:"rating,omitempty"`
+	UserRatingCount *int          `json:"user_rating_count,omitempty"`
 	Provider        string        `json:"provider"`
 	ProviderPlaceID string        `json:"provider_place_id"`
 	Name            string        `json:"name"`

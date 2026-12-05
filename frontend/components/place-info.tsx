@@ -33,6 +33,13 @@ export function PlaceInfo({
   return (
     <>
       <p className="muted">{place.address}</p>
+      {place.rating != null && (
+        <p className="small">
+          <strong>{place.rating.toFixed(1)} ★</strong> on Google Maps
+          {place.user_rating_count != null &&
+            ` · ${place.user_rating_count.toLocaleString("en-US")} ${place.user_rating_count === 1 ? "review" : "reviews"}`}
+        </p>
+      )}
       <div className="actions">
         {safeURL(place.external_url) && (
           <a

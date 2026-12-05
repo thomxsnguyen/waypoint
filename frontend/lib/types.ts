@@ -9,6 +9,8 @@ export type Trip = {
 };
 export type TripInput = Omit<Trip, "id">;
 export type Place = {
+  rating?: number;
+  user_rating_count?: number;
   provider: string;
   provider_place_id: string;
   name: string;

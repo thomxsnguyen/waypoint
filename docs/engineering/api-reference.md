@@ -50,7 +50,7 @@ Activity example:
 
 `start_time` is optional or `null`, and `notes` defaults to empty. An activity's day/place association cannot be patched. Remove and add it to change days. The same saved place may be scheduled multiple times.
 
-A saved record returns `id`, `trip_id`, `provider_place_id`, `notes`, `details`, and `unavailable`. Resolved place details include `provider`, `provider_place_id`, `name`, `address`, nullable `location: {lat,lng}`, `external_url`, and third-party `attributions: [{name,url}]`. Details are transient. Search and details have Google attribution in the UI.
+A saved record returns `id`, `trip_id`, `provider_place_id`, `notes`, `details`, and `unavailable`. Resolved place details include `provider`, `provider_place_id`, `name`, `address`, nullable `location: {lat,lng}`, `external_url`, and third-party `attributions: [{name,url}]`. Search results and resolved details also include `rating` and `user_rating_count` when Google provides them. These fields use Google’s Enterprise SKU for Text Search and Place Details. [Google Places field reference](https://developers.google.com/maps/documentation/places/web-service/data-fields). Details are transient. Search and details have Google attribution in the UI.
 
 A day returns `id`, `date`, `activities`. Each activity returns `id`, `day_id`, `saved_place_id`, nullable `start_time`, `duration_minutes`, `notes`, and zero-based `position`.
 

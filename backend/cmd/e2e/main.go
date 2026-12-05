@@ -36,7 +36,7 @@ func (testAuth) Verify(_ context.Context, token string) (string, error) {
 type testPlaces struct{}
 
 var fixtures = []domain.Place{
-	{Provider: "google", ProviderPlaceID: "tokyo-museum", Name: "Tokyo National Museum", Address: "Ueno Park, Tokyo", Location: &domain.Location{Lat: 35.7188, Lng: 139.7765}, ExternalURL: "https://maps.google.com/", Attributions: []domain.Attribution{}},
+	{Provider: "google", ProviderPlaceID: "tokyo-museum", Rating: new(4.6), UserRatingCount: new(820), Name: "Tokyo National Museum", Address: "Ueno Park, Tokyo", Location: &domain.Location{Lat: 35.7188, Lng: 139.7765}, ExternalURL: "https://maps.google.com/", Attributions: []domain.Attribution{}},
 	{Provider: "google", ProviderPlaceID: "sensoji", Name: "Sensō-ji", Address: "Asakusa, Tokyo", Location: &domain.Location{Lat: 35.7148, Lng: 139.7967}, ExternalURL: "https://maps.google.com/", Attributions: []domain.Attribution{}},
 }
 
