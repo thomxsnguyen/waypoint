@@ -56,7 +56,7 @@ must remain in local environment/secrets configuration and must never be committ
 
 ## Travel organizer
 
-Open **Organizer** on any trip to set a USD budget, record expenses by category, organize flight/hotel/activity reservations with confirmation references, check packing items, and manage additional destinations. In Trip planner, use the destination selector beside the search bar to search around an additional destination. All activities use the trip time zone. Existing trips start with an empty organizer. Concurrent saves use revisions; a stale tab receives a conflict and refreshes before retrying.
+Open **Organizer** on any trip to set a USD budget, record expenses by category, organize flight/hotel/activity reservations with confirmation references. In Trip planner, use the destination selector beside the search bar to search around an additional destination. All activities use the trip time zone. Existing trips start with an empty organizer. Concurrent saves use revisions; a stale tab receives a conflict and refreshes before retrying.
 
 Choose **Itinerary → Export itinerary → Print or save PDF** for a document covering all trip days.
 

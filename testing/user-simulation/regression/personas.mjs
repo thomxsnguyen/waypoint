@@ -127,18 +127,11 @@ async function simulate(index, persona) {
         : `await l("Search places").fill("museum");const save=page.getByRole("button",{name:/Save to trip/});await save.first().waitFor();const cards=await page.getByRole("article").allTextContents();await save.first().click();await b("✓ Saved").first().waitFor();await save.first().click();await b("✓ Saved").nth(1).waitFor();return cards`,
       index === 0 ? 10 : 3,
     );
-    if (index === 3)
-      await run(
-        "F03",
-        "Organize 15 additional destinations over four days",
-        `await link("Organizer").click();for(const city of ["Kyoto","Osaka","Nara","Kobe","Himeji","Hiroshima","Miyajima","Kanazawa","Nagano","Matsumoto","Nagoya","Hakone","Nikko","Kamakura","Yokohama"]){await l("Destination name").fill(city);await b("Add destination").click();await page.getByText(city,{exact:true}).first().waitFor()}return await page.getByText("Yokohama",{exact:true}).first().innerText()`,
-        31,
-      );
     if (!found) return;
     await run(
       "F05",
       index === 0 ? "Schedule five San Diego visits" : "Schedule two visits",
-      `${index===3?'await link("Trip planner").click();':''}for(const [i,t] of ${index === 0 ? '["09:00","10:00","12:00","14:00","16:00"]' : '["09:30","12:00"]'}.entries()){await page.getByRole("button",{name:/Add activity/}).click();await page.getByRole("combobox",{name:/^Saved place/}).selectOption({label:${index === 0 ? '["Balboa Park","San Diego Zoo","La Jolla Cove","USS Midway","Old Town"]' : '["Tokyo National Museum","Sensō-ji"]'}[i]});await l("Start time").fill(t);await l("Duration (minutes)").fill("30");await page.getByRole("dialog").getByRole("button",{name:"Add activity"}).click();await page.getByRole("dialog").waitFor({state:"hidden"})}return await page.locator("main").innerText()`,
+      `for(const [i,t] of ${index === 0 ? '["09:00","10:00","12:00","14:00","16:00"]' : '["09:30","12:00"]'}.entries()){await page.getByRole("button",{name:/Add activity/}).click();await page.getByRole("combobox",{name:/^Saved place/}).selectOption({label:${index === 0 ? '["Balboa Park","San Diego Zoo","La Jolla Cove","USS Midway","Old Town"]' : '["Tokyo National Museum","Sensō-ji"]'}[i]});await l("Start time").fill(t);await l("Duration (minutes)").fill("30");await page.getByRole("dialog").getByRole("button",{name:"Add activity"}).click();await page.getByRole("dialog").waitFor({state:"hidden"})}return await page.locator("main").innerText()`,
       index === 0 ? 26 : 11,
     );
     if (index === 3)

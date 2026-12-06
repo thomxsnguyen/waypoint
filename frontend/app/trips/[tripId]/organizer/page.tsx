@@ -113,7 +113,6 @@ function Workspace({ id }: { id: string }) {
   async function save(change: Partial<Organizer>) {
     setBusy(true);
     setError("");
-    if (change.packing) setSaved({ ...current, packing: change.packing });
     try {
       setSaved(
         await api<Organizer>(path, json("PUT", { ...current, ...change })),
@@ -214,62 +213,6 @@ function Workspace({ id }: { id: string }) {
             <Field label="Reservation name" />
             <Field label="Date" type="date" />
             <Field label="Confirmation reference" optional />
-          </EntryForm>
-        </section>
-        <section className="panel">
-          <h3>Packing list</h3>
-          <Rows
-            items={o.packing.map((p, i) => (
-              <label key={i}>
-                <input
-                  type="checkbox"
-                  checked={p.packed}
-                  onChange={() =>
-                    save({
-                      packing: o.packing.map((item, j) =>
-                        i === j ? { ...item, packed: !item.packed } : item,
-                      ),
-                    })
-                  }
-                />
-                {p.name}
-              </label>
-            ))}
-            remove={(i) =>
-              save({ packing: o.packing.filter((_, j) => j !== i) })
-            }
-          />
-          <EntryForm
-            action="Add item"
-            submit={(f) =>
-              save({
-                packing: [
-                  ...o.packing,
-                  { name: value(f, "Packing item"), packed: false },
-                ],
-              })
-            }
-          >
-            <Field label="Packing item" />
-          </EntryForm>
-        </section>
-        <section className="panel">
-          <h3>Additional destinations</h3>
-          <Rows
-            items={o.destinations}
-            remove={(i) =>
-              save({ destinations: o.destinations.filter((_, j) => j !== i) })
-            }
-          />
-          <EntryForm
-            action="Add destination"
-            submit={(f) =>
-              save({
-                destinations: [...o.destinations, value(f, "Destination name")],
-              })
-            }
-          >
-            <Field label="Destination name" />
           </EntryForm>
         </section>
       </fieldset>
