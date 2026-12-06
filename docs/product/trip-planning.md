@@ -1,5 +1,9 @@
 # Trip planning
 
+## Trip planner
+
+Open **Trip planner** from a trip. Search under **Discover & save**, save a place, then choose **Schedule** to add it to a day. The itinerary and its map update on the same page. The two section links let you move between search results and the daily schedule while keeping your current search.
+
 ## Day optimization
 
 The API can preview a single day's optimized order using Google Routes estimates.

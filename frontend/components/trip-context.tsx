@@ -78,8 +78,7 @@ export function TripLayout({ children }: { children: ReactNode }) {
             <nav className="tabs" aria-label="Trip sections">
               {[
                 ["", "Overview"],
-                ["/places", "Discover & save"],
-                ["/itinerary", "Itinerary"],
+                ["/itinerary", "Trip planner"],
                 ["/organizer", "Organizer"],
               ].map(([suffix, label]) => (
                 <Link

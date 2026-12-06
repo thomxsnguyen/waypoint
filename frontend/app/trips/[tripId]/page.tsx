@@ -24,7 +24,7 @@ export default function Dashboard() {
             {trip.description ||
               "Good trips start with a few places you can’t wait to see."}
           </p>
-          <Link className="button" href={`/trips/${trip.id}/places`}>
+          <Link className="button" href={`/trips/${trip.id}/itinerary#discover`}>
             Find your next stop ↗
           </Link>
         </div>
@@ -60,7 +60,7 @@ export default function Dashboard() {
           <p className="eyebrow">One day at a time</p>
           <h2>Your itinerary</h2>
         </div>
-        <Link className="text-link" href={`/trips/${trip.id}/itinerary`}>
+        <Link className="text-link" href={`/trips/${trip.id}/itinerary#schedule`}>
           Open itinerary →
         </Link>
       </div>
@@ -69,7 +69,7 @@ export default function Dashboard() {
           <Link
             className="panel day-summary"
             key={day.id}
-            href={`/trips/${trip.id}/itinerary?day=${day.id}`}
+            href={`/trips/${trip.id}/itinerary?day=${day.id}#schedule`}
           >
             <span className="day-number">{String(i + 1).padStart(2, "0")}</span>
             <div>

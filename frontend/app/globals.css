@@ -1064,3 +1064,8 @@ footer a {
 .place-thumbnail { width: clamp(72px, 20vw, 104px); flex: none; overflow-wrap: anywhere; }
 .place-thumbnail img { width: 100%; height: auto; aspect-ratio: 13 / 10; object-fit: cover; border-radius: 10px; display: block; }
 .place-thumbnail small { display: block; margin-top: 4px; }
+
+.planner-links { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); display: flex; gap: 1.5rem; padding: .65rem 0; }
+#discover, #schedule { scroll-margin-top: 4rem; }
+.planner-links a { color: var(--green); font-weight: 600; padding: .4rem 0; }
+#schedule { margin-top: 2rem; border-top: 1px solid var(--line); }

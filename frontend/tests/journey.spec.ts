@@ -9,13 +9,14 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   page,
   request,
 }) => {
+  const tripName = `Tokyo autumn journey ${Date.now()}`;
   let mapRequests = 0;
   await page.route("https://maps.googleapis.com/maps/api/js?**", (route) => {
     mapRequests += 1;
     return route.fulfill({
       contentType: "application/javascript",
       body:
-        mapRequests === 1
+        mapRequests === 2
           ? "{" +
             mapsScript +
             "};setTimeout(() => window.gm_authFailure(), 250)"
@@ -25,7 +26,7 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await page.goto("/trips");
   await page.getByRole("button", { name: "Sign in as traveler A" }).click();
   await page.getByRole("button", { name: "New trip" }).click();
-  await page.getByLabel("Trip name").fill("Tokyo autumn journey");
+  await page.getByLabel("Trip name").fill(tripName);
   await page.getByLabel("Destination", { exact: true }).fill("Tokyo, Japan");
   await page.getByLabel("Start date").fill("2026-11-12");
   await page.getByLabel("End date").fill("2026-11-16");
@@ -33,11 +34,11 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await page.getByLabel("Description").fill("Food and museums");
   await page.getByRole("button", { name: "Create trip", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Tokyo autumn journey" }),
+    page.getByRole("heading", { name: tripName }),
   ).toBeVisible();
   const tripURL = page.url();
   await expect(page.getByText("Food and museums")).toBeVisible();
-  await page.getByRole("link", { name: "Discover & save" }).click();
+  await page.getByRole("link", { name: "Trip planner" }).click();
   const yelp = page.getByRole("link", { name: "Search on Yelp" });
   await expect(yelp).toHaveAttribute(
     "href",
@@ -110,7 +111,7 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await expect(page.locator(".activity-card")).toHaveCount(2);
   await page.getByRole("button", { name: "Retry map" }).click();
   await expect(page.getByRole("button", { name: /^Map:/ })).toHaveCount(2);
-  expect(mapRequests).toBe(2);
+  expect(mapRequests).toBe(3);
   await page.getByRole("button", { name: "Move activity 2 up" }).click();
   await expect(page.locator(".activity-card").first()).toContainText(
     "Sensō-ji",
@@ -216,6 +217,6 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await page.getByRole("button", { name: "Delete permanently" }).click();
   await expect(page.getByRole("heading", { name: "My trips" })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Tokyo autumn journey" }),
+    page.getByRole("heading", { name: tripName }),
   ).toHaveCount(0);
 });

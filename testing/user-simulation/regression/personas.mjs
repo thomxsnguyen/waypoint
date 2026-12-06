@@ -89,7 +89,7 @@ async function simulate(index, persona) {
       await run(
         "F08",
         "Reopen earlier saved trip in a fresh browser session",
-        `await page.locator('a[href="'+${JSON.stringify(new URL(JSON.parse(JSON.parse(readFileSync(root + "/benchmarks/first-time-tourist.json"))[1].evidence.split("\n")[1])).pathname)}+'"]').first().click();await link("Itinerary").click();await page.locator(".activity-card").nth(1).waitFor();await page.reload();await page.locator(".activity-card").nth(1).waitFor();await page.goto("http://localhost:3100/trips");return await page.title()`,
+        `await page.locator('a[href="'+${JSON.stringify(new URL(JSON.parse(JSON.parse(readFileSync(root + "/benchmarks/first-time-tourist.json"))[1].evidence.split("\n")[1])).pathname)}+'"]').first().click();await link("Trip planner").click();await page.locator(".activity-card").nth(1).waitFor();await page.reload();await page.locator(".activity-card").nth(1).waitFor();await page.goto("http://localhost:3100/trips");return await page.title()`,
         4,
       );
     if (index === 6)
@@ -102,14 +102,14 @@ async function simulate(index, persona) {
     const created = await run(
       "F02",
       "Create dated trip",
-      `await page.getByRole("button",{name:/New trip/}).click();await l("Trip name").fill(${JSON.stringify(name)});await l("Destination").fill("${index === 0 ? "San Diego" : "Tokyo"}");await l("Start date").fill("2026-12-08");await l("End date").fill("${index === 3 ? "2026-12-11" : "2026-12-08"}");await l("Time zone").fill("${index === 0 ? "America/Los_Angeles" : "Asia/Tokyo"}");await b("Create trip").click();await link("Discover & save").waitFor();return page.url()`,
+      `await page.getByRole("button",{name:/New trip/}).click();await l("Trip name").fill(${JSON.stringify(name)});await l("Destination").fill("${index === 0 ? "San Diego" : "Tokyo"}");await l("Start date").fill("2026-12-08");await l("End date").fill("${index === 3 ? "2026-12-11" : "2026-12-08"}");await l("Time zone").fill("${index === 0 ? "America/Los_Angeles" : "Asia/Tokyo"}");await b("Create trip").click();await link("Trip planner").waitFor();return page.url()`,
       7,
     );
     if (!created) return;
     await run(
       "F10",
       "Navigate to Discover",
-      'await link("Discover & save").click();await l("Search places").waitFor();return await page.locator("h1,h2").allTextContents()',
+      'await link("Trip planner").click();await l("Search places").waitFor();return await page.locator("h1,h2").allTextContents()',
       1,
     );
     if (index === 6)
@@ -138,7 +138,7 @@ async function simulate(index, persona) {
     await run(
       "F05",
       index === 0 ? "Schedule five San Diego visits" : "Schedule two visits",
-      `await link("Itinerary").click();for(const [i,t] of ${index === 0 ? '["09:00","10:00","12:00","14:00","16:00"]' : '["09:30","12:00"]'}.entries()){await page.getByRole("button",{name:/Add activity/}).click();await page.getByLabel("Saved place").selectOption({label:${index === 0 ? '["Balboa Park","San Diego Zoo","La Jolla Cove","USS Midway","Old Town"]' : '["Tokyo National Museum","Sensō-ji"]'}[i]});await l("Start time").fill(t);await l("Duration (minutes)").fill("30");await page.getByRole("dialog").getByRole("button",{name:"Add activity"}).click();await page.getByRole("dialog").waitFor({state:"hidden"})}return await page.locator("main").innerText()`,
+      `await link(${JSON.stringify(index===3?"Trip planner":"Itinerary")}).click();for(const [i,t] of ${index === 0 ? '["09:00","10:00","12:00","14:00","16:00"]' : '["09:30","12:00"]'}.entries()){await page.getByRole("button",{name:/Add activity/}).click();await page.getByLabel("Saved place").selectOption({label:${index === 0 ? '["Balboa Park","San Diego Zoo","La Jolla Cove","USS Midway","Old Town"]' : '["Tokyo National Museum","Sensō-ji"]'}[i]});await l("Start time").fill(t);await l("Duration (minutes)").fill("30");await page.getByRole("dialog").getByRole("button",{name:"Add activity"}).click();await page.getByRole("dialog").waitFor({state:"hidden"})}return await page.locator("main").innerText()`,
       index === 0 ? 26 : 11,
     );
     if (index === 3)

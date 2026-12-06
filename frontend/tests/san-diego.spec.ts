@@ -21,7 +21,7 @@ test("schedule five San Diego venues directly from discovery", async ({
     await page.getByLabel(label, { exact: true }).fill(value);
   }
   await page.getByRole("button", { name: "Create trip", exact: true }).click();
-  await page.getByRole("link", { name: "Discover & save" }).click();
+  await page.getByRole("link", { name: "Trip planner" }).click();
   const names = [
     "Balboa Park",
     "San Diego Zoo",
@@ -58,6 +58,10 @@ test("schedule five San Diego venues directly from discovery", async ({
   for (const name of names) {
     await page.getByLabel("Search places").fill(name);
     if (name === "Balboa Park") {
+      await page
+        .locator(".place-card")
+        .filter({ hasText: name })
+        .scrollIntoViewIfNeeded();
       await expect(page.getByRole("img", { name })).toBeVisible();
       await expect(
         page.getByRole("link", { name: "Test photographer" }),
@@ -77,6 +81,10 @@ test("schedule five San Diego venues directly from discovery", async ({
     await expect(dialog.locator("option:checked").last()).toHaveText(name);
     await dialog.getByRole("button", { name: "Add activity" }).click();
     await expect(dialog).toHaveCount(0);
+    await expect(
+      page.locator(".activity-card").filter({ hasText: name }),
+    ).toHaveCount(1);
+    await expect(page.getByLabel("Search places")).toHaveValue(name);
   }
   await page.getByRole("link", { name: "Itinerary", exact: true }).click();
   await expect(page.locator(".activity-card")).toHaveCount(5);

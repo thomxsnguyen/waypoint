@@ -32,7 +32,7 @@ test("organizer persists across reload, searches a second destination and export
   await expect(page.getByLabel("Passport")).toBeChecked();
   await expect(page.getByText(/Night flight/)).toBeVisible();
   await expect(page.getByText(/Lunch · Food/)).toBeVisible();
-  await page.getByRole("link", { name: "Discover & save" }).click();
+  await page.getByRole("link", { name: "Trip planner" }).click();
   await page.getByLabel("Search destination").selectOption("Kyoto");
   const searched = page.waitForResponse(
     (r) => r.url().includes("destination=Kyoto") && r.status() === 200,
