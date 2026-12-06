@@ -69,7 +69,7 @@ func (p googlePlace) normalized() domain.Place {
 	return out
 }
 
-const fields = "id,displayName,formattedAddress,location,googleMapsUri,attributions,rating,userRatingCount"
+const fields = "id,displayName,formattedAddress,location,googleMapsUri,attributions,rating,userRatingCount,photos.name,photos.authorAttributions"
 
 func (g *Google) request(ctx context.Context, method, path, mask string, body any, out any) error {
 	if g.Key == "" {
@@ -113,7 +113,7 @@ func (g *Google) Search(ctx context.Context, q, destination string) ([]domain.Pl
 	var response struct {
 		Places []googlePlace `json:"places"`
 	}
-	mask := "places." + strings.ReplaceAll(fields+",photos.name,photos.authorAttributions", ",", ",places.")
+	mask := "places." + strings.ReplaceAll(fields, ",", ",places.")
 	err := g.request(ctx, http.MethodPost, "places:searchText", mask, map[string]any{"textQuery": fmt.Sprintf("%s in %s", q, destination), "pageSize": 20}, &response)
 	if err != nil {
 		return nil, err

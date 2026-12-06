@@ -6,6 +6,7 @@ import { DiscoverPlaces } from "@/components/discover-places";
 import { useTrip } from "@/components/trip-context";
 import { OptimizationDialog } from "@/components/optimization-dialog";
 import { ActivityForm } from "@/components/activity-form";
+import { PlaceThumbnail } from "@/components/place-thumbnail";
 import { DayMap } from "@/components/day-map";
 import { ErrorMessage, Modal } from "@/components/ui";
 import { GoogleAttribution, PlaceInfo } from "@/components/place-info";
@@ -211,10 +212,20 @@ export default function Itinerary() {
                           </div>
                           <div className="activity-body">
                             {p?.details ? (
-                              <PlaceInfo
-                                destination={trip.destination}
-                                place={p.details}
-                              />
+                              <div className="activity-place">
+                                {p.details.photo && (
+                                  <PlaceThumbnail
+                                    key={p.details.photo.name}
+                                    place={p.details}
+                                  />
+                                )}
+                                <div>
+                                  <PlaceInfo
+                                    destination={trip.destination}
+                                    place={p.details}
+                                  />
+                                </div>
+                              </div>
                             ) : (
                               <p className="muted">
                                 Place details are unavailable. You can still

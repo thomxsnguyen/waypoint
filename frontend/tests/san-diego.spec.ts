@@ -53,6 +53,23 @@ test("schedule five San Diego venues directly from discovery", async ({
     }
     await route.fulfill({ response, json: body });
   });
+  await page.route("**/trips/*/places", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    const body = await response.json();
+    for (const place of body.data ?? [])
+      if (place.details?.name === "Balboa Park")
+        place.details.photo = {
+          name: "places/park/photos/one",
+          authors: [
+            {
+              name: "Test photographer",
+              url: "https://example.org/photographer",
+            },
+          ],
+        };
+    await route.fulfill({ response, json: body });
+  });
   await page.route("**/places/photo?**", (route) =>
     route.fulfill({ json: { data: "https://example.org/test-photo.svg" } }),
   );
@@ -93,6 +110,16 @@ test("schedule five San Diego venues directly from discovery", async ({
     ).toHaveCount(1);
     await expect(page.getByLabel("Search places")).toHaveValue(name);
   }
+  const photographedStop = page
+    .locator(".activity-card")
+    .filter({ hasText: "Balboa Park" });
+  await photographedStop.scrollIntoViewIfNeeded();
+  await expect(
+    photographedStop.getByRole("img", { name: "Balboa Park" }),
+  ).toBeVisible();
+  await expect(
+    photographedStop.getByRole("link", { name: "Test photographer" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Close results" }).click();
   await expect(
     page.getByRole("region", { name: "Place search results" }),

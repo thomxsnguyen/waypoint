@@ -1071,3 +1071,10 @@ footer a {
 .planner-results, #planner-saved { margin-top:1rem; max-height:52vh; overflow:auto; }
 .planner-results .place-list { margin-top:.5rem; }
 #schedule { margin-top:1.25rem; }
+
+.activity-place { display: flex; align-items: flex-start; gap: 12px; }
+.activity-place > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 540px) {
+  .activity-place { flex-direction: column; }
+  .activity-place .place-thumbnail { width: min(100%, 180px); }
+}
