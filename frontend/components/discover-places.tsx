@@ -206,7 +206,11 @@ export function DiscoverPlaces({
                     <PlaceThumbnail key={place.photo?.name} place={place} />
                     <div className="place-content">
                       <h3>{place.name}</h3>
-                      <PlaceInfo destination={destination} place={place} />
+                      <PlaceInfo
+                        destination={destination}
+                        place={place}
+                        collapsible
+                      />
                       <div className="actions">
                         <button
                           className="small secondary"

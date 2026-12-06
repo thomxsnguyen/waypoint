@@ -54,12 +54,19 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await expect(
     page.locator(".place-card").filter({ hasText: "Sensō-ji" }),
   ).not.toContainText("★");
+  const museum = page
+    .locator(".place-card")
+    .filter({ hasText: "Tokyo National Museum" });
+  await expect(museum.getByText("View on Google Maps")).toBeHidden();
+  await museum.getByText("View more").click();
   await expect(
     page.getByRole("link", { name: "Find Tokyo National Museum on Yelp" }),
   ).toHaveAttribute(
     "href",
     "https://www.yelp.com/search?find_desc=Tokyo+National+Museum&find_loc=Ueno+Park%2C+Tokyo",
   );
+  await museum.getByText("View less").click();
+  await expect(museum.getByText("View on Google Maps")).toBeHidden();
   await page
     .getByRole("article")
     .filter({

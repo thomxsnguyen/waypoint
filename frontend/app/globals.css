@@ -1078,3 +1078,8 @@ footer a {
   .activity-place { flex-direction: column; }
   .activity-place .place-thumbnail { width: min(100%, 180px); }
 }
+
+.place-more { margin: 6px 0; }
+.place-more summary { cursor: pointer; color: var(--green); font-size: .875rem; font-weight: 600; padding: 4px 0; }
+.place-more:not([open]) summary span:last-child,
+.place-more[open] summary span:first-child { display: none; }
