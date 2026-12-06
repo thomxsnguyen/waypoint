@@ -9,6 +9,9 @@ export type MapActivity = {
 };
 let mapsPromise: Promise<void> | undefined;
 let mapsAuthenticationFailed = false;
+const authError =
+  "Google Maps could not authenticate. Check the browser key restrictions.";
+const authFailureEvent = "waypoint:maps-auth-failure";
 function loadMaps(key: string) {
   if (
     !mapsAuthenticationFailed &&
@@ -33,11 +36,8 @@ function loadMaps(key: string) {
         mapsAuthenticationFailed = true;
         mapsPromise = undefined;
         script.remove();
-        reject(
-          new Error(
-            "Google Maps could not authenticate. Check the browser key restrictions.",
-          ),
-        );
+        window.dispatchEvent(new Event(authFailureEvent));
+        reject(new Error(authError));
       };
       script.onerror = () => {
         mapsPromise = undefined;
@@ -83,13 +83,18 @@ export function DayMap({
   useEffect(() => {
     let active = true;
     if (!key) return;
+    const onAuthFailure = () => {
+      setReady(false);
+      setError(authError);
+    };
+    window.addEventListener(authFailureEvent, onAuthFailure);
     loadMaps(key)
       .then(async () => {
         await Promise.all([
           google.maps.importLibrary("maps"),
           google.maps.importLibrary("marker"),
         ]);
-        if (active && element.current) {
+        if (active && !mapsAuthenticationFailed && element.current) {
           map.current = new google.maps.Map(element.current, {
             mapId: process.env.NEXT_PUBLIC_MAPS_MAP_ID || "DEMO_MAP_ID",
             center: { lat: 20, lng: 0 },
@@ -107,6 +112,7 @@ export function DayMap({
       });
     return () => {
       active = false;
+      window.removeEventListener(authFailureEvent, onAuthFailure);
     };
   }, [key, attempt]);
   useEffect(() => {

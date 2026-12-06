@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
+import { ActivityForm } from "@/components/activity-form";
 import { useTrip } from "@/components/trip-context";
 import { ErrorMessage, Modal } from "@/components/ui";
 import { GoogleAttribution, PlaceInfo } from "@/components/place-info";
 import { json, useAPI, useResource } from "@/lib/api";
-import type { Organizer, Place, SavedPlace } from "@/lib/types";
+import type { Day, Organizer, Place, SavedPlace } from "@/lib/types";
 export default function Places() {
   const { trip } = useTrip();
   const api = useAPI();
@@ -30,6 +31,7 @@ export default function Places() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [editing, setEditing] = useState<SavedPlace | null>(null);
+  const [scheduling, setScheduling] = useState<SavedPlace | null>(null);
   const [removing, setRemoving] = useState<SavedPlace | null>(null);
   const [notice, setNotice] = useState("");
   useEffect(() => {
@@ -242,6 +244,12 @@ export default function Places() {
                 {place.notes && <p className="note">{place.notes}</p>}
                 <div className="actions">
                   <button
+                    className="small secondary"
+                    onClick={() => setScheduling(place)}
+                  >
+                    Schedule
+                  </button>
+                  <button
                     className="small quiet"
                     onClick={() => setEditing(place)}
                   >
@@ -263,6 +271,21 @@ export default function Places() {
           )}
         </aside>
       </div>
+      {scheduling && (
+        <Modal
+          title="Schedule a saved place"
+          onClose={() => setScheduling(null)}
+        >
+          <SchedulePlace
+            tripId={trip.id}
+            place={scheduling}
+            onSaved={() => {
+              setScheduling(null);
+              setNotice("Activity added to your itinerary.");
+            }}
+          />
+        </Modal>
+      )}
       {removing && (
         <Modal
           title="Remove saved place?"
@@ -321,6 +344,48 @@ export default function Places() {
           </form>
         </Modal>
       )}
+    </>
+  );
+}
+
+function SchedulePlace({
+  tripId,
+  place,
+  onSaved,
+}: {
+  tripId: string;
+  place: SavedPlace;
+  onSaved: () => void;
+}) {
+  const days = useResource<Day[]>(`/api/v1/trips/${tripId}/days`);
+  const [selected, setSelected] = useState("");
+  if (days.error)
+    return <ErrorMessage message={days.error} retry={days.reload} />;
+  if (!days.data?.length)
+    return (
+      <p role="status">
+        {days.loading ? "Loading trip days…" : "No trip days available."}
+      </p>
+    );
+  const dayId = selected || days.data[0].id;
+  return (
+    <>
+      <label>
+        Itinerary day
+        <select value={dayId} onChange={(e) => setSelected(e.target.value)}>
+          {days.data.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.date}
+            </option>
+          ))}
+        </select>
+      </label>
+      <ActivityForm
+        dayId={dayId}
+        initialPlaceId={place.id}
+        places={[place]}
+        onSaved={onSaved}
+      />
     </>
   );
 }

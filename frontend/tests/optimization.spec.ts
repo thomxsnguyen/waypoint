@@ -57,6 +57,12 @@ test("review, cancel, stale approval, apply and reload", async ({
   await page.getByRole("button", { name: "Sign in as traveler A" }).click();
   await page.getByRole("button", { name: "Optimize day", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Optimize this day" });
+  await page.route("**/optimization-preview", (route) => route.abort());
+  await dialog.getByRole("button", { name: "Generate preview" }).click();
+  await expect
+    .soft(dialog.getByRole("alert"))
+    .toContainText("Generate preview to retry", { timeout: 1500 });
+  await page.unroute("**/optimization-preview");
   await dialog.getByRole("button", { name: "Generate preview" }).click();
   await expect(dialog.getByText("7 min estimated travel saved")).toBeVisible();
   expect(await readDays()).toEqual(before);
@@ -90,7 +96,9 @@ test("review, cancel, stale approval, apply and reload", async ({
     data: { notes: "Edited in another tab" },
   });
   await dialog.getByRole("button", { name: "Apply proposed schedule" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("itinerary changed");
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "The itinerary changed. Generate a new preview before applying.",
+  );
   await expect(page.locator(".activity-card").first()).toContainText(
     "Edited in another tab",
   );

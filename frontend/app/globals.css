@@ -1052,3 +1052,11 @@ footer a {
   body:has(.itinerary-export) { background:white; color:black }
   body:has(.itinerary-export) main {max-width:none; width:100%; margin:0; padding:0}
 }
+
+@media (max-width: 640px) {
+  .back-link, .text-link, .activity-title, .activity-body a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+  }
+}

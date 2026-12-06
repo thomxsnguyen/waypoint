@@ -104,7 +104,11 @@ export function OptimizationDialog({
         ),
       );
     } catch (e) {
-      setError((e as Error).message);
+      setError(
+        e instanceof TypeError
+          ? "Could not load the route preview. Your itinerary is unchanged. Check your connection and select Generate preview to retry."
+          : (e as Error).message,
+      );
     } finally {
       setBusy(false);
     }
@@ -121,7 +125,9 @@ export function OptimizationDialog({
       onSaved();
     } catch (e) {
       setError(
-        `${(e as Error).message} Generate a new preview before applying.`,
+        e instanceof TypeError
+          ? "Could not confirm whether the schedule was saved. Review the refreshed itinerary before generating another preview."
+          : (e as Error).message,
       );
       setPreview(null);
       onRefresh();
@@ -129,6 +135,7 @@ export function OptimizationDialog({
       setBusy(false);
     }
   }
+  const [mode, setMode] = useState("WALK");
   return (
     <Modal
       title="Optimize this day"
@@ -150,17 +157,23 @@ export function OptimizationDialog({
         <fieldset disabled={busy} className="optimization-inputs">
           <label>
             Travel mode
-            <select name="mode" defaultValue="WALK">
+            <select
+              name="mode"
+              value={mode}
+              onChange={(e) => setMode(e.target.value)}
+            >
               <option value="WALK">Walking</option>
               <option value="DRIVE">Driving (without traffic)</option>
               <option value="TRANSIT">Public transit</option>
             </select>
           </label>
-          <p className="muted small">
-            Transit supports up to 10 locations including your starting place,
-            within 7 days past or 100 days ahead. It is unavailable on
-            daylight-saving transition days.
-          </p>
+          {mode === "TRANSIT" && (
+            <p className="muted small">
+              Transit supports up to 10 locations including your starting place,
+              within 7 days past or 100 days ahead. It is unavailable on
+              daylight-saving transition days.
+            </p>
+          )}
           <label>
             Starting place
             <select name="origin" defaultValue="">

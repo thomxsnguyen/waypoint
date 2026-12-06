@@ -16,7 +16,9 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
       contentType: "application/javascript",
       body:
         mapRequests === 1
-          ? "window.google={maps:{}}; window.gm_authFailure();"
+          ? "{" +
+            mapsScript +
+            "};setTimeout(() => window.gm_authFailure(), 250)"
           : mapsScript,
     });
   });
@@ -50,10 +52,17 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await expect(
     page.getByRole("heading", { name: "Tokyo National Museum", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".place-card").filter({ hasText: "Tokyo National Museum" })).toContainText("4.6 ★ on Google Maps · 820 reviews");
-  await expect(page.locator(".place-card").filter({ hasText: "Sensō-ji" })).not.toContainText("★");
-  await expect(page.getByRole("link", { name: "Find Tokyo National Museum on Yelp" })).toHaveAttribute(
-    "href", "https://www.yelp.com/search?find_desc=Tokyo+National+Museum&find_loc=Ueno+Park%2C+Tokyo",
+  await expect(
+    page.locator(".place-card").filter({ hasText: "Tokyo National Museum" }),
+  ).toContainText("4.6 ★ on Google Maps · 820 reviews");
+  await expect(
+    page.locator(".place-card").filter({ hasText: "Sensō-ji" }),
+  ).not.toContainText("★");
+  await expect(
+    page.getByRole("link", { name: "Find Tokyo National Museum on Yelp" }),
+  ).toHaveAttribute(
+    "href",
+    "https://www.yelp.com/search?find_desc=Tokyo+National+Museum&find_loc=Ueno+Park%2C+Tokyo",
   );
   await page
     .getByRole("article")
@@ -146,10 +155,24 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   );
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByRole("link", { name: "Discover & save" }).click();
+  await page
+    .locator(".saved-card")
+    .filter({ hasText: "Tokyo National Museum" })
+    .getByRole("button", { name: "Schedule", exact: true })
+    .click();
+  const schedule = page.getByRole("dialog", { name: "Schedule a saved place" });
+  await schedule.getByLabel("Itinerary day").selectOption({ index: 0 });
+  await expect(schedule.getByLabel("Saved place")).not.toHaveValue("");
+  await schedule.getByRole("button", { name: "Add activity" }).click();
+  await expect(
+    page.getByText("Activity added to your itinerary."),
+  ).toBeVisible();
   const temple = page.locator(".saved-card").filter({ hasText: "Sensō-ji" });
   const remove = temple.getByRole("button", { name: "Remove" });
   await remove.click();
-  const confirmation = page.getByRole("dialog", { name: "Remove saved place?" });
+  const confirmation = page.getByRole("dialog", {
+    name: "Remove saved place?",
+  });
   await expect(confirmation).toContainText("Sensō-ji");
   await confirmation.getByRole("button", { name: "Keep place" }).click();
   await expect(confirmation).toHaveCount(0);
@@ -172,7 +195,9 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await page.goto(tripURL + "/itinerary");
   await page.getByRole("button", { name: /Day 2/ }).click();
   await expect(page.locator(".activity-card")).toHaveCount(1);
-  await expect(page.locator(".activity-card")).toContainText("Tokyo National Museum");
+  await expect(page.locator(".activity-card")).toContainText(
+    "Tokyo National Museum",
+  );
   await page.screenshot({
     path: "test-results/itinerary-desktop.png",
     fullPage: true,

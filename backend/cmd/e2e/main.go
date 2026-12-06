@@ -40,6 +40,15 @@ var fixtures = []domain.Place{
 	{Provider: "google", ProviderPlaceID: "sensoji", Name: "Sensō-ji", Address: "Asakusa, Tokyo", Location: &domain.Location{Lat: 35.7148, Lng: 139.7967}, ExternalURL: "https://maps.google.com/", Attributions: []domain.Attribution{}},
 }
 
+// Geographic fixtures for the one-day San Diego browser journey.
+var sanDiegoPlaces = []domain.Place{
+	{Provider: "google", ProviderPlaceID: "sd-0", Name: "Balboa Park", Address: "San Diego, CA", Location: &domain.Location{Lat: 32.734, Lng: -117.144}, Attributions: []domain.Attribution{}},
+	{Provider: "google", ProviderPlaceID: "sd-1", Name: "San Diego Zoo", Address: "San Diego, CA", Location: &domain.Location{Lat: 32.736, Lng: -117.15}, Attributions: []domain.Attribution{}},
+	{Provider: "google", ProviderPlaceID: "sd-2", Name: "La Jolla Cove", Address: "San Diego, CA", Location: &domain.Location{Lat: 32.85, Lng: -117.27}, Attributions: []domain.Attribution{}},
+	{Provider: "google", ProviderPlaceID: "sd-3", Name: "USS Midway", Address: "San Diego, CA", Location: &domain.Location{Lat: 32.714, Lng: -117.175}, Attributions: []domain.Attribution{}},
+	{Provider: "google", ProviderPlaceID: "sd-4", Name: "Old Town", Address: "San Diego, CA", Location: &domain.Location{Lat: 32.755, Lng: -117.197}, Attributions: []domain.Attribution{}},
+}
+
 func (testPlaces) Search(ctx context.Context, q, destination string) ([]domain.Place, error) {
 	switch q {
 	case "outage":
@@ -47,9 +56,23 @@ func (testPlaces) Search(ctx context.Context, q, destination string) ([]domain.P
 	case "nothing":
 		return []domain.Place{}, nil
 	}
+	if strings.Contains(strings.ToLower(destination), "san diego") {
+		matches := []domain.Place{}
+		for _, place := range sanDiegoPlaces {
+			if strings.Contains(strings.ToLower(place.Name), strings.ToLower(q)) {
+				matches = append(matches, place)
+			}
+		}
+		return matches, nil
+	}
 	return fixtures, nil
 }
 func (testPlaces) Details(ctx context.Context, id string) (domain.Place, error) {
+	for _, p := range sanDiegoPlaces {
+		if p.ProviderPlaceID == id {
+			return p, nil
+		}
+	}
 	for _, p := range fixtures {
 		if p.ProviderPlaceID == id {
 			return p, nil

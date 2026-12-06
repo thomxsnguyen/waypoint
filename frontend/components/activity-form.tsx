@@ -1,15 +1,17 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { Activity, ActivityInput, SavedPlace } from "@/lib/types";
 import { json, useAPI } from "@/lib/api";
 import { ErrorMessage } from "./ui";
 export function ActivityForm({
   activity,
+  initialPlaceId,
   dayId,
   places,
   onSaved,
 }: {
   activity?: Activity;
+  initialPlaceId?: string;
   dayId: string;
   places: SavedPlace[];
   onSaved: () => void;
@@ -17,6 +19,16 @@ export function ActivityForm({
   const api = useAPI();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
@@ -43,12 +55,16 @@ export function ActivityForm({
     }
   }
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} onChange={() => setDirty(true)}>
       <ErrorMessage message={error} />
       {!activity && (
         <label>
           Saved place
-          <select name="saved_place_id" required defaultValue="">
+          <select
+            name="saved_place_id"
+            required
+            defaultValue={initialPlaceId || ""}
+          >
             <option disabled value="">
               Choose a place
             </option>
