@@ -1,0 +1,90 @@
+[
+  {
+    "feature": "F01",
+    "task": "Open protected dashboard and sign in",
+    "status": "passed",
+    "ms": 679,
+    "completedInteractions": 2,
+    "evidence": "### Result\n\"Waypoint — Your personal trip planner\""
+  },
+  {
+    "feature": "F02",
+    "task": "Create dated trip",
+    "status": "passed",
+    "ms": 1195,
+    "completedInteractions": 7,
+    "evidence": "### Result\n\"http://localhost:3100/trips/ad4af6e0-3b77-4743-88bf-c78d96a1d422\""
+  },
+  {
+    "feature": "F10",
+    "task": "Navigate to Discover",
+    "status": "passed",
+    "ms": 1085,
+    "completedInteractions": 1,
+    "evidence": "### Result\n[\"QA group-planner mxb6iyus\",\"Find your favorite places\",\"Saved places\"]"
+  },
+  {
+    "feature": "F03",
+    "task": "Search and save available destinations",
+    "status": "passed",
+    "ms": 1926,
+    "completedInteractions": 3,
+    "evidence": "### Result\n[\"⌖Tokyo National MuseumUeno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗＋ Save to trip\",\"⌖Sensō-jiAsakusa, TokyoView on Google Maps ↗Find on Yelp ↗＋ Save to trip\"]"
+  },
+  {
+    "feature": "F03",
+    "task": "Organize 15 additional destinations over four days",
+    "status": "passed",
+    "ms": 1942,
+    "completedInteractions": 31,
+    "evidence": "### Result\n\"Yokohama\""
+  },
+  {
+    "feature": "F05",
+    "task": "Schedule two visits",
+    "status": "passed",
+    "ms": 1270,
+    "completedInteractions": 11,
+    "evidence": "### Result\n\"← All trips\\n\\nTOKYO\\n\\nQA group-planner mxb6iyus\\n\\nDec 8, 2026 – Dec 11, 2026 / Asia/Tokyo\\n\\nEdit trip\\nDelete trip\\nOverview\\nDiscover & save\\nItinerary\\nOrganizer\\n\\nMAKE EACH DAY YOUR OWN\\n\\nThe day-by-day\\n\\nAll times in Asia/Tokyo\\n\\nExport itinerary\\nDay 1\\nDec 8\\n2 activities\\nDay 2\\nDec 9\\n0 activities\\nDay 3\\nDec 10\\n0 activities\\nDay 4\\nDec 11\\n0 activities\\nTuesday, December 8\\n＋ Add activity\\nOptimize day\\n\\nChanges saved.\\n\\n1\\nTokyo National Museum\\n09:30\\n\\nUeno Park, Tokyo\\n\\n4.6 ★ on Google Maps · 820 reviews\\n\\nView on Google Maps ↗\\nFind on Yelp ↗\\n◷ 30 min\\nEdit\\nRemove\\n↑\\n↓\\n2\\nSensō-ji\\n12:00\\n\\nAsakusa, Tokyo\\n\\nView on Google Maps ↗\\nFind on Yelp ↗\\n◷ 30 min\\nEdit\\nRemove\\n↑\\n↓\\n\\nPlace information from Google Maps\\n\\nYour day, on the map\\n2 stops\\n12\\n\\nSelect a stop to find it in your itinerary.\""
+  },
+  {
+    "feature": "F09",
+    "task": "Load and optimize a day with 15 visits",
+    "status": "passed",
+    "ms": 2346,
+    "completedInteractions": 57,
+    "evidence": "### Result\n{\"visits\":15,\"elapsedMs\":1840,\"reloadMs\":107,\"previewMs\":111,\"feedback\":\"Optimize this day\\n×\\n\\n2026-12-08 · All times in Asia/Tokyo\\n\\nTravel mode\\nWalking\\nDriving (without traffic)\\nPublic transit\\n\\nTransit supports up to 10 locations including your starting place, within 7 days past or 100 days ahead. It is unavailable on daylight-saving transition days.\\n\\nStarting place\\nStart at the first activity\\nTokyo National Museum\\nSensō-ji\\n\\nWith a starting place, day start is your departure time. Return travel is not included.\\n\\nDay start\\nDay end\\nKeep these start times fixed\\n\\nUnchecked activities can move to a different time.\\n\\nTokyo National Museum · 09:30\\nSensō-ji · 12:00\\nVisiting windows (optional)\\nWorking…\\nCancel\\n\\nWorking on your schedule…\"}"
+  },
+  {
+    "feature": "F08",
+    "task": "Reload and recover both activities",
+    "status": "passed",
+    "ms": 624,
+    "completedInteractions": 1,
+    "evidence": "### Result\n[\"1Tokyo National Museum09:30Ueno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 30 minEditRemove↑↓\",\"2Sensō-ji12:00Asakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 30 minEditRemove↑↓\",\"3Tokyo National MuseumAny timeUeno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"4Sensō-jiAny timeAsakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"5Tokyo National MuseumAny timeUeno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"6Sensō-jiAny timeAsakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"7Tokyo National MuseumAny timeUeno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"8Sensō-jiAny timeAsakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"9Tokyo National MuseumAny timeUeno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"10Sensō-jiAny timeAsakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"11Tokyo National MuseumAny timeUeno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"12Sensō-jiAny timeAsakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"13Tokyo National MuseumAny timeUeno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"14Sensō-jiAny timeAsakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\","
+  },
+  {
+    "feature": "F04",
+    "task": "Select fixture map marker",
+    "status": "passed",
+    "ms": 552,
+    "completedInteractions": 1,
+    "evidence": "### Result\n\"true\""
+  },
+  {
+    "feature": "F06",
+    "task": "Generate comparable schedule",
+    "status": "passed",
+    "ms": 1095,
+    "completedInteractions": 2,
+    "evidence": "### Result\n\"A feasible order with lower estimated travel time was found.\\n\\n88 min estimated travel saved\\n\\nOriginal order\\n\\nEstimated times, including travel and waiting\\n\\nTravel: 91 min\\n\\nTokyo National Museum\\n09:00 – 09:30\\nSensō-ji\\n09:40 – 10:10\\nTokyo National Museum\\n10:13 – 10:28\\nSensō-ji\\n10:38 – 10:53\\nTokyo National Museum\\n10:56 – 11:11\\nSensō-ji\\n11:21 – 11:36\\nTokyo National Museum\\n11:39 – 11:54\\nSensō-ji\\n12:04 – 12:19\\nTokyo National Museum\\n12:22 – 12:37\\nSensō-ji\\n12:47 – 13:02\\nTokyo National Museum\\n13:05 – 13:20\\nSensō-ji\\n13:30 – 13:45\\nTokyo National Museum\\n13:48 – 14:03\\nSensō-ji\\n14:13 – 14:28\\nTokyo National Museum\\n14:31 – 14:46\\nProposed schedule\\n\\nEstimated times, including travel and waiting\\n\\nTravel: 3 min\\n\\nSensō-ji\\n09:00 – 09:15\\nSensō-ji\\n09:15 – 09:30\\nSensō-ji\\n09:30 – 09:45\\nSensō-ji\\n09:45 – 10:00\\nSensō-ji\\n10:00 – 10:15\\nSensō-ji\\n10:15 – 10:30\\nSensō-ji\\n10:30 – 11:00\\nTokyo National Museum\\n11:03 – 11:33\\nTokyo National Museum\\n11:33 – 11:48\\nTokyo National Museum\\n11:48 – 12:03\\nTokyo National Museum\\n12:03 – 12:18\\nTokyo National Museum\\n12:18 – 12:33\\nTokyo National Museum\\n12:33 – 12:48\\nTokyo National Museum\\n12:48 – 13:03\\nTokyo National Museum\\n13:03 – 13:18\\nStatic travel estimates rounded up to whole minutes.\\nNo travel to the first stop or return leg is included.\\nOnly selected start times and supplied visiting windows are enforced; venue opening hours are not verified.\\nThis heuristic does not guarantee the best route. Preview does not save changes.\\n\\nTravel estimates from Google Maps.\\n\\nApply saves this ord"
+  },
+  {
+    "feature": "F07",
+    "task": "Approve preview",
+    "status": "passed",
+    "ms": 1067,
+    "completedInteractions": 1,
+    "evidence": "### Result\n[\"1Sensō-ji09:00Asakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"2Sensō-ji09:15Asakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"3Sensō-ji09:30Asakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"4Sensō-ji09:45Asakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"5Sensō-ji10:00Asakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"6Sensō-ji10:15Asakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"7Sensō-ji10:30Asakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 30 minEditRemove↑↓\",\"8Tokyo National Museum11:03Ueno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 30 minEditRemove↑↓\",\"9Tokyo National Museum11:33Ueno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"10Tokyo National Museum11:48Ueno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"11Tokyo National Museum12:03Ueno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"12Tokyo National Museum12:18Ueno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"13Tokyo National Museum12:33Ueno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"14Tokyo National Museum12:48Ueno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 15 minEditRemove↑↓\",\"15Tokyo National Museum13:03Ueno Pa"
+  }
+]

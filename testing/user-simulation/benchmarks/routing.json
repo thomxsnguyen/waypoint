@@ -1,0 +1,79 @@
+[
+  {
+    "suite": "optimization-review-cancel-stale-approval-apply-and-reload-chromium",
+    "mode": "WALK",
+    "originalMinutes": 10,
+    "proposedMinutes": 3,
+    "improvementPercent": 70.0,
+    "originalConflicts": [],
+    "proposedConflicts": [],
+    "httpMs": 7.011,
+    "windows": []
+  },
+  {
+    "suite": "optimization-review-cancel-stale-approval-apply-and-reload-chromium",
+    "mode": "DRIVE",
+    "originalMinutes": 10,
+    "proposedMinutes": 3,
+    "improvementPercent": 70.0,
+    "originalConflicts": [],
+    "proposedConflicts": [],
+    "httpMs": 7.011,
+    "windows": []
+  },
+  {
+    "suite": "optimization-review-cancel-stale-approval-apply-and-reload-chromium",
+    "mode": "WALK",
+    "originalMinutes": 10,
+    "proposedMinutes": 3,
+    "improvementPercent": 70.0,
+    "originalConflicts": [],
+    "proposedConflicts": [],
+    "httpMs": 6.462,
+    "windows": []
+  },
+  {
+    "suite": "optimization-review-cancel-stale-approval-apply-and-reload-chromium",
+    "mode": "WALK",
+    "originalMinutes": 10,
+    "proposedMinutes": 10,
+    "improvementPercent": 0.0,
+    "originalConflicts": [
+      {
+        "activity_id": "24db3877-fcdb-44a2-8afd-b1a449be0c90",
+        "reason": "activity exceeds visiting window"
+      }
+    ],
+    "proposedConflicts": [
+      {
+        "activity_id": "24db3877-fcdb-44a2-8afd-b1a449be0c90",
+        "reason": "activity exceeds visiting window"
+      }
+    ],
+    "httpMs": 7.0489999999999995,
+    "windows": [
+      {
+        "activity_id": "24db3877-fcdb-44a2-8afd-b1a449be0c90",
+        "start_minute": 600,
+        "end_minute": 620
+      }
+    ]
+  },
+  {
+    "suite": "optimization-review-cancel-stale-approval-apply-and-reload-chromium",
+    "mode": "TRANSIT",
+    "originalMinutes": 13,
+    "proposedMinutes": 3,
+    "improvementPercent": 76.92,
+    "originalConflicts": [],
+    "proposedConflicts": [],
+    "httpMs": 6.8149999999999995,
+    "windows": [
+      {
+        "activity_id": "24db3877-fcdb-44a2-8afd-b1a449be0c90",
+        "start_minute": 600,
+        "end_minute": 630
+      }
+    ]
+  }
+]

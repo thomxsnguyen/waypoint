@@ -1,0 +1,14 @@
+{
+  "document HTTP": {
+    "n": 9,
+    "minMs": 13.703999999999999,
+    "medianMs": 17.772,
+    "maxMs": 193.412
+  },
+  "place search HTTP": {
+    "n": 4,
+    "minMs": 4.43,
+    "medianMs": 4.9955,
+    "maxMs": 7.356
+  }
+}

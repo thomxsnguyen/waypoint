@@ -1,0 +1,106 @@
+[
+  {
+    "feature": "F01",
+    "task": "Open protected dashboard and sign in",
+    "status": "passed",
+    "ms": 688,
+    "completedInteractions": 2,
+    "evidence": "### Result\n\"Waypoint — Your personal trip planner\""
+  },
+  {
+    "feature": "F02",
+    "task": "Submit an empty trip form and recover",
+    "status": "passed",
+    "ms": 633,
+    "completedInteractions": 3,
+    "evidence": "### Result\n{\"invalid\":4,\"text\":\"Trip name\\nDestination\\nStart date\\nEnd date\\nTime zone\\nDescription optional\\nCancel\\nCreate trip\"}"
+  },
+  {
+    "feature": "F02",
+    "task": "Create dated trip",
+    "status": "passed",
+    "ms": 1216,
+    "completedInteractions": 7,
+    "evidence": "### Result\n\"http://localhost:3100/trips/2cd05336-660c-49e5-9179-f4fcdbcb2090\""
+  },
+  {
+    "feature": "F10",
+    "task": "Navigate to Discover",
+    "status": "passed",
+    "ms": 1117,
+    "completedInteractions": 1,
+    "evidence": "### Result\n[\"QA frustrated-user mxb6je9j\",\"Find your favorite places\",\"Saved places\"]"
+  },
+  {
+    "feature": "F09",
+    "task": "Interrupt place search then retry",
+    "status": "passed",
+    "ms": 1820,
+    "completedInteractions": 2,
+    "evidence": "### Result\n\"Failed to fetch\""
+  },
+  {
+    "feature": "F03",
+    "task": "Search and save available destinations",
+    "status": "passed",
+    "ms": 1920,
+    "completedInteractions": 3,
+    "evidence": "### Result\n[\"⌖Tokyo National MuseumUeno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗＋ Save to trip\",\"⌖Sensō-jiAsakusa, TokyoView on Google Maps ↗Find on Yelp ↗＋ Save to trip\"]"
+  },
+  {
+    "feature": "F05",
+    "task": "Schedule two visits",
+    "status": "passed",
+    "ms": 1292,
+    "completedInteractions": 11,
+    "evidence": "### Result\n\"← All trips\\n\\nTOKYO\\n\\nQA frustrated-user mxb6je9j\\n\\nDec 8, 2026 – Dec 8, 2026 / Asia/Tokyo\\n\\nEdit trip\\nDelete trip\\nOverview\\nDiscover & save\\nItinerary\\nOrganizer\\n\\nMAKE EACH DAY YOUR OWN\\n\\nThe day-by-day\\n\\nAll times in Asia/Tokyo\\n\\nExport itinerary\\nDay 1\\nDec 8\\n2 activities\\nTuesday, December 8\\n＋ Add activity\\nOptimize day\\n\\nChanges saved.\\n\\n1\\nTokyo National Museum\\n09:30\\n\\nUeno Park, Tokyo\\n\\n4.6 ★ on Google Maps · 820 reviews\\n\\nView on Google Maps ↗\\nFind on Yelp ↗\\n◷ 30 min\\nEdit\\nRemove\\n↑\\n↓\\n2\\nSensō-ji\\n12:00\\n\\nAsakusa, Tokyo\\n\\nView on Google Maps ↗\\nFind on Yelp ↗\\n◷ 30 min\\nEdit\\nRemove\\n↑\\n↓\\n\\nPlace information from Google Maps\\n\\nYour day, on the map\\n2 stops\\n12\\n\\nSelect a stop to find it in your itinerary.\""
+  },
+  {
+    "feature": "F08",
+    "task": "Reload and recover both activities",
+    "status": "passed",
+    "ms": 632,
+    "completedInteractions": 1,
+    "evidence": "### Result\n[\"1Tokyo National Museum09:30Ueno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 30 minEditRemove↑↓\",\"2Sensō-ji12:00Asakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 30 minEditRemove↑↓\"]"
+  },
+  {
+    "feature": "F04",
+    "task": "Select fixture map marker",
+    "status": "passed",
+    "ms": 535,
+    "completedInteractions": 1,
+    "evidence": "### Result\n\"true\""
+  },
+  {
+    "feature": "F09",
+    "task": "Recover from an interrupted route preview",
+    "status": "passed",
+    "ms": 1215,
+    "completedInteractions": 4,
+    "evidence": "### Result\n\"Failed to fetch\""
+  },
+  {
+    "feature": "F06",
+    "task": "Generate comparable schedule",
+    "status": "passed",
+    "ms": 1104,
+    "completedInteractions": 2,
+    "evidence": "### Result\n\"A feasible order with lower estimated travel time was found.\\n\\n7 min estimated travel saved\\n\\nOriginal order\\n\\nEstimated times, including travel and waiting\\n\\nTravel: 10 min\\n\\nTokyo National Museum\\n09:00 – 09:30\\nSensō-ji\\n09:40 – 10:10\\nProposed schedule\\n\\nEstimated times, including travel and waiting\\n\\nTravel: 3 min\\n\\nSensō-ji\\n09:00 – 09:30\\nTokyo National Museum\\n09:33 – 10:03\\nStatic travel estimates rounded up to whole minutes.\\nNo travel to the first stop or return leg is included.\\nOnly selected start times and supplied visiting windows are enforced; venue opening hours are not verified.\\nThis heuristic does not guarantee the best route. Preview does not save changes.\\n\\nTravel estimates from Google Maps.\\n\\nApply saves this order and these start times. Approval expires after 10 minutes.\\n\\nApply proposed schedule\""
+  },
+  {
+    "feature": "F07",
+    "task": "Approve preview",
+    "status": "passed",
+    "ms": 1054,
+    "completedInteractions": 1,
+    "evidence": "### Result\n[\"1Sensō-ji09:00Asakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 30 minEditRemove↑↓\",\"2Tokyo National Museum09:33Ueno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 30 minEditRemove↑↓\"]"
+  },
+  {
+    "feature": "F09",
+    "task": "Search on a delayed connection and observe loading",
+    "status": "passed",
+    "ms": 3048,
+    "completedInteractions": 2,
+    "evidence": "### Result\n{\"elapsed\":2025,\"loading\":\"← All trips\\n\\nTOKYO\\n\\nQA frustrated-user mxb6je9j\\n\\nDec 8, 2026 – Dec 8, 2026 / Asia/Tokyo\\n\\nEdit trip\\nDelete trip\\nOverview\\nDiscover & save\\nItinerary\\nOrganizer\\n\\nCOLLECT A LITTLE INSPIRATION\\n\\nFind your favorite places\\nSearching near Tokyo\\nSearch places\\nSearch on Yelp ↗\\n\\nPlace information from Google Maps\\n\\nFinding places…\\n\\nSaved places\\n2\\n\\nYour collection for this trip.\\n\\nTokyo National Museum\\n\\nUeno Park, Tokyo\\n\\n4.6 ★ on Google Maps · 820 reviews\\n\\nView on Google Maps ↗\\nFind on Yelp ↗\\nEdit notes\\nRemove\\nSensō-ji\\n\\nAsakusa, Tokyo\\n\\nView on Google Maps ↗\\nFind on Yelp ↗\\nEdit notes\\nRemove\"}"
+  }
+]

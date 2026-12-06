@@ -1,0 +1,512 @@
+{
+  "commit": "fa499cd",
+  "personas": {
+    "first-time-tourist": {
+      "metrics": {
+        "attempted": 10,
+        "passed": 9,
+        "failed": 0,
+        "blocked": 1,
+        "unsupported": 0,
+        "completionPercent": 90.0,
+        "completedInteractions": 29,
+        "totalStepMs": 13282,
+        "medianStepMs": 1107.0,
+        "navigationMistakes": null
+      },
+      "objective": "Plan a one-day San Diego visit with five to eight stops.",
+      "outcome": "Partially completed. All five distinct San Diego searches returned the same two Tokyo fixture venues. Remaining itinerary tests used those two venues. The synthetic trip used the same Tokyo time zone as the fixture.",
+      "evidence": "benchmarks/first-time-tourist.json"
+    },
+    "time-constrained-traveler": {
+      "metrics": {
+        "attempted": 9,
+        "passed": 9,
+        "failed": 0,
+        "blocked": 0,
+        "unsupported": 0,
+        "completionPercent": 100.0,
+        "completedInteractions": 30,
+        "totalStepMs": 9621,
+        "medianStepMs": 1131,
+        "navigationMistakes": null
+      },
+      "objective": "Retain a fixed appointment while optimizing.",
+      "outcome": "The 09:30 fixed visit survived approval. Both routes required 10 minutes. The additional impossible visiting-window case and transit alternative were exercised in the supplemental suite.",
+      "evidence": "benchmarks/time-constrained-traveler.json"
+    },
+    "spontaneous-traveler": {
+      "metrics": {
+        "attempted": 12,
+        "passed": 12,
+        "failed": 0,
+        "blocked": 0,
+        "unsupported": 0,
+        "completionPercent": 100.0,
+        "completedInteractions": 37,
+        "totalStepMs": 12522,
+        "medianStepMs": 1092.5,
+        "navigationMistakes": null
+      },
+      "objective": "Reorder, reject, regenerate, approve and remove a scheduled stop.",
+      "outcome": "Rejection retained the saved order. After deleting the linked place, the day had one visit and one marker.",
+      "evidence": "benchmarks/spontaneous-traveler.json"
+    },
+    "group-planner": {
+      "metrics": {
+        "attempted": 11,
+        "passed": 11,
+        "failed": 0,
+        "blocked": 0,
+        "unsupported": 0,
+        "completionPercent": 100.0,
+        "completedInteractions": 117,
+        "totalStepMs": 13781,
+        "medianStepMs": 1095,
+        "navigationMistakes": null
+      },
+      "objective": "Manage a four-day trip with 15 destinations and a busy day.",
+      "outcome": "Added 15 distinct organizer destinations. The 15-visit itinerary used just two distinct venues. Walking fell from 91 to 3 estimated minutes, a 96.7% reduction driven by repeated venues. This cannot predict a 15-venue real-world route.",
+      "evidence": "benchmarks/group-planner.json"
+    },
+    "returning-user": {
+      "metrics": {
+        "attempted": 11,
+        "passed": 11,
+        "failed": 0,
+        "blocked": 0,
+        "unsupported": 0,
+        "completionPercent": 100.0,
+        "completedInteractions": 37,
+        "totalStepMs": 11709,
+        "medianStepMs": 1079,
+        "navigationMistakes": null
+      },
+      "objective": "Find a previously saved itinerary and resume planning.",
+      "outcome": "Selected a previously created trip in a fresh browser session, verified two restored visits, then renamed another trip and found it on the dashboard.",
+      "evidence": "benchmarks/returning-user.json"
+    },
+    "mobile-traveler": {
+      "metrics": {
+        "attempted": 13,
+        "passed": 13,
+        "failed": 0,
+        "blocked": 0,
+        "unsupported": 0,
+        "completionPercent": 100.0,
+        "completedInteractions": 34,
+        "totalStepMs": 11762,
+        "medianStepMs": 690,
+        "navigationMistakes": null
+      },
+      "objective": "Edit and approve an itinerary on a narrow screen.",
+      "outcome": "The 320px itinerary fit its viewport. Keyboard focus reached Organizer with a 3px outline. Eight of 27 visible main controls had a dimension below 24px. An unsaved note disappeared after refresh and the saved activity survived.",
+      "evidence": "benchmarks/mobile-traveler.json"
+    },
+    "frustrated-user": {
+      "metrics": {
+        "attempted": 13,
+        "passed": 13,
+        "failed": 0,
+        "blocked": 0,
+        "unsupported": 0,
+        "completionPercent": 100.0,
+        "completedInteractions": 40,
+        "totalStepMs": 16274,
+        "medianStepMs": 1117,
+        "navigationMistakes": null
+      },
+      "objective": "Recover from invalid inputs, interrupted requests and slow search.",
+      "outcome": "Four required fields rejected empty input. Interrupted preview displayed “Failed to fetch”. Retrying succeeded. A delayed search showed a loading message before results arrived.",
+      "evidence": "benchmarks/frustrated-user.json"
+    }
+  },
+  "features": {
+    "F01": {
+      "area": "authentication",
+      "metrics": {
+        "attempted": 7,
+        "passed": 7,
+        "failed": 0,
+        "blocked": 0,
+        "unsupported": 0,
+        "completionPercent": 100.0,
+        "completedInteractions": 14,
+        "totalStepMs": 4951,
+        "medianStepMs": 716,
+        "navigationMistakes": null
+      },
+      "score": 8.0,
+      "dimensions": [
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "observed": "The journey regression switched accounts and denied traveler B access to A’s trip.",
+      "limits": "Live Clerk registration, invalid passwords and account settings were unavailable in the synthetic profile.",
+      "bugs": "No confirmed defect in the exercised scope."
+    },
+    "F02": {
+      "area": "trip-management",
+      "metrics": {
+        "attempted": 9,
+        "passed": 9,
+        "failed": 0,
+        "blocked": 0,
+        "unsupported": 0,
+        "completionPercent": 100.0,
+        "completedInteractions": 56,
+        "totalStepMs": 10239,
+        "medianStepMs": 1195,
+        "navigationMistakes": null
+      },
+      "score": 8.5,
+      "dimensions": [
+        9,
+        8,
+        9,
+        8,
+        8
+      ],
+      "observed": "The returning traveler renamed a trip. The journey regression deleted one and rejected shrinking dates across existing activities.",
+      "limits": "Large-dashboard sorting and past/upcoming grouping were not independently verified.",
+      "bugs": "No confirmed defect in the exercised scope."
+    },
+    "F03": {
+      "area": "destinations",
+      "metrics": {
+        "attempted": 9,
+        "passed": 8,
+        "failed": 0,
+        "blocked": 1,
+        "unsupported": 0,
+        "completionPercent": 88.9,
+        "completedInteractions": 52,
+        "totalStepMs": 19054,
+        "medianStepMs": 1924,
+        "navigationMistakes": null
+      },
+      "score": 7.65,
+      "dimensions": [
+        8,
+        7,
+        8,
+        8,
+        7
+      ],
+      "observed": "Ratings and review count appeared for the museum. The other venue had no stars. The regression verified per-place Yelp links and saved-place notes.",
+      "limits": "Five San Diego queries returned the same Tokyo fixtures. Arbitrary real-world venue relevance and deduplication across providers are unverified.",
+      "bugs": "No confirmed defect in the exercised scope."
+    },
+    "F04": {
+      "area": "map",
+      "metrics": {
+        "attempted": 8,
+        "passed": 8,
+        "failed": 0,
+        "blocked": 0,
+        "unsupported": 0,
+        "completionPercent": 100.0,
+        "completedInteractions": 11,
+        "totalStepMs": 5046,
+        "medianStepMs": 536.5,
+        "navigationMistakes": null
+      },
+      "score": 7.35,
+      "dimensions": [
+        8,
+        7,
+        6,
+        8,
+        8
+      ],
+      "observed": "Marker selection followed itinerary selection in the journey regression. Removing a scheduled place reduced both counts to one.",
+      "limits": "Live map rendering, zoom, pan, overlapping markers and route geometry were not verified by a live-key run.",
+      "bugs": "QA-01 (moderate, development only)."
+    },
+    "F05": {
+      "area": "itinerary",
+      "metrics": {
+        "attempted": 8,
+        "passed": 8,
+        "failed": 0,
+        "blocked": 0,
+        "unsupported": 0,
+        "completionPercent": 100.0,
+        "completedInteractions": 78,
+        "totalStepMs": 10002,
+        "medianStepMs": 1274.5,
+        "navigationMistakes": null
+      },
+      "score": 8.25,
+      "dimensions": [
+        9,
+        7,
+        9,
+        8,
+        8
+      ],
+      "observed": "The journey regression persisted visits on separate days and warned about a visit ending after midnight.",
+      "limits": "Moving an existing visit across days in one operation was not verified. Venue opening hours are not automatically verified according to the preview.",
+      "bugs": "No confirmed defect in the exercised scope."
+    },
+    "F06": {
+      "area": "optimization",
+      "metrics": {
+        "attempted": 7,
+        "passed": 7,
+        "failed": 0,
+        "blocked": 0,
+        "unsupported": 0,
+        "completionPercent": 100.0,
+        "completedInteractions": 15,
+        "totalStepMs": 7769,
+        "medianStepMs": 1105,
+        "navigationMistakes": null
+      },
+      "score": 8.1,
+      "dimensions": [
+        9,
+        7,
+        8,
+        9,
+        7
+      ],
+      "observed": "A two-stop walk fell from 10 to 3 minutes. A fixed appointment retained 10 minutes. A 30-minute visit in a 20-minute window produced a conflict and disabled approval.",
+      "limits": "Timing estimates come from a deterministic provider. The 15-visit case repeated two venues.",
+      "bugs": "QA-03 (low)."
+    },
+    "F07": {
+      "area": "route-simulation",
+      "metrics": {
+        "attempted": 8,
+        "passed": 8,
+        "failed": 0,
+        "blocked": 0,
+        "unsupported": 0,
+        "completionPercent": 100.0,
+        "completedInteractions": 10,
+        "totalStepMs": 8054,
+        "medianStepMs": 1057.0,
+        "navigationMistakes": null
+      },
+      "score": 8.25,
+      "dimensions": [
+        9,
+        7,
+        9,
+        8,
+        8
+      ],
+      "observed": "Two concurrent tabs produced one success and one stale rejection. The note survived reload. The supplemental test verified no writes on preview or cancel.",
+      "limits": "Persistent named what-if branches or multiple saved alternatives were not observed.",
+      "bugs": "QA-02 (low)."
+    },
+    "F08": {
+      "area": "persistence",
+      "metrics": {
+        "attempted": 9,
+        "passed": 9,
+        "failed": 0,
+        "blocked": 0,
+        "unsupported": 0,
+        "completionPercent": 100.0,
+        "completedInteractions": 14,
+        "totalStepMs": 6149,
+        "medianStepMs": 639,
+        "navigationMistakes": null
+      },
+      "score": 8.5,
+      "dimensions": [
+        9,
+        8,
+        9,
+        8,
+        8
+      ],
+      "observed": "Both saved stops restored. The mobile unsaved draft disappeared while the saved activity remained intact. Ownership regression returned 404 for the other traveler.",
+      "limits": "Long-lived session expiry and crash recovery during a database write remain untested.",
+      "bugs": "No confirmed defect in the exercised scope."
+    },
+    "F09": {
+      "area": "performance",
+      "metrics": {
+        "attempted": 4,
+        "passed": 4,
+        "failed": 0,
+        "blocked": 0,
+        "unsupported": 0,
+        "completionPercent": 100.0,
+        "completedInteractions": 65,
+        "totalStepMs": 8429,
+        "medianStepMs": 2083.0,
+        "navigationMistakes": null
+      },
+      "score": 7.65,
+      "dimensions": [
+        8,
+        7,
+        8,
+        8,
+        7
+      ],
+      "observed": "The slow-search run displayed Finding places. The 15-visit day reloaded in 107 ms. Fixture HTTP preview timings are in benchmarks/routing.json.",
+      "limits": "These local samples cannot establish production throughput or latency percentiles.",
+      "bugs": "QA-01 and QA-03."
+    },
+    "F10": {
+      "area": "navigation",
+      "metrics": {
+        "attempted": 7,
+        "passed": 7,
+        "failed": 0,
+        "blocked": 0,
+        "unsupported": 0,
+        "completionPercent": 100.0,
+        "completedInteractions": 7,
+        "totalStepMs": 7714,
+        "medianStepMs": 1117,
+        "navigationMistakes": null
+      },
+      "score": 7.65,
+      "dimensions": [
+        8,
+        7,
+        8,
+        8,
+        7
+      ],
+      "observed": "Navigation was stable across trips. Scheduling required switching from Discover to Itinerary and selecting the saved place again.",
+      "limits": "Scripted navigation cannot establish first-time human error rates. Legal-page and account-settings navigation were outside the exercise.",
+      "bugs": "No confirmed defect in the exercised scope."
+    },
+    "F11": {
+      "area": "mobile-accessibility",
+      "metrics": {
+        "attempted": 3,
+        "passed": 3,
+        "failed": 0,
+        "blocked": 0,
+        "unsupported": 0,
+        "completionPercent": 100.0,
+        "completedInteractions": 2,
+        "totalStepMs": 1544,
+        "medianStepMs": 516,
+        "navigationMistakes": null
+      },
+      "score": 7.4,
+      "dimensions": [
+        8,
+        6,
+        8,
+        8,
+        7
+      ],
+      "observed": "At 320px content width equaled viewport width. Focus was visible; All trips measured 54 × 14px and Export itinerary measured 96 × 15px.",
+      "limits": "No screen reader, physical-device gestures, or comprehensive contrast audit. Small bounds alone do not establish a WCAG violation.",
+      "bugs": "No confirmed defect in the exercised scope."
+    }
+  },
+  "supplementalBrowserTests": {
+    "passed": 4,
+    "failed": 0,
+    "elapsedSeconds": 12.6
+  },
+  "metrics": {
+    "attempted": 79,
+    "passed": 78,
+    "failed": 0,
+    "blocked": 1,
+    "unsupported": 0,
+    "completionPercent": 98.7,
+    "completedInteractions": 324,
+    "totalStepMs": 88951,
+    "medianStepMs": 1095,
+    "navigationMistakes": null
+  },
+  "twoTabApproval": {
+    "error": false,
+    "evidence": "### Result\n{\"messages\":[[\"\",\"Changes saved.\",\"The itinerary changed. Generate a new preview before applying. Generate a new preview before applying.\"],[\"\",\"Approved schedule saved.\"]],\"elapsedMs\":228,\"restored\":[\"1Sensō-ji09:00Asakusa, TokyoView on Google Maps ↗Find on Yelp ↗◷ 30 minMeet group after brunchEditRemove↑↓\",\"2Tokyo National Museum09:33Ueno Park, Tokyo4.6 ★ on Google Maps · 820 reviewsView on Google Maps ↗Find on Yelp ↗◷ 30 minEditRemove↑↓\"]}\n"
+  },
+  "routing": [
+    {
+      "suite": "optimization-review-cancel-stale-approval-apply-and-reload-chromium",
+      "mode": "WALK",
+      "originalMinutes": 10,
+      "proposedMinutes": 3,
+      "improvementPercent": 70.0,
+      "originalConflicts": [],
+      "proposedConflicts": [],
+      "httpMs": 7.011,
+      "windows": []
+    },
+    {
+      "suite": "optimization-review-cancel-stale-approval-apply-and-reload-chromium",
+      "mode": "DRIVE",
+      "originalMinutes": 10,
+      "proposedMinutes": 3,
+      "improvementPercent": 70.0,
+      "originalConflicts": [],
+      "proposedConflicts": [],
+      "httpMs": 7.011,
+      "windows": []
+    },
+    {
+      "suite": "optimization-review-cancel-stale-approval-apply-and-reload-chromium",
+      "mode": "WALK",
+      "originalMinutes": 10,
+      "proposedMinutes": 3,
+      "improvementPercent": 70.0,
+      "originalConflicts": [],
+      "proposedConflicts": [],
+      "httpMs": 6.462,
+      "windows": []
+    },
+    {
+      "suite": "optimization-review-cancel-stale-approval-apply-and-reload-chromium",
+      "mode": "WALK",
+      "originalMinutes": 10,
+      "proposedMinutes": 10,
+      "improvementPercent": 0.0,
+      "originalConflicts": [
+        {
+          "activity_id": "24db3877-fcdb-44a2-8afd-b1a449be0c90",
+          "reason": "activity exceeds visiting window"
+        }
+      ],
+      "proposedConflicts": [
+        {
+          "activity_id": "24db3877-fcdb-44a2-8afd-b1a449be0c90",
+          "reason": "activity exceeds visiting window"
+        }
+      ],
+      "httpMs": 7.0489999999999995,
+      "windows": [
+        {
+          "activity_id": "24db3877-fcdb-44a2-8afd-b1a449be0c90",
+          "start_minute": 600,
+          "end_minute": 620
+        }
+      ]
+    },
+    {
+      "suite": "optimization-review-cancel-stale-approval-apply-and-reload-chromium",
+      "mode": "TRANSIT",
+      "originalMinutes": 13,
+      "proposedMinutes": 3,
+      "improvementPercent": 76.92,
+      "originalConflicts": [],
+      "proposedConflicts": [],
+      "httpMs": 6.8149999999999995,
+      "windows": [
+        {
+          "activity_id": "24db3877-fcdb-44a2-8afd-b1a449be0c90",
+          "start_minute": 600,
+          "end_minute": 630
+        }
+      ]
+    }
+  ]
+}
