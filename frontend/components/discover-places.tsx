@@ -30,6 +30,7 @@ export function DiscoverPlaces({
   const destination = destinations.includes(selected)
     ? selected
     : trip.destination;
+  const [panel, setPanel] = useState<"search" | "saved" | null>(null);
   const [query, setQuery] = useState("");
   const yelpSearch = new URLSearchParams({
     find_desc: query.trim() || "restaurants",
@@ -111,53 +112,77 @@ export function DiscoverPlaces({
   }
   return (
     <>
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">Collect a little inspiration</p>
-          <h2>Find your favorite places</h2>
-        </div>
-        {destinations.length > 1 ? (
-          <label>
-            Search destination
-            <select
-              value={destination}
-              onChange={(e) => {
-                setSelected(e.target.value);
-                setResults(null);
-              }}
-            >
-              {destinations.map((d) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <span className="muted">Searching near {destination}</span>
-        )}
-      </div>
-      <div className="discovery-grid">
-        <section>
-          <label className="search-label">
-            Search places
-            <input
-              type="search"
-              value={query}
-              maxLength={200}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setResults(null);
-              }}
-              placeholder="Try museums, ramen, or a place name…"
-            />
-          </label>
-          <a
-            className="text-link small"
-            href={`https://www.yelp.com/search?${yelpSearch}`}
-            target="_blank"
-            rel="noopener noreferrer"
+      <div role="search" aria-label="Trip places" className="planner-search">
+        <input
+          type="search"
+          aria-label="Search places"
+          placeholder={`Search places in ${destination}`}
+          value={query}
+          maxLength={200}
+          onFocus={() => setPanel("search")}
+          onClick={() => setPanel("search")}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              setPanel(null);
+            }
+          }}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setResults(null);
+            setPanel("search");
+          }}
+        />
+        {destinations.length > 1 && (
+          <select
+            aria-label="Search destination"
+            value={destination}
+            onChange={(e) => {
+              setSelected(e.target.value);
+              setResults(null);
+              setPanel("search");
+            }}
           >
-            Search on Yelp ↗
-          </a>
+            {destinations.map((d) => (
+              <option key={d}>{d}</option>
+            ))}
+          </select>
+        )}
+        <button
+          type="button"
+          className="secondary small"
+          aria-expanded={panel === "saved"}
+          aria-controls="planner-saved"
+          onClick={() => setPanel(panel === "saved" ? null : "saved")}
+        >
+          Saved places ({saved.data?.length ?? 0})
+        </button>
+      </div>
+      <ErrorMessage message={error || saved.error} retry={saved.reload} />
+      {notice && (
+        <p role="status" className="success">
+          {notice}
+        </p>
+      )}
+      {panel === "search" && query.trim().length >= 2 && (
+        <section className="planner-results" aria-label="Place search results">
+          <div className="row">
+            <a
+              className="text-link small"
+              href={`https://www.yelp.com/search?${yelpSearch}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Search on Yelp ↗
+            </a>
+            <button
+              type="button"
+              className="small quiet"
+              onClick={() => setPanel(null)}
+            >
+              Close results
+            </button>
+          </div>
           <GoogleAttribution />
           <ErrorMessage message={searchError} />
           {searching ? (
@@ -167,18 +192,7 @@ export function DiscoverPlaces({
               <h3>No places found</h3>
               <p>Try a more specific name or a different search.</p>
             </div>
-          ) : results === null ? (
-            <div className="empty panel search-empty">
-              <span className="empty-icon" aria-hidden="true">
-                ⌖
-              </span>
-              <h3>A great day starts with a place.</h3>
-              <p>
-                Search for attractions, restaurants, landmarks, or somewhere to
-                stay.
-              </p>
-            </div>
-          ) : (
+          ) : results === null ? null : (
             <div className="place-list">
               {results.map((place) => {
                 const savedPlace = saved.data?.find(
@@ -228,68 +242,65 @@ export function DiscoverPlaces({
             </div>
           )}
         </section>
-        <aside className="saved-panel">
-          <div className="row">
-            <h2>Saved places</h2>
-            <span className="count">{saved.data?.length ?? 0}</span>
+      )}
+      <aside
+        className="saved-panel"
+        id="planner-saved"
+        aria-label="Saved places"
+        hidden={panel !== "saved"}
+      >
+        {saved.loading ? (
+          <p role="status">Loading saved places…</p>
+        ) : saved.data?.length === 0 ? (
+          <div className="empty">
+            <p>
+              Your collection is waiting.
+              <br />
+              Save a place to get started.
+            </p>
           </div>
-          <p className="muted">Your collection for this trip.</p>
-          <ErrorMessage message={error || saved.error} retry={saved.reload} />
-          <p role="status" className="success">
-            {notice}
-          </p>
-          {saved.loading ? (
-            <p role="status">Loading saved places…</p>
-          ) : saved.data?.length === 0 ? (
-            <div className="empty">
-              <p>
-                Your collection is waiting.
-                <br />
-                Save a place to get started.
-              </p>
-            </div>
-          ) : (
-            saved.data?.map((place) => (
-              <article className="saved-card" key={place.id}>
-                <h3>{place.details?.name || "Saved place"}</h3>
-                {place.details ? (
-                  <PlaceInfo destination={destination} place={place.details} />
-                ) : (
-                  <p className="muted">
-                    Place details are temporarily unavailable. Your saved place
-                    and notes are safe.
-                  </p>
-                )}
-                {place.notes && <p className="note">{place.notes}</p>}
-                <div className="actions">
-                  <button
-                    className="small secondary"
-                    onClick={() => setScheduling(place)}
-                  >
-                    Schedule
-                  </button>
-                  <button
-                    className="small quiet"
-                    onClick={() => setEditing(place)}
-                  >
-                    Edit notes
-                  </button>
-                  <button
-                    className="small quiet danger"
-                    disabled={Boolean(busy)}
-                    onClick={() => {
-                      setError("");
-                      setRemoving(place);
-                    }}
-                  >
-                    Remove
-                  </button>
-                </div>
-              </article>
-            ))
-          )}
-        </aside>
-      </div>
+        ) : (
+          saved.data?.map((place) => (
+            <article className="saved-card" key={place.id}>
+              <h3>{place.details?.name || "Saved place"}</h3>
+              {place.details ? (
+                <PlaceInfo destination={destination} place={place.details} />
+              ) : (
+                <p className="muted">
+                  Place details are temporarily unavailable. Your saved place
+                  and notes are safe.
+                </p>
+              )}
+              {place.notes && <p className="note">{place.notes}</p>}
+              <div className="actions">
+                <button
+                  className="small secondary"
+                  onClick={() => setScheduling(place)}
+                >
+                  Schedule
+                </button>
+                <button
+                  className="small quiet"
+                  onClick={() => setEditing(place)}
+                >
+                  Edit notes
+                </button>
+                <button
+                  className="small quiet danger"
+                  disabled={Boolean(busy)}
+                  onClick={() => {
+                    setError("");
+                    setRemoving(place);
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
+            </article>
+          ))
+        )}
+        {!!saved.data?.length && <GoogleAttribution />}
+      </aside>
       {scheduling && (
         <Modal
           title="Schedule a saved place"

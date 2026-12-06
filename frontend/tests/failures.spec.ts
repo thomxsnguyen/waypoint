@@ -63,7 +63,7 @@ test("provider outages preserve editable activities and date changes refresh day
   await page.getByLabel("End date").fill("2026-11-02");
   await page.getByRole("button", { name: "Save trip", exact: true }).click();
   await expect(page.getByRole("button", { name: /Day 2/ })).toBeVisible();
-  await page.getByRole("link", { name: "Discover & save" }).click();
+  await page.getByRole("button", { name: /^Saved places/ }).click();
   await expect(page.getByText("Keep this reminder")).toBeVisible();
   await page.getByRole("button", { name: "Edit notes" }).click();
   await page
@@ -83,9 +83,9 @@ test("provider outages preserve editable activities and date changes refresh day
   await expect(
     page.getByRole("heading", { name: "Tokyo National Museum", exact: true }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Itinerary", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Daily itinerary" })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "The day-by-day" }),
+    page.getByRole("heading", { name: "Your itinerary" }),
   ).toBeVisible();
   await page
     .locator(".activity-card")
@@ -94,9 +94,9 @@ test("provider outages preserve editable activities and date changes refresh day
   await expect(
     page.getByRole("heading", { name: "A fresh day, all yours." }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Discover & save" }).click();
+  await page.getByRole("button", { name: /^Saved places/ }).click();
   await expect(
-    page.getByRole("heading", { name: "Find your favorite places" }),
+    page.getByRole("searchbox", { name: "Search places" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Remove", exact: true }).click();
   await page.getByRole("dialog", { name: "Remove saved place?" }).getByRole("button", { name: "Remove place" }).click();

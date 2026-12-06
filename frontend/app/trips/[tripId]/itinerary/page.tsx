@@ -79,10 +79,6 @@ export default function Itinerary() {
   }
   return (
     <>
-      <nav className="planner-links" aria-label="Jump to planner section">
-        <a href="#discover">Discover &amp; save</a>
-        <a href="#schedule">Itinerary</a>
-      </nav>
       <section id="discover" aria-label="Discover and save places">
         <DiscoverPlaces
           saved={places}
@@ -97,8 +93,7 @@ export default function Itinerary() {
       <section id="schedule" aria-label="Daily itinerary">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Make each day your own</p>
-            <h2>The day-by-day</h2>
+            <h2>Your itinerary</h2>
           </div>
           <div>
             <p className="muted small">All times in {trip.timezone}</p>

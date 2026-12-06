@@ -22,6 +22,13 @@ test("schedule five San Diego venues directly from discovery", async ({
   }
   await page.getByRole("button", { name: "Create trip", exact: true }).click();
   await page.getByRole("link", { name: "Trip planner" }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    page.getByRole("button", { name: /^Saved places/ }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    page.getByRole("region", { name: "Place search results" }),
+  ).toHaveCount(0);
   const names = [
     "Balboa Park",
     "San Diego Zoo",
@@ -86,7 +93,21 @@ test("schedule five San Diego venues directly from discovery", async ({
     ).toHaveCount(1);
     await expect(page.getByLabel("Search places")).toHaveValue(name);
   }
-  await page.getByRole("link", { name: "Itinerary", exact: true }).click();
+  await page.getByRole("button", { name: "Close results" }).click();
+  await expect(
+    page.getByRole("region", { name: "Place search results" }),
+  ).toHaveCount(0);
+  await page.getByRole("searchbox", { name: "Search places" }).click();
+  await expect(
+    page.getByRole("region", { name: "Place search results" }),
+  ).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search places" }).press("Escape");
+  await expect(
+    page.getByRole("region", { name: "Place search results" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "Daily itinerary" }),
+  ).toBeVisible();
   await expect(page.locator(".activity-card")).toHaveCount(5);
   await page
     .locator(".activity-card")

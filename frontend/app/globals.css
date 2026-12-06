@@ -1065,7 +1065,9 @@ footer a {
 .place-thumbnail img { width: 100%; height: auto; aspect-ratio: 13 / 10; object-fit: cover; border-radius: 10px; display: block; }
 .place-thumbnail small { display: block; margin-top: 4px; }
 
-.planner-links { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); display: flex; gap: 1.5rem; padding: .65rem 0; }
-#discover, #schedule { scroll-margin-top: 4rem; }
-.planner-links a { color: var(--green); font-weight: 600; padding: .4rem 0; }
-#schedule { margin-top: 2rem; border-top: 1px solid var(--line); }
+.planner-search { display:flex; gap:.65rem; align-items:center; flex-wrap:wrap; }
+.planner-search input { flex:1 1 16rem; min-width:0; margin:0; }
+.planner-search select { width:auto; max-width:100%; }
+.planner-results, #planner-saved { margin-top:1rem; max-height:52vh; overflow:auto; }
+.planner-results .place-list { margin-top:.5rem; }
+#schedule { margin-top:1.25rem; }

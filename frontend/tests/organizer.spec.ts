@@ -47,10 +47,12 @@ test("organizer persists across reload, searches a second destination and export
   await expect(
     page.getByRole("button", { name: "✓ Saved", exact: true }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Itinerary", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "Daily itinerary" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Add activity" }).click();
   await page
-    .getByLabel("Saved place")
+    .getByRole("combobox", { name: /^Saved place/ })
     .selectOption({ label: "Tokyo National Museum" });
   await page.getByLabel("Notes", { exact: true }).fill("Collect tickets");
   await page

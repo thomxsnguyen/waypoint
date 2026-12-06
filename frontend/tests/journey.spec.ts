@@ -33,17 +33,12 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await page.getByLabel("Time zone").fill("Asia/Tokyo");
   await page.getByLabel("Description").fill("Food and museums");
   await page.getByRole("button", { name: "Create trip", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: tripName }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: tripName })).toBeVisible();
   const tripURL = page.url();
   await expect(page.getByText("Food and museums")).toBeVisible();
   await page.getByRole("link", { name: "Trip planner" }).click();
   const yelp = page.getByRole("link", { name: "Search on Yelp" });
-  await expect(yelp).toHaveAttribute(
-    "href",
-    "https://www.yelp.com/search?find_desc=restaurants&find_loc=Tokyo%2C+Japan",
-  );
+  await expect(yelp).toBeHidden();
   await page.getByLabel("Search places").fill("fish & chips");
   await expect(yelp).toHaveAttribute(
     "href",
@@ -86,17 +81,22 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
     page.getByRole("button", { name: "✓ Saved", exact: true }),
   ).toHaveCount(2);
   await page.reload();
+  await page.getByRole("button", { name: /^Saved places/ }).click();
   await expect(
     page.getByRole("heading", { name: "Tokyo National Museum", exact: true }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Itinerary", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "Daily itinerary" }),
+  ).toBeVisible();
   await expect(page.locator(".map-message[role=alert]")).toContainText(
     "Google Maps could not authenticate",
   );
   await page.getByRole("button", { name: /Day 2/ }).click();
   const add = async (place: string, time: string, duration: string) => {
     await page.getByRole("button", { name: "Add activity" }).click();
-    await page.getByLabel("Saved place").selectOption({ label: place });
+    await page
+      .getByRole("combobox", { name: /^Saved place/ })
+      .selectOption({ label: place });
     await page.getByLabel("Start time").fill(time);
     await page.getByLabel("Duration (minutes)").fill(duration);
     await page.getByLabel("Notes", { exact: true }).fill("Buy tickets onsite");
@@ -155,7 +155,7 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
     "Remove activities",
   );
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.getByRole("link", { name: "Discover & save" }).click();
+  await page.getByRole("button", { name: /^Saved places/ }).click();
   await page
     .locator(".saved-card")
     .filter({ hasText: "Tokyo National Museum" })
@@ -163,7 +163,9 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
     .click();
   const schedule = page.getByRole("dialog", { name: "Schedule a saved place" });
   await schedule.getByLabel("Itinerary day").selectOption({ index: 0 });
-  await expect(schedule.getByLabel("Saved place")).not.toHaveValue("");
+  await expect(
+    schedule.getByRole("combobox", { name: /^Saved place/ }),
+  ).not.toHaveValue("");
   await schedule.getByRole("button", { name: "Add activity" }).click();
   await expect(
     page.getByText("Activity added to your itinerary."),
@@ -216,7 +218,5 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await page.getByRole("button", { name: "Delete trip", exact: true }).click();
   await page.getByRole("button", { name: "Delete permanently" }).click();
   await expect(page.getByRole("heading", { name: "My trips" })).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: tripName }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: tripName })).toHaveCount(0);
 });

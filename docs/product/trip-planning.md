@@ -2,7 +2,7 @@
 
 ## Trip planner
 
-Open **Trip planner** from a trip. Search under **Discover & save**, save a place, then choose **Schedule** to add it to a day. The itinerary and its map update on the same page. The two section links let you move between search results and the daily schedule while keeping your current search.
+Open **Trip planner** and type a name in the search bar above your itinerary. Save a result, then choose **Add to itinerary** to schedule it. **Close results** returns to the daily plan and keeps your query. Open **Saved places** beside the search bar to schedule a saved stop, edit notes, or remove it.
 
 ## Day optimization
 
@@ -56,7 +56,7 @@ must remain in local environment/secrets configuration and must never be committ
 
 ## Travel organizer
 
-Open **Organizer** on any trip to set a USD budget, record expenses by category, organize flight/hotel/activity reservations with confirmation references, check packing items, and manage additional destinations. Select a saved destination under **Discover & save** to search around it. All activities use the trip time zone. Existing trips start with an empty organizer. Concurrent saves use revisions; a stale tab receives a conflict and refreshes before retrying.
+Open **Organizer** on any trip to set a USD budget, record expenses by category, organize flight/hotel/activity reservations with confirmation references, check packing items, and manage additional destinations. In Trip planner, use the destination selector beside the search bar to search around an additional destination. All activities use the trip time zone. Existing trips start with an empty organizer. Concurrent saves use revisions; a stale tab receives a conflict and refreshes before retrying.
 
 Choose **Itinerary → Export itinerary → Print or save PDF** for a document covering all trip days.
 

@@ -123,7 +123,7 @@ async function simulate(index, persona) {
       "F03",
       "Search and save available destinations",
       index === 0
-        ? `const names=["Balboa Park","San Diego Zoo","La Jolla Cove","USS Midway","Old Town"];for(const name of names){await l("Search places").fill(name);await page.locator(".place-card").filter({hasText:name}).getByRole("button",{name:/Save to trip/}).click();await page.locator(".saved-card").filter({hasText:name}).waitFor()}return names`
+        ? `const names=["Balboa Park","San Diego Zoo","La Jolla Cove","USS Midway","Old Town"];for(const name of names){await l("Search places").fill(name);await page.locator(".place-card").filter({hasText:name}).getByRole("button",{name:/Save to trip/}).click();await page.locator(".place-card").filter({hasText:name}).getByRole("button",{name:"✓ Saved"}).waitFor()}return names`
         : `await l("Search places").fill("museum");const save=page.getByRole("button",{name:/Save to trip/});await save.first().waitFor();const cards=await page.getByRole("article").allTextContents();await save.first().click();await b("✓ Saved").first().waitFor();await save.first().click();await b("✓ Saved").nth(1).waitFor();return cards`,
       index === 0 ? 10 : 3,
     );
@@ -138,14 +138,14 @@ async function simulate(index, persona) {
     await run(
       "F05",
       index === 0 ? "Schedule five San Diego visits" : "Schedule two visits",
-      `await link(${JSON.stringify(index===3?"Trip planner":"Itinerary")}).click();for(const [i,t] of ${index === 0 ? '["09:00","10:00","12:00","14:00","16:00"]' : '["09:30","12:00"]'}.entries()){await page.getByRole("button",{name:/Add activity/}).click();await page.getByLabel("Saved place").selectOption({label:${index === 0 ? '["Balboa Park","San Diego Zoo","La Jolla Cove","USS Midway","Old Town"]' : '["Tokyo National Museum","Sensō-ji"]'}[i]});await l("Start time").fill(t);await l("Duration (minutes)").fill("30");await page.getByRole("dialog").getByRole("button",{name:"Add activity"}).click();await page.getByRole("dialog").waitFor({state:"hidden"})}return await page.locator("main").innerText()`,
+      `${index===3?'await link("Trip planner").click();':''}for(const [i,t] of ${index === 0 ? '["09:00","10:00","12:00","14:00","16:00"]' : '["09:30","12:00"]'}.entries()){await page.getByRole("button",{name:/Add activity/}).click();await page.getByRole("combobox",{name:/^Saved place/}).selectOption({label:${index === 0 ? '["Balboa Park","San Diego Zoo","La Jolla Cove","USS Midway","Old Town"]' : '["Tokyo National Museum","Sensō-ji"]'}[i]});await l("Start time").fill(t);await l("Duration (minutes)").fill("30");await page.getByRole("dialog").getByRole("button",{name:"Add activity"}).click();await page.getByRole("dialog").waitFor({state:"hidden"})}return await page.locator("main").innerText()`,
       index === 0 ? 26 : 11,
     );
     if (index === 3)
       await run(
         "F09",
         "Load and optimize a day with 15 visits",
-        `const start=Date.now();for(let i=2;i<15;i++){await page.getByRole("button",{name:/Add activity/}).click();await page.getByLabel("Saved place").selectOption({label:i%2?"Sensō-ji":"Tokyo National Museum"});await l("Duration (minutes)").fill("15");await page.getByRole("dialog").getByRole("button",{name:"Add activity"}).click();await page.locator(".activity-card").nth(i).waitFor()}const load=Date.now();await page.reload();await page.locator(".activity-card").nth(14).waitFor();const reloadMs=Date.now()-load;await b("Optimize day").click();const request=Date.now();await b("Generate preview").click();await page.getByRole("dialog").getByText(/estimated travel saved|No improvement|maximum|limit|too many|at most|up to|feasible/i).first().waitFor({timeout:3000}).catch(()=>{});const result=await page.getByRole("dialog").innerText();await b("Cancel").click();return {visits:15,elapsedMs:Date.now()-start,reloadMs,previewMs:Date.now()-request,feedback:result.slice(-1100)}`,
+        `const start=Date.now();for(let i=2;i<15;i++){await page.getByRole("button",{name:/Add activity/}).click();await page.getByRole("combobox",{name:/^Saved place/}).selectOption({label:i%2?"Sensō-ji":"Tokyo National Museum"});await l("Duration (minutes)").fill("15");await page.getByRole("dialog").getByRole("button",{name:"Add activity"}).click();await page.locator(".activity-card").nth(i).waitFor()}const load=Date.now();await page.reload();await page.locator(".activity-card").nth(14).waitFor();const reloadMs=Date.now()-load;await b("Optimize day").click();const request=Date.now();await b("Generate preview").click();await page.getByRole("dialog").getByText(/estimated travel saved|No improvement|maximum|limit|too many|at most|up to|feasible/i).first().waitFor({timeout:3000}).catch(()=>{});const result=await page.getByRole("dialog").innerText();await b("Cancel").click();return {visits:15,elapsedMs:Date.now()-start,reloadMs,previewMs:Date.now()-request,feedback:result.slice(-1100)}`,
         57,
       );
     if (index === 2)
@@ -199,14 +199,14 @@ async function simulate(index, persona) {
       await run(
         "F03",
         "Find five distinct San Diego stops",
-        `await link("Discover & save").click();const seen={};for(const q of ["Balboa Park","San Diego Zoo","La Jolla Cove","USS Midway","Old Town"]){await l("Search places").fill(q);await page.waitForTimeout(700);seen[q]=await page.locator(".place-card h3").allTextContents()}if(new Set(Object.values(seen).flat()).size<5)throw Error("Fixture lacks five distinct San Diego stops: "+JSON.stringify(seen));return seen`,
+        `await l("Search places").focus();const seen={};for(const q of ["Balboa Park","San Diego Zoo","La Jolla Cove","USS Midway","Old Town"]){await l("Search places").fill(q);await page.waitForTimeout(700);seen[q]=await page.locator(".place-card h3").allTextContents()}if(new Set(Object.values(seen).flat()).size<5)throw Error("Fixture lacks five distinct San Diego stops: "+JSON.stringify(seen));return seen`,
         6,
       );
     if (index === 6)
       await run(
         "F09",
         "Search on a delayed connection and observe loading",
-        `await link("Discover & save").click();await page.route("**/places/search**",async r=>{await new Promise(resolve=>setTimeout(resolve,1200));await r.continue()});const start=Date.now();await l("Search places").fill("museum");await page.waitForTimeout(650);const loading=await page.locator("main").innerText();await page.locator(".place-card").first().waitFor();return {elapsed:Date.now()-start,loading:loading.slice(0,700)}`,
+        `await l("Search places").focus();await page.route("**/places/search**",async r=>{await new Promise(resolve=>setTimeout(resolve,1200));await r.continue()});const start=Date.now();await l("Search places").fill("museum");await page.waitForTimeout(650);const loading=await page.locator("main").innerText();await page.locator(".place-card").first().waitFor();return {elapsed:Date.now()-start,loading:loading.slice(0,700)}`,
         2,
       );
     if (index === 5)
@@ -219,7 +219,7 @@ async function simulate(index, persona) {
       await run(
         "F11",
         "Measure touch targets and keyboard focus in itinerary",
-        `await page.getByRole("link",{name:"Itinerary",exact:true}).focus();await page.keyboard.press("Tab");return await page.evaluate(()=>{const active=document.activeElement;const controls=[...document.querySelectorAll("main button, main a")].filter(el=>el.getBoundingClientRect().width>0);return {focused:active.textContent.trim(),outline:getComputedStyle(active).outline,controls:controls.length,small:controls.map(el=>({name:el.getAttribute("aria-label")||el.textContent.trim(),width:Math.round(el.getBoundingClientRect().width),height:Math.round(el.getBoundingClientRect().height)})).filter(r=>r.width<24||r.height<24)}})`,
+        `await l("Search places").focus();await page.keyboard.press("Tab");return await page.evaluate(()=>{const active=document.activeElement;const controls=[...document.querySelectorAll("main button, main a")].filter(el=>el.getBoundingClientRect().width>0);return {focused:active.textContent.trim(),outline:getComputedStyle(active).outline,controls:controls.length,small:controls.map(el=>({name:el.getAttribute("aria-label")||el.textContent.trim(),width:Math.round(el.getBoundingClientRect().width),height:Math.round(el.getBoundingClientRect().height)})).filter(r=>r.width<24||r.height<24)}})`,
         1,
       );
     if (index === 5)
@@ -245,7 +245,7 @@ async function simulate(index, persona) {
       await run(
         "F04",
         "Remove a scheduled place and verify its marker disappears",
-        `await link("Discover & save").click();await page.locator(".saved-card").filter({hasText:"Sensō-ji"}).getByRole("button",{name:"Remove"}).click();await b("Remove place").click();await page.locator(".saved-card").filter({hasText:"Sensō-ji"}).waitFor({state:"hidden"});await link("Itinerary").click();await page.getByRole("button",{name:/^Map: Tokyo National Museum/}).waitFor();const markers=await page.getByRole("button",{name:/^Map:/}).count();const activities=await page.locator(".activity-card").count();if(markers!==1||activities!==1)throw Error("Unexpected remaining markers or visits");return {markers,activities}`,
+        `await page.getByRole("button",{name:/^Saved places/}).click();await page.locator(".saved-card").filter({hasText:"Sensō-ji"}).getByRole("button",{name:"Remove"}).click();await b("Remove place").click();await page.locator(".saved-card").filter({hasText:"Sensō-ji"}).waitFor({state:"hidden"});await page.getByRole("button",{name:/^Map: Tokyo National Museum/}).waitFor();const markers=await page.getByRole("button",{name:/^Map:/}).count();const activities=await page.locator(".activity-card").count();if(markers!==1||activities!==1)throw Error("Unexpected remaining markers or visits");return {markers,activities}`,
         4,
       );
     if (index === 4)
