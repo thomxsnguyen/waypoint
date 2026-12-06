@@ -1,0 +1,63 @@
+{
+  "originalSuiteHTTP": {
+    "document": [
+      18.817999999999998,
+      17.595000000000002,
+      14.358,
+      18.146,
+      16.86,
+      21.607,
+      17.727,
+      21.883,
+      15.806000000000001
+    ],
+    "search": [
+      6.4670000000000005,
+      7.279,
+      4.557,
+      4.239
+    ]
+  },
+  "previews": [
+    {
+      "travel_mode": "WALK",
+      "savings_minutes": 7,
+      "original": 10,
+      "proposed": 3,
+      "conflicts": 0,
+      "httpMs": 7.527
+    },
+    {
+      "travel_mode": "DRIVE",
+      "savings_minutes": 7,
+      "original": 10,
+      "proposed": 3,
+      "conflicts": 0,
+      "httpMs": 6.307
+    },
+    {
+      "travel_mode": "WALK",
+      "savings_minutes": 7,
+      "original": 10,
+      "proposed": 3,
+      "conflicts": 0,
+      "httpMs": 6.449999999999999
+    },
+    {
+      "travel_mode": "WALK",
+      "savings_minutes": null,
+      "original": 10,
+      "proposed": 10,
+      "conflicts": 1,
+      "httpMs": 8.326
+    },
+    {
+      "travel_mode": "TRANSIT",
+      "savings_minutes": 10,
+      "original": 13,
+      "proposed": 3,
+      "conflicts": 0,
+      "httpMs": 6.9879999999999995
+    }
+  ]
+}

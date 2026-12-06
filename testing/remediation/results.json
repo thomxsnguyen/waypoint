@@ -1,0 +1,84 @@
+{
+  "before": {
+    "attempted": 79,
+    "passed": 78,
+    "failed": 0,
+    "blocked": 1,
+    "unsupported": 0,
+    "completionPercent": 98.7,
+    "completedInteractions": 324,
+    "totalStepMs": 88951,
+    "medianStepMs": 1095,
+    "navigationMistakes": null
+  },
+  "after": {
+    "passed": 80,
+    "attempted": 80,
+    "meanInteractions": 4.41,
+    "meanStepMs": 21366.1
+  },
+  "personas": {
+    "first-time-tourist": {
+      "passed": 10,
+      "attempted": 10,
+      "meanInteractions": 5.7,
+      "meanStepMs": 163020.7
+    },
+    "spontaneous-traveler": {
+      "passed": 12,
+      "attempted": 12,
+      "meanInteractions": 3.08,
+      "meanStepMs": 1042.1
+    },
+    "frustrated-user": {
+      "passed": 13,
+      "attempted": 13,
+      "meanInteractions": 3.08,
+      "meanStepMs": 1252.5
+    },
+    "time-constrained-traveler": {
+      "passed": 9,
+      "attempted": 9,
+      "meanInteractions": 3.33,
+      "meanStepMs": 1062.1
+    },
+    "returning-user": {
+      "passed": 11,
+      "attempted": 11,
+      "meanInteractions": 3.36,
+      "meanStepMs": 1057.7
+    },
+    "mobile-traveler": {
+      "passed": 14,
+      "attempted": 14,
+      "meanInteractions": 2.5,
+      "meanStepMs": 844.1
+    },
+    "group-planner": {
+      "passed": 11,
+      "attempted": 11,
+      "meanInteractions": 10.64,
+      "meanStepMs": 1571.4
+    }
+  },
+  "issues": {
+    "QA-01": "Fixed and verified",
+    "QA-02": "Fixed and verified",
+    "QA-03": "Fixed and verified",
+    "UX-01": "Fixed and verified",
+    "QA-04": "Fixed and verified",
+    "UX-02": "Fixed and verified",
+    "UX-03": "Fixed and verified",
+    "UX-04": "Fixed and verified",
+    "GAP-01": "Blocked",
+    "GAP-02": "Deferred",
+    "GAP-03": "Deferred",
+    "GAP-04": "Deferred"
+  },
+  "frontendUnitSuite": "absent",
+  "browserSuite": {
+    "passed": 5,
+    "total": 5
+  },
+  "recommendation": "Moderated fixture-based pilot; staging verification required for live-provider testing."
+}

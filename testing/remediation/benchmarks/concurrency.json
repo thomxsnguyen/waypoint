@@ -1,0 +1,4 @@
+{
+  "error": false,
+  "evidence": "### Result\n{\"messages\":[[\"\",\"Changes saved.\",\"The itinerary changed. Generate a new preview before applying.\"],[\"\",\"Approved schedule saved.\"]],\"elapsedMs\":177,\"restored\":[\"1Balboa Park09:00San Diego, CAFind on Yelp ↗◷ 60 minMeet group after brunchEditRemove↑↓\",\"2San Diego Zoo10:10San Diego, CAFind on Yelp ↗◷ 60 minEditRemove↑↓\",\"3La Jolla Cove11:20San Diego, CAFind on Yelp ↗◷ 60 minEditRemove↑↓\",\"4USS Midway12:30San Diego, CAFind on Yelp ↗◷ 60 minEditRemove↑↓\",\"5Old Town13:40San Diego, CAFind on Yelp ↗◷ 60 minEditRemove↑↓\"]}\n"
+}

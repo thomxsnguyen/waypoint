@@ -1,0 +1,2 @@
+### Result
+{"map":"Your day, on the map\n5 stops\nOops! Something went wrong.\nThis page didn't load Google Maps correctly. See the JavaScript console for technical details.\n\nGoogle Maps could not authenticate. Check the browser key restrictions.\n\nRetry map\n\nSelect a stop to find it in your itinerary.","navigation":"passed"}

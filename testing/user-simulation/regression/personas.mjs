@@ -49,16 +49,17 @@ async function simulate(index, persona) {
       .join("")
       .split("### Ran Playwright code")[0]
       .trim();
+    const completed = !result.isError && evidence.startsWith("### Result");
     rows.push({
       feature,
       task,
-      status: result.isError ? "blocked" : "passed",
+      status: completed ? "passed" : "blocked",
       ms: Date.now() - start,
-      completedInteractions: result.isError ? null : interactions,
+      completedInteractions: completed ? interactions : null,
       evidence: evidence.slice(0, 1600),
     });
     console.log(persona, task, rows.at(-1).status, evidence.slice(0, 90));
-    return !result.isError;
+    return completed;
   };
   try {
     await client.callTool({
@@ -101,7 +102,7 @@ async function simulate(index, persona) {
     const created = await run(
       "F02",
       "Create dated trip",
-      `await page.getByRole("button",{name:/New trip/}).click();await l("Trip name").fill(${JSON.stringify(name)});await l("Destination").fill("${index === 0 ? "San Diego" : "Tokyo"}");await l("Start date").fill("2026-12-08");await l("End date").fill("${index === 3 ? "2026-12-11" : "2026-12-08"}");await l("Time zone").fill("Asia/Tokyo");await b("Create trip").click();await link("Discover & save").waitFor();return page.url()`,
+      `await page.getByRole("button",{name:/New trip/}).click();await l("Trip name").fill(${JSON.stringify(name)});await l("Destination").fill("${index === 0 ? "San Diego" : "Tokyo"}");await l("Start date").fill("2026-12-08");await l("End date").fill("${index === 3 ? "2026-12-11" : "2026-12-08"}");await l("Time zone").fill("${index === 0 ? "America/Los_Angeles" : "Asia/Tokyo"}");await b("Create trip").click();await link("Discover & save").waitFor();return page.url()`,
       7,
     );
     if (!created) return;
@@ -121,8 +122,10 @@ async function simulate(index, persona) {
     const found = await run(
       "F03",
       "Search and save available destinations",
-      `await l("Search places").fill("${index === 0 ? "Balboa Park" : "museum"}");const save=page.getByRole("button",{name:/Save to trip/});await save.first().waitFor();const cards=await page.getByRole("article").allTextContents();await save.first().click();await b("✓ Saved").first().waitFor();await save.first().click();await b("✓ Saved").nth(1).waitFor();return cards`,
-      3,
+      index === 0
+        ? `const names=["Balboa Park","San Diego Zoo","La Jolla Cove","USS Midway","Old Town"];for(const name of names){await l("Search places").fill(name);await page.locator(".place-card").filter({hasText:name}).getByRole("button",{name:/Save to trip/}).click();await page.locator(".saved-card").filter({hasText:name}).waitFor()}return names`
+        : `await l("Search places").fill("museum");const save=page.getByRole("button",{name:/Save to trip/});await save.first().waitFor();const cards=await page.getByRole("article").allTextContents();await save.first().click();await b("✓ Saved").first().waitFor();await save.first().click();await b("✓ Saved").nth(1).waitFor();return cards`,
+      index === 0 ? 10 : 3,
     );
     if (index === 3)
       await run(
@@ -134,9 +137,9 @@ async function simulate(index, persona) {
     if (!found) return;
     await run(
       "F05",
-      "Schedule two visits",
-      `await link("Itinerary").click();for(const [i,t] of ["09:30","12:00"].entries()){await page.getByRole("button",{name:/Add activity/}).click();await page.getByLabel("Saved place").selectOption({label:["Tokyo National Museum","Sensō-ji"][i]});await l("Start time").fill(t);await l("Duration (minutes)").fill("30");await page.getByRole("dialog").getByRole("button",{name:"Add activity"}).click();await page.getByRole("dialog").waitFor({state:"hidden"})}return await page.locator("main").innerText()`,
-      11,
+      index === 0 ? "Schedule five San Diego visits" : "Schedule two visits",
+      `await link("Itinerary").click();for(const [i,t] of ${index === 0 ? '["09:00","10:00","12:00","14:00","16:00"]' : '["09:30","12:00"]'}.entries()){await page.getByRole("button",{name:/Add activity/}).click();await page.getByLabel("Saved place").selectOption({label:${index === 0 ? '["Balboa Park","San Diego Zoo","La Jolla Cove","USS Midway","Old Town"]' : '["Tokyo National Museum","Sensō-ji"]'}[i]});await l("Start time").fill(t);await l("Duration (minutes)").fill("30");await page.getByRole("dialog").getByRole("button",{name:"Add activity"}).click();await page.getByRole("dialog").waitFor({state:"hidden"})}return await page.locator("main").innerText()`,
+      index === 0 ? 26 : 11,
     );
     if (index === 3)
       await run(
@@ -223,9 +226,21 @@ async function simulate(index, persona) {
       await run(
         "F08",
         "Refresh an unsaved activity edit",
-        `const card=page.locator(".activity-card").first();const before=await card.innerText();await card.getByRole("button",{name:"Edit",exact:true}).click();await page.getByRole("textbox",{name:"Notes",exact:true}).fill("Unsaved draft");await page.reload();await card.waitFor();const after=await card.innerText();if(after!==before)throw Error("Saved activity changed after refresh");return {draftRestored:after.includes("Unsaved draft"),savedActivityPreserved:true}`,
+        `const card=page.locator(".activity-card").first();await card.getByRole("button",{name:"Edit",exact:true}).click();await page.getByRole("textbox",{name:"Notes",exact:true}).fill("Unsaved draft");await page.evaluate(()=>setTimeout(()=>location.reload(),150));return "Reload requested"`,
         3,
       );
+    if (index === 5) {
+      const prompt = await client.callTool({
+        name: "browser_handle_dialog",
+        arguments: { accept: true },
+      });
+      await run(
+        "F08",
+        "Confirm reload and verify the saved activity",
+        `if(${!!prompt.isError})throw Error("Browser did not present a reload warning");await page.getByRole("dialog").waitFor({state:"hidden"});const cards=page.locator(".activity-card");await cards.nth(1).waitFor();const restored=await cards.allTextContents();if(restored.some(text=>text.includes("Unsaved draft")))throw Error("Unsaved draft unexpectedly committed");return restored`,
+        1,
+      );
+    }
     if (index === 2)
       await run(
         "F04",
@@ -259,11 +274,10 @@ async function simulate(index, persona) {
 if (process.argv[2])
   await simulate(Number(process.argv[2]), personas[Number(process.argv[2])]);
 else {
-  await simulate(0, personas[0]);
-  for (const batch of [
-    [1, 2],
-    [3, 4],
-    [5, 6],
-  ])
-    await Promise.all(batch.map((i) => simulate(i, personas[i])));
+  // The personas share one synthetic account. Give its request quota a fresh
+  // minute before starting the next workload, as a real traveler would.
+  for (const [index, persona] of personas.entries()) {
+    if (index) await new Promise((resolve) => setTimeout(resolve, 61000));
+    await simulate(index, persona);
+  }
 }

@@ -1,0 +1,12 @@
+
+Running 5 tests using 1 worker
+
+(node:50070) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/failures.spec.ts:4:5 › provider outages preserve editable activities and date changes refresh days (3.5s)
+  ✓  2 [chromium] › tests/journey.spec.ts:8:5 › persistent multi-day itinerary, marker selection, ownership, and deletion (4.2s)
+  ✓  3 [chromium] › tests/optimization.spec.ts:4:5 › review, cancel, stale approval, apply and reload (1.4s)
+  ✓  4 [chromium] › tests/organizer.spec.ts:2:5 › organizer persists across reload, searches a second destination and exports the itinerary (1.9s)
+  ✓  5 [chromium] › tests/san-diego.spec.ts:5:5 › schedule five San Diego venues directly from discovery (5.5s)
+
+  5 passed (17.1s)

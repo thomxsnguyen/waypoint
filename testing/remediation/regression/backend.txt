@@ -1,0 +1,8 @@
+?   	waypoint/cmd/api	[no test files]
+ok  	waypoint/internal/auth	1.687s
+ok  	waypoint/internal/domain	1.372s
+ok  	waypoint/internal/httpapi	2.333s
+ok  	waypoint/internal/places	1.933s
+ok  	waypoint/internal/routing	2.180s
+?   	waypoint/internal/store	[no test files]
+?   	waypoint/migrations	[no test files]

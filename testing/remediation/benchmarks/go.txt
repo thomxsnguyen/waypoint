@@ -1,0 +1,17 @@
+?   	waypoint/cmd/api	[no test files]
+ok  	waypoint/internal/auth	(cached)
+ok  	waypoint/internal/domain	1.256s
+ok  	waypoint/internal/httpapi	2.133s
+ok  	waypoint/internal/places	1.523s
+ok  	waypoint/internal/routing	1.808s
+?   	waypoint/internal/store	[no test files]
+?   	waypoint/migrations	[no test files]
+goos: darwin
+goarch: arm64
+pkg: waypoint/internal/routing
+cpu: Apple M5
+BenchmarkPropose/5-10  	   76647	     15297 ns/op	   45536 B/op	     491 allocs/op
+BenchmarkPropose/10-10 	    2126	    578019 ns/op	 1904435 B/op	   11882 allocs/op
+BenchmarkPropose/20-10 	     130	   9359762 ns/op	32266774 B/op	  109099 allocs/op
+PASS
+ok  	waypoint/internal/routing	5.964s

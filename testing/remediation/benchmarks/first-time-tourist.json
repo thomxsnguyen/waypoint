@@ -1,0 +1,82 @@
+[
+  {
+    "feature": "F01",
+    "task": "Open protected dashboard and sign in",
+    "status": "passed",
+    "ms": 682,
+    "completedInteractions": 2,
+    "evidence": "### Result\n\"Waypoint — Your personal trip planner\""
+  },
+  {
+    "feature": "F02",
+    "task": "Create dated trip",
+    "status": "passed",
+    "ms": 1215,
+    "completedInteractions": 7,
+    "evidence": "### Result\n\"http://localhost:3100/trips/2b1f9676-8b05-415c-9c2b-245f03f4999c\""
+  },
+  {
+    "feature": "F10",
+    "task": "Navigate to Discover",
+    "status": "passed",
+    "ms": 1124,
+    "completedInteractions": 1,
+    "evidence": "### Result\n[\"QA first-time-tourist mxb9qvns\",\"Find your favorite places\",\"Saved places\"]"
+  },
+  {
+    "feature": "F03",
+    "task": "Search and save available destinations",
+    "status": "passed",
+    "ms": 931897,
+    "completedInteractions": 10,
+    "evidence": "### Result\n[\"Balboa Park\",\"San Diego Zoo\",\"La Jolla Cove\",\"USS Midway\",\"Old Town\"]"
+  },
+  {
+    "feature": "F05",
+    "task": "Schedule five San Diego visits",
+    "status": "passed",
+    "ms": 1541,
+    "completedInteractions": 26,
+    "evidence": "### Result\n\"← All trips\\n\\nSAN DIEGO\\n\\nQA first-time-tourist mxb9qvns\\n\\nDec 8, 2026 – Dec 8, 2026 / America/Los Angeles\\n\\nEdit trip\\nDelete trip\\nOverview\\nDiscover & save\\nItinerary\\nOrganizer\\n\\nMAKE EACH DAY YOUR OWN\\n\\nThe day-by-day\\n\\nAll times in America/Los_Angeles\\n\\nExport itinerary\\nDay 1\\nDec 8\\n5 activities\\nTuesday, December 8\\n＋ Add activity\\nOptimize day\\n\\nChanges saved.\\n\\n1\\nBalboa Park\\n09:00\\n\\nSan Diego, CA\\n\\nFind on Yelp ↗\\n◷ 30 min\\nEdit\\nRemove\\n↑\\n↓\\n2\\nSan Diego Zoo\\n10:00\\n\\nSan Diego, CA\\n\\nFind on Yelp ↗\\n◷ 30 min\\nEdit\\nRemove\\n↑\\n↓\\n3\\nLa Jolla Cove\\n12:00\\n\\nSan Diego, CA\\n\\nFind on Yelp ↗\\n◷ 30 min\\nEdit\\nRemove\\n↑\\n↓\\n4\\nUSS Midway\\n14:00\\n\\nSan Diego, CA\\n\\nFind on Yelp ↗\\n◷ 30 min\\nEdit\\nRemove\\n↑\\n↓\\n5\\nOld Town\\n16:00\\n\\nSan Diego, CA\\n\\nFind on Yelp ↗\\n◷ 30 min\\nEdit\\nRemove\\n↑\\n↓\\n\\nPlace information from Google Maps\\n\\nYour day, on the map\\n5 stops\\n12345\\n\\nSelect a stop to find it in your itinerary.\""
+  },
+  {
+    "feature": "F08",
+    "task": "Reload and recover both activities",
+    "status": "passed",
+    "ms": 641,
+    "completedInteractions": 1,
+    "evidence": "### Result\n[\"1Balboa Park09:00San Diego, CAFind on Yelp ↗◷ 30 minEditRemove↑↓\",\"2San Diego Zoo10:00San Diego, CAFind on Yelp ↗◷ 30 minEditRemove↑↓\",\"3La Jolla Cove12:00San Diego, CAFind on Yelp ↗◷ 30 minEditRemove↑↓\",\"4USS Midway14:00San Diego, CAFind on Yelp ↗◷ 30 minEditRemove↑↓\",\"5Old Town16:00San Diego, CAFind on Yelp ↗◷ 30 minEditRemove↑↓\"]"
+  },
+  {
+    "feature": "F04",
+    "task": "Select fixture map marker",
+    "status": "passed",
+    "ms": 531,
+    "completedInteractions": 1,
+    "evidence": "### Result\n\"true\""
+  },
+  {
+    "feature": "F06",
+    "task": "Generate comparable schedule",
+    "status": "passed",
+    "ms": 1125,
+    "completedInteractions": 2,
+    "evidence": "### Result\n\"No lower-travel feasible order was found; the original order is retained.\\n\\n0 min estimated travel saved\\n\\nOriginal order\\n\\nEstimated times, including travel and waiting\\n\\nTravel: 40 min\\n\\nBalboa Park\\n09:00 – 09:30\\nSan Diego Zoo\\n09:40 – 10:10\\nLa Jolla Cove\\n10:20 – 10:50\\nUSS Midway\\n11:00 – 11:30\\nOld Town\\n11:40 – 12:10\\nProposed schedule\\n\\nEstimated times, including travel and waiting\\n\\nTravel: 40 min\\n\\nBalboa Park\\n09:00 – 09:30\\nSan Diego Zoo\\n09:40 – 10:10\\nLa Jolla Cove\\n10:20 – 10:50\\nUSS Midway\\n11:00 – 11:30\\nOld Town\\n11:40 – 12:10\\nStatic travel estimates rounded up to whole minutes.\\nNo travel to the first stop or return leg is included.\\nOnly selected start times and supplied visiting windows are enforced; venue opening hours are not verified.\\nThis heuristic does not guarantee the best route. Preview does not save changes.\\n\\nTravel estimates from Google Maps.\\n\\nApply saves this order and these start times. Approval expires after 10 minutes.\\n\\nApply proposed schedule\""
+  },
+  {
+    "feature": "F07",
+    "task": "Approve preview",
+    "status": "passed",
+    "ms": 686815,
+    "completedInteractions": 1,
+    "evidence": "### Result\n[\"1Balboa Park09:00San Diego, CAFind on Yelp ↗◷ 30 minEditRemove↑↓\",\"2San Diego Zoo10:00San Diego, CAFind on Yelp ↗◷ 30 minEditRemove↑↓\",\"3La Jolla Cove12:00San Diego, CAFind on Yelp ↗◷ 30 minEditRemove↑↓\",\"4USS Midway14:00San Diego, CAFind on Yelp ↗◷ 30 minEditRemove↑↓\",\"5Old Town16:00San Diego, CAFind on Yelp ↗◷ 30 minEditRemove↑↓\"]"
+  },
+  {
+    "feature": "F03",
+    "task": "Find five distinct San Diego stops",
+    "status": "passed",
+    "ms": 4636,
+    "completedInteractions": 6,
+    "evidence": "### Result\n{\"Balboa Park\":[\"Balboa Park\"],\"San Diego Zoo\":[\"San Diego Zoo\"],\"La Jolla Cove\":[\"La Jolla Cove\"],\"USS Midway\":[\"USS Midway\"],\"Old Town\":[\"Old Town\"]}"
+  }
+]
