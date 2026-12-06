@@ -9,6 +9,7 @@ export type Trip = {
 };
 export type TripInput = Omit<Trip, "id">;
 export type Place = {
+  photo?: { name: string; authors: { name: string; url: string }[] };
   rating?: number;
   user_rating_count?: number;
   provider: string;

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
+import { PlaceThumbnail } from "@/components/place-thumbnail";
 import { ActivityForm } from "@/components/activity-form";
 import { useTrip } from "@/components/trip-context";
 import { ErrorMessage, Modal } from "@/components/ui";
@@ -178,9 +179,7 @@ export default function Places() {
                     className="panel place-card"
                     key={place.provider_place_id}
                   >
-                    <div className="place-symbol" aria-hidden="true">
-                      ⌖
-                    </div>
+                    <PlaceThumbnail key={place.photo?.name} place={place} />
                     <div className="place-content">
                       <h3>{place.name}</h3>
                       <PlaceInfo destination={destination} place={place} />

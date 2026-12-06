@@ -29,8 +29,40 @@ test("schedule five San Diego venues directly from discovery", async ({
     "USS Midway",
     "Old Town",
   ];
+  // Exercise the photo UI with a deterministic image and provider attribution.
+  await page.route("**/places/search?**", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    if (body.data?.[0]?.name === "Balboa Park") {
+      body.data[0].photo = {
+        name: "places/park/photos/one",
+        authors: [
+          {
+            name: "Test photographer",
+            url: "https://example.org/photographer",
+          },
+        ],
+      };
+    }
+    await route.fulfill({ response, json: body });
+  });
+  await page.route("**/places/photo?**", (route) =>
+    route.fulfill({ json: { data: "https://example.org/test-photo.svg" } }),
+  );
+  await page.route("https://example.org/test-photo.svg", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80"></svg>',
+    }),
+  );
   for (const name of names) {
     await page.getByLabel("Search places").fill(name);
+    if (name === "Balboa Park") {
+      await expect(page.getByRole("img", { name })).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: "Test photographer" }),
+      ).toHaveAttribute("href", "https://example.org/photographer");
+    }
     await page
       .locator(".place-card")
       .filter({ hasText: name })

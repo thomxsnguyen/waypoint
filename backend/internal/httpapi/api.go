@@ -117,6 +117,7 @@ func (a *API) Router() http.Handler {
 	mux.HandleFunc("GET /api/v1/trips/{trip}", a.protected(a.getTrip))
 	mux.HandleFunc("PATCH /api/v1/trips/{trip}", a.protected(a.updateTrip))
 	mux.HandleFunc("DELETE /api/v1/trips/{trip}", a.protected(a.deleteTrip))
+	mux.HandleFunc("GET /api/v1/places/photo", a.protected(a.photo))
 	mux.HandleFunc("GET /api/v1/places/search", a.protected(a.search))
 	mux.HandleFunc("GET /api/v1/trips/{trip}/places", a.protected(a.listPlaces))
 	mux.HandleFunc("POST /api/v1/trips/{trip}/places", a.protected(a.savePlace))
@@ -191,6 +192,24 @@ func (a *API) providerBudget(r *http.Request, cost int) error {
 	if !a.limits.allow("places:"+user(r), cost, 240) || !a.limits.allow("places:global", cost, 2000) {
 		return &domain.Error{Status: 429, Code: "RATE_LIMITED", Message: "Place lookup limit reached. Try again in a minute."}
 	}
+	return nil
+}
+func (a *API) photo(w http.ResponseWriter, r *http.Request) error {
+	provider, ok := a.Places.(interface {
+		PhotoURL(context.Context, string) (string, error)
+	})
+	if !ok {
+		return domain.Invalid("Photos are unavailable.")
+	}
+	if err := a.providerBudget(r, 1); err != nil {
+		return err
+	}
+	uri, err := provider.PhotoURL(r.Context(), r.URL.Query().Get("name"))
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	write(w, 200, uri)
 	return nil
 }
 func (a *API) search(w http.ResponseWriter, r *http.Request) error {

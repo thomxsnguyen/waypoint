@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 	"waypoint/internal/domain"
@@ -25,6 +26,13 @@ type Google struct {
 func NewGoogle(key string) *Google { return &Google{key, &http.Client{Timeout: 8 * time.Second}} }
 
 type googlePlace struct {
+	Photos []struct {
+		Name    string `json:"name"`
+		Authors []struct {
+			Name string `json:"displayName"`
+			URL  string `json:"uri"`
+		} `json:"authorAttributions"`
+	} `json:"photos"`
 	Rating          *float64 `json:"rating"`
 	UserRatingCount *int     `json:"userRatingCount"`
 	ID              string   `json:"id"`
@@ -45,6 +53,13 @@ type googlePlace struct {
 
 func (p googlePlace) normalized() domain.Place {
 	out := domain.Place{Provider: "google", Rating: p.Rating, UserRatingCount: p.UserRatingCount, ProviderPlaceID: p.ID, Name: p.DisplayName.Text, Address: p.Address, ExternalURL: p.URL, Attributions: []domain.Attribution{}}
+	if len(p.Photos) > 0 && photoName.MatchString(p.Photos[0].Name) {
+		photo := p.Photos[0]
+		out.Photo = &domain.PlacePhoto{Name: photo.Name, Authors: []domain.Attribution{}}
+		for _, author := range photo.Authors {
+			out.Photo.Authors = append(out.Photo.Authors, domain.Attribution{Name: author.Name, URL: author.URL})
+		}
+	}
 	if p.Location != nil {
 		out.Location = &domain.Location{Lat: p.Location.Latitude, Lng: p.Location.Longitude}
 	}
@@ -98,7 +113,7 @@ func (g *Google) Search(ctx context.Context, q, destination string) ([]domain.Pl
 	var response struct {
 		Places []googlePlace `json:"places"`
 	}
-	mask := "places." + strings.ReplaceAll(fields, ",", ",places.")
+	mask := "places." + strings.ReplaceAll(fields+",photos.name,photos.authorAttributions", ",", ",places.")
 	err := g.request(ctx, http.MethodPost, "places:searchText", mask, map[string]any{"textQuery": fmt.Sprintf("%s in %s", q, destination), "pageSize": 20}, &response)
 	if err != nil {
 		return nil, err
@@ -116,4 +131,23 @@ func (g *Google) Details(ctx context.Context, id string) (domain.Place, error) {
 	var p googlePlace
 	err := g.request(ctx, http.MethodGet, "places/"+url.PathEscape(id), fields, nil, &p)
 	return p.normalized(), err
+}
+
+var photoName = regexp.MustCompile(`^places/[A-Za-z0-9_-]+/photos/[A-Za-z0-9_-]+$`)
+
+func (g *Google) PhotoURL(ctx context.Context, name string) (string, error) {
+	if len(name) > 4096 || !photoName.MatchString(name) {
+		return "", domain.Invalid("Invalid place photo.")
+	}
+	var media struct {
+		URL string `json:"photoUri"`
+	}
+	err := g.request(ctx, http.MethodGet, name+"/media?maxWidthPx=480&skipHttpRedirect=true", "photoUri", nil, &media)
+	if err != nil {
+		return "", err
+	}
+	if !strings.HasPrefix(media.URL, "https://") {
+		return "", domain.Invalid("Photo unavailable.")
+	}
+	return media.URL, nil
 }

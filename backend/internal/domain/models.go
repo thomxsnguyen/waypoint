@@ -74,7 +74,12 @@ type Attribution struct {
 	Name string `json:"name"`
 	URL  string `json:"url"`
 }
+type PlacePhoto struct {
+	Name    string        `json:"name"`
+	Authors []Attribution `json:"authors"`
+}
 type Place struct {
+	Photo           *PlacePhoto   `json:"photo,omitempty"`
 	Rating          *float64      `json:"rating,omitempty"`
 	UserRatingCount *int          `json:"user_rating_count,omitempty"`
 	Provider        string        `json:"provider"`

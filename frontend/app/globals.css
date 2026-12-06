@@ -1060,3 +1060,7 @@ footer a {
     min-height: 32px;
   }
 }
+
+.place-thumbnail { width: clamp(72px, 20vw, 104px); flex: none; overflow-wrap: anywhere; }
+.place-thumbnail img { width: 100%; height: auto; aspect-ratio: 13 / 10; object-fit: cover; border-radius: 10px; display: block; }
+.place-thumbnail small { display: block; margin-top: 4px; }
