@@ -73,9 +73,9 @@ test("schedule five San Diego venues directly from discovery", async ({
       .getByRole("button", { name: "Save to trip" })
       .click();
     await page
-      .locator(".saved-card")
+      .locator(".place-card")
       .filter({ hasText: name })
-      .getByRole("button", { name: "Schedule", exact: true })
+      .getByRole("button", { name: "Add to itinerary", exact: true })
       .click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.locator("option:checked").last()).toHaveText(name);

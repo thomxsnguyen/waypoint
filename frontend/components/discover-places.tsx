@@ -181,7 +181,7 @@ export function DiscoverPlaces({
           ) : (
             <div className="place-list">
               {results.map((place) => {
-                const isSaved = saved.data?.some(
+                const savedPlace = saved.data?.find(
                   (p) => p.provider_place_id === place.provider_place_id,
                 );
                 return (
@@ -193,24 +193,34 @@ export function DiscoverPlaces({
                     <div className="place-content">
                       <h3>{place.name}</h3>
                       <PlaceInfo destination={destination} place={place} />
-                      <button
-                        className="small secondary"
-                        disabled={Boolean(busy) || isSaved}
-                        onClick={() =>
-                          mutate(
-                            place.provider_place_id,
-                            `/api/v1/trips/${trip.id}/places`,
-                            "POST",
-                            { provider_place_id: place.provider_place_id },
-                          )
-                        }
-                      >
-                        {isSaved
-                          ? "✓ Saved"
-                          : busy === place.provider_place_id
-                            ? "Saving…"
-                            : "＋ Save to trip"}
-                      </button>
+                      <div className="actions">
+                        <button
+                          className="small secondary"
+                          disabled={Boolean(busy) || Boolean(savedPlace)}
+                          onClick={() =>
+                            mutate(
+                              place.provider_place_id,
+                              `/api/v1/trips/${trip.id}/places`,
+                              "POST",
+                              { provider_place_id: place.provider_place_id },
+                            )
+                          }
+                        >
+                          {savedPlace
+                            ? "✓ Saved"
+                            : busy === place.provider_place_id
+                              ? "Saving…"
+                              : "＋ Save to trip"}
+                        </button>
+                        {savedPlace && (
+                          <button
+                            className="small"
+                            onClick={() => setScheduling(savedPlace)}
+                          >
+                            Add to itinerary
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </article>
                 );
