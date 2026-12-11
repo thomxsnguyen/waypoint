@@ -90,7 +90,7 @@ func (a *API) dayAssistant(w http.ResponseWriter, r *http.Request) error {
 "Move the first stop to 9am" => {"action":"edit","stop":1,"start":"09:00","minutes":0}
 "Spend an hour at the second stop" => {"action":"edit","stop":2,"start":"","minutes":60}
 "What is planned today?" => {"action":"schedule","stop":0,"start":"","minutes":0}
-Never invent missing values. Input: ` + string(contextJSON)
+When the last traveler request was to add a venue and the new request says "modify the schedule stop if needed" or "change the existing", that grants discretion to swap one stop. Return swap, a valid stop number and the prior requested venue as search. If they ask for the "full time" or "ful time" at that activity, return full_day and its search. Example follow-up after asking for a pottery studio: "modify existing if needed" => {"search":"pottery studio","action":"swap","stop":1,"start":"","minutes":0}. Never invent missing values. Input: ` + string(contextJSON)
 	schema := json.RawMessage(`{"type":"object","properties":{"search":{"type":"string"},"action":{"type":"string","enum":["plan","add","swap","full_day","schedule","edit","help"]},"stop":{"type":"integer","minimum":0,"maximum":20},"start":{"type":"string"},"minutes":{"type":"integer","minimum":0,"maximum":1440}},"required":["search","action","stop","start","minutes"],"additionalProperties":false}`)
 	raw, err := a.generateText(r.Context(), prompt, schema)
 	if err != nil {
