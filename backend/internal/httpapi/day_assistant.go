@@ -68,6 +68,9 @@ func (a *API) dayAssistant(w http.ResponseWriter, r *http.Request) error {
 	if !a.allow(r.Context(), "assistant:"+user(r), 1, 8) {
 		return &domain.Error{Status: 429, Code: "RATE_LIMITED", Message: "Try again in a minute."}
 	}
+	if dayPlanRequest.MatchString(in.Message) {
+		return a.planDay(w, r, in.Message, *day, days)
+	}
 	contextJSON, _ := json.Marshal(map[string]any{"stops_in_order": in.Names, "previous_stop_number": previous, "request": in.Message})
 	prompt := `Classify the traveler request. plan = request to build, book or plan a day of visits. schedule = a question about the itinerary. edit = explicit request to change one existing stop's start time or duration. help = anything else, ambiguous target, or unsupported change. Number stops from 1. "it" can refer to previous_stop_number. Use stop 0 for the whole schedule. For edit, start is HH:MM only when requested, otherwise ""; minutes is a requested duration only, otherwise 0. Examples:
 "Can you plan a day from 9am to 5pm?" => {"action":"plan","stop":0,"start":"","minutes":0}

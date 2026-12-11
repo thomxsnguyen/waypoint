@@ -4,12 +4,26 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
 	"waypoint/internal/domain"
 	"waypoint/internal/store"
 )
+
+var explicitPlanWindow = regexp.MustCompile(`(?i)\b((?:1[0-2]|0?[1-9])(?::[0-5][0-9])?\s*(?:am|pm))\s*(?:to|until|through|[-–—])\s*((?:1[0-2]|0?[1-9])(?::[0-5][0-9])?\s*(?:am|pm))\b`)
+var dayPlanRequest = regexp.MustCompile(`(?i)\b(?:plan|build|create|book|schedule|organize|organise)\s+(?:(?:out|me|my|a|an|the|full|whole|entire|new|trip|museum|sightseeing)\s+)*(?:day|itinerary)\b`)
+
+func planClock(value string) string {
+	value = strings.ToUpper(strings.Join(strings.Fields(value), ""))
+	layout := "3PM"
+	if strings.Contains(value, ":") {
+		layout = "3:04PM"
+	}
+	t, _ := time.Parse(layout, value)
+	return t.Format("15:04")
+}
 
 func (a *API) applyDayPlan(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
@@ -38,6 +52,10 @@ func (a *API) planDay(w http.ResponseWriter, r *http.Request, message string, se
 	}
 	if json.Unmarshal([]byte(raw), &spec) != nil {
 		return domain.Invalid("Please include the day and its start and finish times.")
+	}
+	if window := explicitPlanWindow.FindStringSubmatch(message); window != nil {
+		spec.Start = planClock(window[1])
+		spec.End = planClock(window[2])
 	}
 	var day *domain.Day
 	for i := range days {

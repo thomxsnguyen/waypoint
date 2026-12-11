@@ -95,7 +95,7 @@ export function TripAssistant({
             ...result.visits.map(
               (v) => `${v.start} · ${v.name} · ${v.minutes} min`,
             ),
-            "Times are estimates. Check venue hours and travel time before heading out.",
+            "Places from Google Maps. Visit times are estimates. Check venue hours and travel time before heading out.",
           ].join("\n"),
         );
         setPlan(result);
