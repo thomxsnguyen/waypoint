@@ -43,8 +43,8 @@ func (a *API) generateText(ctx context.Context, prompt string, format any) (stri
 	if format != nil {
 		input["format"] = format
 		options["temperature"] = 0
-		options["num_predict"] = 96
-		options["num_ctx"] = 1024
+		options["num_predict"] = 256
+		options["num_ctx"] = 4096
 		options["num_thread"] = 4
 	}
 	payload, err := json.Marshal(input)
