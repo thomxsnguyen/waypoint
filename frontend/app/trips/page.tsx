@@ -89,7 +89,7 @@ export default function Trips() {
           </button>
         </div>
       )}
-      <AssistantEntry trips={data || []} />
+      <AssistantEntry trips={data || []} refresh={reload} />
       {create && (
         <Modal title="A new adventure" onClose={() => setCreate(false)}>
           <TripForm
