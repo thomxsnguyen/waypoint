@@ -49,7 +49,17 @@ export function ActivityForm({
         activity
           ? `/api/v1/activities/${activity.id}`
           : `/api/v1/days/${dayId}/activities`,
-        json(activity ? "PATCH" : "POST", body),
+        activity
+          ? json("PATCH", {
+              ...body,
+              expected: {
+                start_time: activity.start_time,
+                duration_minutes: activity.duration_minutes,
+                notes: activity.notes,
+                day_id: activity.day_id,
+              },
+            })
+          : json("POST", body),
       );
       onSaved();
     } catch (e) {

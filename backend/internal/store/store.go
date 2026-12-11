@@ -397,6 +397,8 @@ func (s *Store) AddActivity(ctx context.Context, user, day string, in domain.Act
 }
 
 type ActivityTiming struct {
+	Notes           *string `json:"notes,omitempty"`
+	DayID           *string `json:"day_id,omitempty"`
 	StartTime       *string `json:"start_time"`
 	DurationMinutes int     `json:"duration_minutes"`
 }
@@ -425,7 +427,7 @@ func (s *Store) UpdateActivity(ctx context.Context, user, id string, p ActivityP
 	}
 	if expected := p.Expected; expected != nil {
 		sameStart := a.StartTime == nil && expected.StartTime == nil || a.StartTime != nil && expected.StartTime != nil && *a.StartTime == *expected.StartTime
-		if !sameStart || expected.DurationMinutes != a.DurationMinutes {
+		if !sameStart || expected.DurationMinutes != a.DurationMinutes || (expected.Notes != nil && *expected.Notes != a.Notes) || (expected.DayID != nil && *expected.DayID != a.DayID) {
 			return a, domain.Conflict("This stop changed. Review the current schedule and try again.")
 		}
 	}
@@ -455,7 +457,14 @@ func (s *Store) UpdateActivity(ctx context.Context, user, id string, p ActivityP
 		if !belongs {
 			return a, domain.NotFound()
 		}
-		if _, err = tx.Exec(ctx, `UPDATE activities SET day_id=$2, position=(SELECT count(*) FROM activities WHERE day_id=$2) WHERE id=$1`, id, *p.DayID); err != nil {
+		var position int
+		if err = tx.QueryRow(ctx, `SELECT count(*) FROM activities WHERE day_id=$1`, *p.DayID).Scan(&position); err != nil {
+			return a, err
+		}
+		if position >= 100 {
+			return a, domain.Conflict("A day can contain at most 100 activities.")
+		}
+		if _, err = tx.Exec(ctx, `UPDATE activities SET day_id=$2, position=$3 WHERE id=$1`, id, *p.DayID, position); err != nil {
 			return a, err
 		}
 		if _, err = tx.Exec(ctx, `UPDATE activities SET position=position-1 WHERE day_id=$1 AND position>$2`, sourceDay, a.Position); err != nil {

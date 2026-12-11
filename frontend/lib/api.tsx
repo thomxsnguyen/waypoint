@@ -39,11 +39,15 @@ export async function request<T>(
     },
   );
   if (res.status === 204) return undefined as T;
-  const body = await res.json();
+  const body = await res.json().catch(() => null);
   if (!res.ok)
     throw new APIError(
       res.status,
-      body.error?.message || "Request failed. Please try again.",
+      body?.error?.message || "Request failed. Please try again.",
+    );
+  if (!body || !("data" in body))
+    throw new Error(
+      "Waypoint received an incomplete response. Refresh to check your latest changes.",
     );
   return body.data as T;
 }
