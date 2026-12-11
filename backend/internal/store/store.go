@@ -48,8 +48,13 @@ type TripSummary struct {
 	PlannedDays int `json:"planned_days"`
 }
 
-func (s *Store) Trips(ctx context.Context, user string, offset int) ([]TripSummary, error) {
-	rows, err := s.Pool.Query(ctx, `SELECT `+tripCols+`, (SELECT count(*) FROM itinerary_days d WHERE d.trip_id=trips.id AND EXISTS (SELECT 1 FROM activities a WHERE a.day_id=d.id)) FROM trips WHERE user_id=$1 ORDER BY start_date,id LIMIT 50 OFFSET $2`, user, offset)
+func (s *Store) Trips(ctx context.Context, user string, offset int, query, status string) ([]TripSummary, error) {
+	rows, err := s.Pool.Query(ctx, `SELECT id,name,destination,start_date,end_date,timezone,description,planned_days FROM (
+        SELECT `+tripCols+`, (SELECT count(*) FROM itinerary_days d WHERE d.trip_id=trips.id AND EXISTS (SELECT 1 FROM activities a WHERE a.day_id=d.id)) AS planned_days,
+        CASE WHEN (now() AT TIME ZONE timezone)::date < start_date THEN 'Upcoming' WHEN (now() AT TIME ZONE timezone)::date > end_date THEN 'Past' ELSE 'In progress' END AS status
+        FROM trips WHERE user_id=$1 AND ($3='' OR strpos(lower(name || ' ' || destination),lower($3))>0)
+    ) t WHERE $4='' OR status=$4 OR ($4='Draft' AND planned_days=0)
+    ORDER BY CASE WHEN $4='Past' THEN end_date END DESC,start_date,id LIMIT 50 OFFSET $2`, user, offset, query, status)
 	if err != nil {
 		return nil, err
 	}

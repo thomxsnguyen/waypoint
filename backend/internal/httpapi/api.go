@@ -155,7 +155,17 @@ func (a *API) listTrips(w http.ResponseWriter, r *http.Request) error {
 		}
 		offset = n
 	}
-	data, err := a.Store.Trips(r.Context(), user(r), offset)
+	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	if len([]rune(query)) > 200 {
+		return domain.Invalid("Search using up to 200 characters.")
+	}
+	status := r.URL.Query().Get("status")
+	switch status {
+	case "", "Upcoming", "In progress", "Past", "Draft":
+	default:
+		return domain.Invalid("Choose a valid trip filter.")
+	}
+	data, err := a.Store.Trips(r.Context(), user(r), offset, query, status)
 	if err == nil {
 		write(w, 200, data)
 	}

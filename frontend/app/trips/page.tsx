@@ -2,7 +2,7 @@
 import { DestinationPhoto } from "@/components/destination-photo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useResource } from "@/lib/api";
 import { tripLength } from "@/lib/landing-plan";
 import { dateLabel, tripStatus } from "@/lib/dates";
@@ -12,27 +12,24 @@ import { AssistantEntry } from "@/components/assistant-entry";
 import { TripForm } from "@/components/trip-form";
 export default function Trips() {
   const [offset, setOffset] = useState(0);
-  const { data, error, loading, reload } = useResource<
-    (Trip & { planned_days?: number })[]
-  >(`/api/v1/trips?offset=${offset}`);
   const [create, setCreate] = useState(false);
   const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All trips");
-  const visible = (data || [])
-    .filter(
-      (trip) =>
-        (trip.name + " " + trip.destination)
-          .toLowerCase()
-          .includes(query.trim().toLowerCase()) &&
-        (status === "All trips" ||
-          (status === "Draft" && trip.planned_days === 0) ||
-          tripStatus(trip.start_date, trip.end_date, trip.timezone) === status),
-    )
-    .sort((a, b) =>
-      status === "Past"
-        ? b.end_date.localeCompare(a.end_date)
-        : a.start_date.localeCompare(b.start_date),
-    );
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(query.trim());
+      setOffset(0);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [query]);
+  const params = new URLSearchParams({ offset: String(offset) });
+  if (search) params.set("q", search);
+  if (status !== "All trips") params.set("status", status);
+  const { data, error, loading, reload } = useResource<
+    (Trip & { planned_days?: number })[]
+  >(`/api/v1/trips?${params}`);
+  const visible = data || [];
   const router = useRouter();
   return (
     <main className="container">
@@ -44,10 +41,41 @@ export default function Trips() {
         </div>
         <button onClick={() => setCreate(true)}>＋ New trip</button>
       </div>
+      <div className="trip-tools">
+        <label>
+          Find a trip
+          <input
+            type="search"
+            maxLength={200}
+            placeholder="Trip name or destination"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <label>
+          Travel dates
+          <select
+            value={status}
+            onChange={(e) => {
+              setOffset(0);
+              setStatus(e.target.value);
+            }}
+          >
+            {["All trips", "Draft", "Upcoming", "In progress", "Past"].map(
+              (item) => (
+                <option key={item}>{item}</option>
+              ),
+            )}
+          </select>
+        </label>
+      </div>
       <ErrorMessage message={error} retry={reload} />
       {loading ? (
         <p role="status">Loading your trips…</p>
-      ) : data?.length === 0 ? (
+      ) : data?.length === 0 &&
+        !search &&
+        status === "All trips" &&
+        offset === 0 ? (
         <section className="empty panel">
           <span className="empty-icon" aria-hidden="true">
             ↗
@@ -58,32 +86,10 @@ export default function Trips() {
         </section>
       ) : (
         <>
-          <div className="trip-tools">
-            <label>
-              Find a trip
-              <input
-                type="search"
-                placeholder="Trip name or destination"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
-            <label>
-              Travel dates
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
-              >
-                {["All trips", "Draft", "Upcoming", "In progress", "Past"].map(
-                  (item) => (
-                    <option key={item}>{item}</option>
-                  ),
-                )}
-              </select>
-            </label>
-          </div>
-          {!visible.length && (
-            <p role="status">No matching trips on this page.</p>
+          {!error && !visible.length && (
+            <p role="status">
+              No matching trips. Try another destination or adjust your filter.
+            </p>
           )}
           <div className="trip-grid">
             {visible.map((trip, i) => (
