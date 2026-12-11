@@ -28,12 +28,13 @@ func planClock(value string) string {
 
 func (a *API) applyDayPlan(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
+		Remove []domain.Activity    `json:"remove"`
 		Visits []store.PlannedVisit `json:"visits"`
 	}
 	if err := decode(w, r, &in); err != nil {
 		return err
 	}
-	if err := a.Store.ApplyDayPlan(r.Context(), user(r), r.PathValue("day"), in.Visits); err != nil {
+	if err := a.Store.ApplyDayChange(r.Context(), user(r), r.PathValue("day"), in.Visits, in.Remove); err != nil {
 		return err
 	}
 	w.WriteHeader(204)
@@ -213,7 +214,7 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, message string, s
 		m += duration + 15
 	}
 	if len(visits) == 0 {
-		return domain.Invalid("Your scheduled stops leave too little room. Try a different time window.")
+		return domain.Invalid("Your scheduled stops leave too little room. Tell me which stop to replace, or ask to spend the whole day at the new place.")
 	}
 	if mode == saveDay {
 		if err = a.Store.ApplyDayPlan(r.Context(), user(r), day.ID, visits); err != nil {

@@ -2,15 +2,18 @@ package httpapi
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
 	"unicode/utf8"
+	"waypoint/internal/store"
 
 	"waypoint/internal/domain"
 )
 
 type assistantIntent struct {
+	Search  string `json:"search"`
 	Action  string `json:"action"`
 	Stop    int    `json:"stop"`
 	Start   string `json:"start"`
@@ -33,6 +36,7 @@ func (a *API) dayAssistant(w http.ResponseWriter, r *http.Request) error {
 		return domain.Invalid("Choose a day in this trip.")
 	}
 	var in struct {
+		History  []string `json:"history"`
 		Message  string   `json:"message"`
 		Names    []string `json:"names"`
 		IDs      []string `json:"ids"`
@@ -71,15 +75,23 @@ func (a *API) dayAssistant(w http.ResponseWriter, r *http.Request) error {
 	if dayPlanRequest.MatchString(in.Message) {
 		return a.planDay(w, r, in.Message, *day, days)
 	}
-	contextJSON, _ := json.Marshal(map[string]any{"stops_in_order": in.Names, "previous_stop_number": previous, "request": in.Message})
-	prompt := `Classify the traveler request. plan = request to build, book or plan a day of visits. add = request to include a new activity or venue in the selected day, even if phrased as a schedule change or misspelled. schedule = a question about the itinerary. edit = explicit request to change one existing stop's start time or duration. help = anything else, ambiguous target, or unsupported change. Number stops from 1. "it" can refer to previous_stop_number. Use stop 0 for the whole schedule. For edit, start is HH:MM only when requested, otherwise ""; minutes is a requested duration only, otherwise 0. Examples:
+	if len(in.History) > 6 {
+		return domain.Invalid("Conversation context is too long.")
+	}
+	for _, line := range in.History {
+		if len(line) > 2000 {
+			return domain.Invalid("Conversation context is too long.")
+		}
+	}
+	contextJSON, _ := json.Marshal(map[string]any{"stops_in_order": in.Names, "previous_stop_number": previous, "request": in.Message, "recent_traveler_requests": in.History})
+	prompt := `Classify the latest traveler request, using recent requests to resolve follow-ups and typos ("skip resort" can mean ski resort). swap = replace one visit to make room for the previously requested activity, select the specified stop or choose a single candidate when traveler delegates. full_day = explicitly spend the whole day at a single new activity. For both, search is the desired new venue or activity (never the old stop), otherwise empty. For vague requests without a known new activity choose help. For full_day use start and minutes only if explicitly requested. plan = request to build, book or plan a day of visits. add = request to include a new activity or venue in the selected day, even if phrased as a schedule change or misspelled. schedule = a question about the itinerary. edit = explicit request to change one existing stop's start time or duration. help = anything else, ambiguous target, or unsupported change. Number stops from 1. "it" can refer to previous_stop_number. Use stop 0 for the whole schedule. For edit, start is HH:MM only when requested, otherwise ""; minutes is a requested duration only, otherwise 0. Examples:
 "Can you plan a day from 9am to 5pm?" => {"action":"plan","stop":0,"start":"","minutes":0}
 "Include a ski resort" => {"action":"add","stop":0,"start":"","minutes":0}
 "Move the first stop to 9am" => {"action":"edit","stop":1,"start":"09:00","minutes":0}
 "Spend an hour at the second stop" => {"action":"edit","stop":2,"start":"","minutes":60}
 "What is planned today?" => {"action":"schedule","stop":0,"start":"","minutes":0}
 Never invent missing values. Input: ` + string(contextJSON)
-	schema := json.RawMessage(`{"type":"object","properties":{"action":{"type":"string","enum":["plan","add","schedule","edit","help"]},"stop":{"type":"integer","minimum":0,"maximum":20},"start":{"type":"string"},"minutes":{"type":"integer","minimum":0,"maximum":1440}},"required":["action","stop","start","minutes"],"additionalProperties":false}`)
+	schema := json.RawMessage(`{"type":"object","properties":{"search":{"type":"string"},"action":{"type":"string","enum":["plan","add","swap","full_day","schedule","edit","help"]},"stop":{"type":"integer","minimum":0,"maximum":20},"start":{"type":"string"},"minutes":{"type":"integer","minimum":0,"maximum":1440}},"required":["search","action","stop","start","minutes"],"additionalProperties":false}`)
 	raw, err := a.generateText(r.Context(), prompt, schema)
 	if err != nil {
 		return err
@@ -87,6 +99,54 @@ Never invent missing values. Input: ` + string(contextJSON)
 	var out assistantIntent
 	if json.Unmarshal([]byte(raw), &out) != nil || out.Stop < 0 || out.Stop > len(day.Activities) {
 		return domain.Invalid("Please name one stop or ask to see the schedule.")
+	}
+	if out.Action == "swap" || out.Action == "full_day" {
+		if len(strings.TrimSpace(out.Search)) < 2 || len(out.Search) > 200 {
+			return domain.Invalid("Which place or activity should replace the existing visit?")
+		}
+		remove := day.Activities
+		start, minutes := "09:00", 480
+		if out.Action == "swap" {
+			if out.Stop < 1 {
+				return domain.Invalid("Which existing stop should I replace?")
+			}
+			target := day.Activities[out.Stop-1]
+			remove = []domain.Activity{target}
+			minutes = target.DurationMinutes
+			if target.StartTime != nil {
+				start = *target.StartTime
+			}
+		} else {
+			if out.Start != "" {
+				start = out.Start
+			}
+			if out.Minutes > 0 {
+				minutes = out.Minutes
+			}
+		}
+		t, e := time.Parse("15:04", start)
+		if e != nil || minutes < 1 || t.Hour()*60+t.Minute()+minutes > 1440 {
+			return domain.Invalid("Choose a visit window within the selected day.")
+		}
+		trip, e := a.Store.Trip(r.Context(), user(r), r.PathValue("trip"))
+		if e != nil {
+			return e
+		}
+		if e = a.providerBudget(r, 1); e != nil {
+			return e
+		}
+		matches, e := a.Places.Search(r.Context(), out.Search, trip.Destination)
+		if e != nil {
+			return e
+		}
+		if len(matches) == 0 {
+			return domain.Invalid("No matching venue was found. Try a resort name.")
+		}
+		place := matches[0]
+		visit := store.PlannedVisit{ProviderID: place.ProviderPlaceID, Name: place.Name, Start: start, Minutes: minutes}
+		finish := t.Hour()*60 + t.Minute() + minutes
+		write(w, 200, map[string]any{"action": "plan", "day_id": day.ID, "date": day.Date, "start": start, "end": fmt.Sprintf("%02d:%02d", finish/60, finish%60), "visits": []store.PlannedVisit{visit}, "remove": remove})
+		return nil
 	}
 	if out.Action == "add" {
 		return a.buildDay(w, r, in.Message, *day, days, addVisit)

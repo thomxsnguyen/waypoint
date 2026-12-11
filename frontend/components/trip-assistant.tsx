@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { waypointHelp } from "@/lib/waypoint-help";
 import { json, useAPI } from "@/lib/api";
-import type { Day, SavedPlace } from "@/lib/types";
+import type { Activity, Day, SavedPlace } from "@/lib/types";
 
 type Intent = {
   action: "schedule" | "edit" | "help";
@@ -12,6 +12,7 @@ type Intent = {
 };
 type DayPlan = {
   addition?: boolean;
+  remove?: Activity[];
   action: "plan";
   day_id: string;
   date: string;
@@ -110,12 +111,29 @@ export function TripAssistant({
           names,
           ids: day.activities.map((a) => a.id),
           previous,
+          history: turns
+            .filter((t) => t.role === "You")
+            .slice(-6)
+            .map((t) => t.text.slice(0, 500)),
         }),
       );
       if (result.action === "plan") {
         reply(
           [
             `${result.addition ? "Suggested stop" : "Proposed day"} · ${result.date} · ${result.start}–${result.end}`,
+            ...(result.remove?.length
+              ? [
+                  "Replace: " +
+                    result.remove
+                      .map(
+                        (a) =>
+                          names[
+                            day.activities.findIndex((item) => item.id === a.id)
+                          ],
+                      )
+                      .join(", "),
+                ]
+              : []),
             ...result.visits.map(
               (v) => `${v.start} · ${v.name} · ${v.minutes} min`,
             ),
@@ -174,7 +192,7 @@ export function TripAssistant({
       if (plan) {
         await api(
           `/api/v1/days/${plan.day_id}/assistant-plan`,
-          json("POST", { visits: plan.visits }),
+          json("POST", { visits: plan.visits, remove: plan.remove }),
         );
         setPlan(null);
         reply(`Saved ${plan.visits.length} stops to ${plan.date}.`);

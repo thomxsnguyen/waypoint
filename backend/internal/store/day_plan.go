@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"reflect"
 	"time"
 	"waypoint/internal/domain"
 )
@@ -15,6 +16,10 @@ type PlannedVisit struct {
 
 // Append the entire proposal under the same trip lock as ordinary activity edits.
 func (s *Store) ApplyDayPlan(ctx context.Context, user, day string, visits []PlannedVisit) error {
+	return s.ApplyDayChange(ctx, user, day, visits, nil)
+}
+
+func (s *Store) ApplyDayChange(ctx context.Context, user, day string, visits []PlannedVisit, remove []domain.Activity) error {
 	if len(visits) == 0 || len(visits) > 8 {
 		return domain.Invalid("A plan needs one to eight stops.")
 	}
@@ -26,6 +31,15 @@ func (s *Store) ApplyDayPlan(ctx context.Context, user, day string, visits []Pla
 	trip, _, err := lockParent(ctx, tx, user, day, false)
 	if err != nil {
 		return err
+	}
+	for _, expected := range remove {
+		actual, err := scanActivity(tx.QueryRow(ctx, "SELECT "+activityCols+" FROM activities WHERE day_id=$1 AND id=$2", day, expected.ID))
+		if err != nil || !reflect.DeepEqual(actual, expected) {
+			return domain.Conflict("The itinerary changed. Ask for a fresh preview before saving.")
+		}
+		if _, err = tx.Exec(ctx, "DELETE FROM activities WHERE day_id=$1 AND id=$2", day, expected.ID); err != nil {
+			return err
+		}
 	}
 	var count int
 	if err = tx.QueryRow(ctx, "SELECT count(*) FROM activities WHERE day_id=$1", day).Scan(&count); err != nil {
