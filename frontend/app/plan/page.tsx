@@ -106,7 +106,16 @@ export default function Planner() {
               <p>{turn.text}</p>
             </div>
           ))}
-          {busy && <p role="status">Waypoint is thinking…</p>}
+          {busy && (
+            <p className="travel-thinking" role="status">
+              Waypoint is thinking
+              <span aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            </p>
+          )}
           <div ref={bottom} />
         </div>
         {error && <p role="alert">{error}</p>}
