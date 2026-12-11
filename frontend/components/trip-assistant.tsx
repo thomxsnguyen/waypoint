@@ -75,6 +75,18 @@ export function TripAssistant({
     e.preventDefault();
     const message = draft.trim();
     if (!message || busy) return;
+    if (
+      /^(yes|yes please|confirm|apply it|add it|save it)[.! ]*$/i.test(message)
+    ) {
+      setDraft("");
+      setTurns((t) => [...t, { role: "You", text: message }]);
+      if (plan || proposal) await apply();
+      else
+        reply(
+          "There’s no proposed change to confirm yet. What would you like to add or change on this day?",
+        );
+      return;
+    }
     setBusy(true);
     setDraft("");
     setPlan(null);
@@ -107,7 +119,7 @@ export function TripAssistant({
             ...result.visits.map(
               (v) => `${v.start} · ${v.name} · ${v.minutes} min`,
             ),
-            "Places from Google Maps. Visit times are estimates. Check venue hours and travel time before heading out.",
+            "Places from Google Maps. Visit times are estimates. Reply “yes” to save this suggestion.",
           ].join("\n"),
         );
         setPlan(result);
