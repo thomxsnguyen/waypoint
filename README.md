@@ -57,3 +57,5 @@ The API applies numbered migrations transactionally at startup, with a database 
 - [Project scope](docs/product/project-scope.md) and [MVP implementation guide](docs/engineering/mvp-implementation-plan.md)
 
 **Release status:** Local live Places lookup and walking, driving and transit smoke checks passed on December 1, 2026. The deployed signed-in journey and production operations checks remain open. See the [v2 validation record](docs/history/v2-release-validation.md) for evidence, limits, and remaining gates. Production release requires working Clerk/Google configuration, a deployment target, and a signed-in staging smoke test. Automated browser tests use external-service doubles and a real Go API/PostgreSQL database; they do not prove a live Clerk login or Google billing/key configuration.
+
+For two load-balanced API replicas, Redis, asynchronous trip planning and Gmail reservation imports, see [distributed deployment and worker recovery](docs/operations/distributed.md).

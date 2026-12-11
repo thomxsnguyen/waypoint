@@ -11,3 +11,8 @@ coverage/
 backend/waypoint
 .cache/
 *.tsbuildinfo
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan

@@ -1,0 +1,53 @@
+# docker compose -f compose.yaml -f compose.distributed.yaml up --build
+x-queue-env: &queue
+  SQS_QUEUE_URL: http://queue:9324/000000000000/waypoint-jobs
+  AWS_ENDPOINT_URL_SQS: http://queue:9324
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: local
+  AWS_SECRET_ACCESS_KEY: local
+  REDIS_URL: redis://redis:6379
+  GOOGLE_ROUTES_SERVER_API_KEY: ${GOOGLE_ROUTES_SERVER_API_KEY:-}
+  ROUTE_CACHE_TTL: ${ROUTE_CACHE_TTL:-0}
+services:
+  api:
+    environment: *queue
+    depends_on:
+      redis:
+        condition: service_healthy
+      queue:
+        condition: service_started
+    ports: !reset []
+    deploy:
+      replicas: 2
+  worker:
+    build: ./backend
+    environment:
+      <<: *queue
+      WAYPOINT_ROLE: worker
+      DATABASE_URL: postgres://waypoint:${POSTGRES_PASSWORD}@db:5432/waypoint?sslmode=disable
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY}
+      AUTH_ISSUER: ${AUTH_ISSUER}
+      CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-http://localhost:3000}
+    depends_on:
+      api:
+        condition: service_healthy
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  queue:
+    image: softwaremill/elasticmq-native:1.6.12
+    volumes:
+      - ./infra/elasticmq.conf:/opt/elasticmq.conf:ro
+  proxy:
+    image: nginx:1.28-alpine
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./infra/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      api:
+        condition: service_healthy
