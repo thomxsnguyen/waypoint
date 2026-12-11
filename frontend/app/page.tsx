@@ -63,7 +63,7 @@ export default function Home() {
             into days that flow.
           </p>
           <Link className="land-cta" href="/plan">
-            Plan My Trip <span>↗</span>
+            Start planning <span>↗</span>
           </Link>
         </div>
         <figure>
@@ -179,7 +179,7 @@ export default function Home() {
       </section>
       <footer className="land-footer">
         <Link className="land-cta" href="/plan">
-          Plan My Trip ↗
+          Start planning ↗
         </Link>
         <div>
           <Link href="/privacy">Privacy</Link>

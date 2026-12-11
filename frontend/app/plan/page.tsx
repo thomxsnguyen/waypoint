@@ -58,14 +58,6 @@ export default function Home() {
     "How many people are traveling?",
     "Who are you traveling with?",
   ];
-  const answers = [
-    destination,
-    origin,
-    start + " — " + end,
-    length + " days",
-    String(travelers),
-    companion,
-  ];
   const prompt = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     prompt.current?.focus({ preventScroll: true });
@@ -135,21 +127,16 @@ export default function Home() {
         <Link href="/trips">My trips ↗</Link>
       </nav>
       <section className="chat-sheet">
-        <p className="journal-label">Waypoint / Trip planner</p>
-        <h1>Let’s plan your trip.</h1>
-        {questions.slice(0, step).map((q, i) => (
-          <div className="chat-turn" key={q}>
-            <span>{q}</span>
-            <button title="Edit answer" onClick={() => setStep(i)}>
-              {answers[i]} ↶
-            </button>
-          </div>
-        ))}
         <form key={step} onSubmit={submit}>
+          <div className="question-progress" aria-hidden="true">
+            {questions.map((q, i) => (
+              <span key={q} data-filled={i <= step} />
+            ))}
+          </div>
           <p className="journal-label">Question {step + 1} of 6</p>
-          <h2 ref={prompt} tabIndex={-1}>
+          <h1 ref={prompt} tabIndex={-1}>
             {questions[step]}
-          </h2>
+          </h1>
           {step < 2 && (
             <>
               <input
@@ -281,14 +268,34 @@ export default function Home() {
             </div>
           )}
           {error && <p role="alert">{error}</p>}
-          <button className="land-cta">
-            {step === 5 ? "Plan My Trip" : "Continue"} →
-          </button>
+          <div className="question-actions">
+            {step > 0 ? (
+              <button
+                type="button"
+                className="question-back"
+                onClick={() => {
+                  setError("");
+                  setStep(step - 1);
+                }}
+              >
+                ← Back
+              </button>
+            ) : (
+              <Link href="/" className="question-back">
+                ← Home
+              </Link>
+            )}
+            <button className="land-cta">
+              {step === 5 ? "Plan My Trip" : "Continue"} →
+            </button>
+          </div>
         </form>
-        <small>
-          City data by <a href="https://www.geonames.org/">GeoNames</a> ·{" "}
-          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
-        </small>
+        {step < 2 && (
+          <small>
+            City data by <a href="https://www.geonames.org/">GeoNames</a> ·{" "}
+            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+          </small>
+        )}
       </section>
     </main>
   );

@@ -431,3 +431,73 @@
     padding-top: 2rem;
   }
 }
+
+.chat-page .chat-sheet {
+  max-width: 36rem;
+  padding-block: clamp(2.75rem, 9vh, 7rem) 3rem;
+}
+.chat-sheet form {
+  border: 0;
+  padding: 0;
+  margin: 0 0 2rem;
+}
+.question-progress {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 2.4rem;
+}
+.question-progress span {
+  height: 3px;
+  flex: 1;
+  background: #d9dedb;
+}
+.question-progress span[data-filled="true"] {
+  background: #17638c;
+}
+.chat-sheet .journal-label {
+  font-size: 0.72rem;
+  margin: 0 0 0.9rem;
+}
+.chat-sheet form h1 {
+  font:
+    500 clamp(2.3rem, 5vw, 3.4rem)/1.07 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  margin: 0 0 1.8rem;
+  text-wrap: balance;
+}
+.chat-sheet form h1:focus {
+  outline: 0;
+}
+.chat-sheet input:not([type="radio"]) {
+  min-width: 0;
+  min-height: 3.1rem;
+  border: 1px solid #9caeb7;
+  border-radius: 3px;
+  background: #fffef9;
+  color: #142d43;
+  padding: 0.75rem 1rem;
+}
+.chat-sheet input:focus-visible {
+  outline: 2px solid #17638c;
+  outline-offset: 2px;
+}
+.question-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1.8rem;
+}
+.question-actions .land-cta {
+  margin: 0;
+}
+.question-actions .question-back {
+  background: transparent;
+  border: 0;
+  padding: 0.6rem 0;
+  color: #435969;
+  font: inherit;
+}
+.chat-sheet small {
+  font-size: 0.75rem;
+}
