@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/google/uuid"
+	"github.com/redis/go-redis/v9"
 	"io"
 	"log/slog"
 	"net/http"
@@ -21,15 +22,16 @@ import (
 )
 
 type API struct {
-	ModelURL  string
-	ModelName string
-	Store     *store.Store
-	Auth      auth.Verifier
-	Places    places.Provider
-	Routes    routing.MatrixProvider
-	Origin    string
-	limits    limiter
-	approvals approvalCache
+	ModelURL    string
+	ModelName   string
+	Store       *store.Store
+	Auth        auth.Verifier
+	Places      places.Provider
+	Routes      routing.MatrixProvider
+	Origin      string
+	limits      limiter
+	Redis       *redis.Client
+	JobsEnabled bool
 }
 type userKey struct{}
 
@@ -93,7 +95,7 @@ func (a *API) protected(fn endpoint) http.HandlerFunc {
 		if err != nil {
 			return &domain.Error{Status: 401, Code: "UNAUTHENTICATED", Message: "Your session has expired. Please sign in again."}
 		}
-		if !a.limits.allow(subject, 1, 240) {
+		if !a.allow(r.Context(), subject, 1, 240) {
 			return &domain.Error{Status: 429, Code: "RATE_LIMITED", Message: "Too many requests. Please wait a minute."}
 		}
 		id, err := a.Store.User(r.Context(), subject)
@@ -109,9 +111,14 @@ func (a *API) Router() http.Handler {
 		if err := a.Store.Pool.Ping(r.Context()); err != nil {
 			return &domain.Error{Status: 503, Code: "DATABASE_UNAVAILABLE", Message: "Database unavailable."}
 		}
+		if a.Redis != nil && a.Redis.Ping(r.Context()).Err() != nil {
+			return &domain.Error{Status: 503, Code: "REDIS_UNAVAILABLE", Message: "Shared request limits unavailable."}
+		}
 		write(w, 200, map[string]string{"status": "ok"})
 		return nil
 	}))
+	mux.HandleFunc("POST /api/v1/trips/{trip}/jobs", a.protected(a.enqueueJob))
+	mux.HandleFunc("GET /api/v1/trips/{trip}/jobs", a.protected(a.listJobs))
 	mux.HandleFunc("GET /api/v1/trips", a.protected(a.listTrips))
 	mux.HandleFunc("POST /api/v1/trips", a.protected(a.createTrip))
 	mux.HandleFunc("GET /api/v1/trips/{trip}", a.protected(a.getTrip))
@@ -189,7 +196,7 @@ func (a *API) deleteTrip(w http.ResponseWriter, r *http.Request) error {
 	return err
 }
 func (a *API) providerBudget(r *http.Request, cost int) error {
-	if !a.limits.allow("places:"+user(r), cost, 240) || !a.limits.allow("places:global", cost, 2000) {
+	if !a.allow(r.Context(), "places:"+user(r), cost, 240) || !a.allow(r.Context(), "places:global", cost, 2000) {
 		return &domain.Error{Status: 429, Code: "RATE_LIMITED", Message: "Place lookup limit reached. Try again in a minute."}
 	}
 	return nil

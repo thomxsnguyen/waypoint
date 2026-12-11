@@ -188,15 +188,14 @@ func TestOptimizationApproval(t *testing.T) {
 	a.call("PATCH", activityPath, `{"notes":"keep me"}`, 200)
 	a.call("POST", dayPath+"/optimization-apply", applyBody(id), 409)
 	id = preview()
-	api.approvals.mu.Lock()
-	expired := api.approvals.entries[id]
-	expired.Expires = time.Now().Add(-time.Second)
-	api.approvals.entries[id] = expired
-	api.approvals.mu.Unlock()
+	if _, err := api.Store.Pool.Exec(t.Context(), "UPDATE optimization_approvals SET expires=now() WHERE id=$1", id); err != nil {
+		t.Fatal(err)
+	}
 	a.call("POST", dayPath+"/optimization-apply", applyBody(id), 409)
 	id = preview()
 	calls := provider.calls
-	a.call("POST", dayPath+"/optimization-apply", applyBody(id), 200)
+	replica := &API{Store: &store.Store{Pool: pool}, Auth: testAuth{}, Places: testPlaces{}, Routes: provider}
+	client{t, replica.Router(), "user-a"}.call("POST", dayPath+"/optimization-apply", applyBody(id), 200)
 	a.call("POST", dayPath+"/optimization-apply", applyBody(id), 409)
 	after := decodeData[[]domain.Day](t, a.call("GET", base+"/days", "", 200))
 	if provider.calls != calls {

@@ -3,7 +3,10 @@ package main
 import (
 	"context"
 	"errors"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 	"log/slog"
 	"net/http"
 	"os"
@@ -12,6 +15,7 @@ import (
 	"time"
 	"waypoint/internal/auth"
 	"waypoint/internal/httpapi"
+	"waypoint/internal/jobs"
 	"waypoint/internal/places"
 	"waypoint/internal/routing"
 	"waypoint/internal/store"
@@ -50,7 +54,40 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	api := &httpapi.API{ModelURL: os.Getenv("OLLAMA_BASE_URL"), ModelName: os.Getenv("OLLAMA_MODEL"), Store: &store.Store{Pool: pool}, Auth: verifier, Places: places.NewGoogle(os.Getenv("GOOGLE_MAPS_SERVER_API_KEY")), Origin: origin, Routes: routing.NewGoogle(os.Getenv("GOOGLE_ROUTES_SERVER_API_KEY"))}
+	var cache *redis.Client
+	if url := os.Getenv("REDIS_URL"); url != "" {
+		options, e := redis.ParseURL(url)
+		if e != nil {
+			return errors.New("invalid REDIS_URL")
+		}
+		cache = redis.NewClient(options)
+		defer cache.Close()
+		if e = cache.Ping(startup).Err(); e != nil {
+			return e
+		}
+	}
+	var routes routing.MatrixProvider = routing.NewGoogle(os.Getenv("GOOGLE_ROUTES_SERVER_API_KEY"))
+	if ttl := os.Getenv("ROUTE_CACHE_TTL"); ttl != "" && ttl != "0" {
+		d, e := time.ParseDuration(ttl)
+		if e != nil || d <= 0 || cache == nil {
+			return errors.New("ROUTE_CACHE_TTL requires a positive duration and REDIS_URL")
+		}
+		routes = routing.CachedMatrix{Source: routes, Redis: cache, TTL: d}
+	}
+	queueURL := os.Getenv("SQS_QUEUE_URL")
+	if os.Getenv("WAYPOINT_ROLE") == "worker" {
+		if queueURL == "" || cache == nil {
+			return errors.New("worker requires SQS_QUEUE_URL and REDIS_URL")
+		}
+		cfg, e := config.LoadDefaultConfig(startup)
+		if e != nil {
+			return e
+		}
+		runner := jobs.Runner{DB: pool, Queue: sqs.NewFromConfig(cfg), URL: queueURL, Work: jobs.Work{Routes: routes, Redis: cache, Subject: jobs.GmailSubject}}
+		runner.Run(ctx)
+		return nil
+	}
+	api := &httpapi.API{ModelURL: os.Getenv("OLLAMA_BASE_URL"), ModelName: os.Getenv("OLLAMA_MODEL"), Store: &store.Store{Pool: pool}, Auth: verifier, Places: places.NewGoogle(os.Getenv("GOOGLE_MAPS_SERVER_API_KEY")), Origin: origin, Routes: routes, Redis: cache, JobsEnabled: queueURL != ""}
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"

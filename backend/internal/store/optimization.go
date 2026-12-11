@@ -41,7 +41,7 @@ type ApprovedVisit struct {
 	Start int
 }
 
-func (s *Store) ApplyOptimization(ctx context.Context, user, trip, day, snapshot string, visits []ApprovedVisit) error {
+func (s *Store) ApplyOptimization(ctx context.Context, user, trip, day, snapshot string, visits []ApprovedVisit, approvalID string) error {
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -49,6 +49,13 @@ func (s *Store) ApplyOptimization(ctx context.Context, user, trip, day, snapshot
 	defer tx.Rollback(ctx)
 	if err = lockTrip(ctx, tx, user, trip); err != nil {
 		return err
+	}
+	tag, err := tx.Exec(ctx, "DELETE FROM optimization_approvals WHERE id=$1 AND trip_id=$2 AND expires>clock_timestamp()", approvalID, trip)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return domain.Conflict("Preview is unavailable or expired.")
 	}
 	current, err := optimizationSnapshot(ctx, tx, user, trip, day)
 	if err != nil {

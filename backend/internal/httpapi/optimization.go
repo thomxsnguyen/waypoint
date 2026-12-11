@@ -170,7 +170,7 @@ func (a *API) optimizationPreview(w http.ResponseWriter, r *http.Request) error 
 	if in.Mode == routing.Transit {
 		cost += 8 * len(stops)
 	}
-	if !a.limits.allow("routes:"+user(r), cost, 800) || !a.limits.allow("routes:global", cost, 4000) {
+	if !a.allow(r.Context(), "routes:"+user(r), cost, 800) || !a.allow(r.Context(), "routes:global", cost, 4000) {
 		return &domain.Error{Status: 429, Code: "ROUTES_RATE_LIMIT", Message: "Travel-time lookup limit reached. Try again in a minute."}
 	}
 	matrix, err := a.Routes.Matrix(r.Context(), ids, in.Mode, departure...)
@@ -223,7 +223,12 @@ func (a *API) optimizationPreview(w http.ResponseWriter, r *http.Request) error 
 		for i, v := range proposal.Proposed.Visits {
 			visits[i] = store.ApprovedVisit{ID: v.ID, Start: v.Start}
 		}
-		id, e := a.approvals.issue(approval{Owner: user(r), Trip: trip.ID, Day: day.ID, Snapshot: snapshot, Visits: visits, Expires: expires})
+		var id string
+		_, e := a.Store.Pool.Exec(r.Context(), "DELETE FROM optimization_approvals WHERE expires<=now()")
+		if e != nil {
+			return e
+		}
+		e = a.Store.Pool.QueryRow(r.Context(), "INSERT INTO optimization_approvals(trip_id,expires,payload) VALUES($1,$2,$3) RETURNING id", trip.ID, expires, approval{Owner: user(r), Trip: trip.ID, Day: day.ID, Snapshot: snapshot, Visits: visits, Expires: expires}).Scan(&id)
 		if e != nil {
 			return e
 		}

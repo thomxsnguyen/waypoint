@@ -276,7 +276,7 @@ func TestConcurrentAppends(t *testing.T) {
 func TestMigrationRollback(t *testing.T) {
 	pool := database(t)
 	ctx := context.Background()
-	for i, name := range []string{"002_organizer.down.sql", "001_initial.down.sql"} {
+	for i, name := range []string{"003_jobs.down.sql", "002_organizer.down.sql", "001_initial.down.sql"} {
 		sql, err := os.ReadFile("../../migrations/" + name)
 		if err != nil {
 			t.Fatal(err)
@@ -284,7 +284,7 @@ func TestMigrationRollback(t *testing.T) {
 		if _, err = pool.Exec(ctx, string(sql)); err != nil {
 			t.Fatal(err)
 		}
-		if _, err = pool.Exec(ctx, `DELETE FROM schema_migrations WHERE version=$1`, 2-i); err != nil {
+		if _, err = pool.Exec(ctx, `DELETE FROM schema_migrations WHERE version=$1`, 3-i); err != nil {
 			t.Fatal(err)
 		}
 	}
