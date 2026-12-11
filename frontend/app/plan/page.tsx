@@ -2,120 +2,80 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { cities, planKey, tripLength } from "@/lib/landing-plan";
+import { json, request } from "@/lib/api";
+import { planKey, type PlanBrief } from "@/lib/landing-plan";
 import "../landing.css";
 
-export default function Home() {
+type Brief = PlanBrief & { days: number };
+type Turn = { speaker: "Waypoint" | "You"; text: string };
+const greeting =
+  "Where would you like to go? Tell me what you have in mind, even if you only know the destination.";
+export default function Planner() {
   const router = useRouter();
-  const [destination, setDestination] = useState("");
-  const [directory, setDirectory] = useState<Record<string, string>>(cities);
-  const [query, setQuery] = useState("");
-  const [loaded, setLoaded] = useState(false);
-  async function loadCities(value: string) {
-    setQuery(value);
-    if (loaded) return;
-    setLoaded(true);
-    try {
-      const res = await fetch("/travel/cities.json");
-      if (!res.ok) throw new Error();
-      const rows: [string, string, string][] = await res.json();
-      const countries = new Intl.DisplayNames(["en"], { type: "region" });
-      setDirectory({
-        ...cities,
-        ...Object.fromEntries(
-          rows.map(([city, country, tz]) => [
-            city + ", " + countries.of(country),
-            tz,
-          ]),
-        ),
-      });
-    } catch {
-      setLoaded(false);
-    }
-  }
-  const [origin, setOrigin] = useState("");
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
-  const [length, setLength] = useState(3);
-  const [travelers, setTravelers] = useState(1);
-  const [companion, setCompanion] = useState("Solo");
-  const [zone, setZone] = useState("");
+  const [turns, setTurns] = useState<Turn[]>([
+    { speaker: "Waypoint", text: greeting },
+  ]);
+  const [brief, setBrief] = useState<Brief | null>(null);
+  const [question, setQuestion] = useState(greeting);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
-  function changeLength(date: string, n: number) {
-    setLength(n);
-    if (date && n >= 1 && n <= 366) {
-      const t = new Date(date + "T12:00:00Z");
-      t.setUTCDate(t.getUTCDate() + n - 1);
-      setEnd(t.toISOString().slice(0, 10));
+  const bottom = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (turns.length > 1) bottom.current?.scrollIntoView({ block: "nearest" });
+  }, [turns, busy]);
+  async function send(e: FormEvent) {
+    e.preventDefault();
+    const message = draft.trim();
+    if (!message || busy) return;
+    setBusy(true);
+    setError("");
+    setDraft("");
+    setTurns((t) => [...t, { speaker: "You", text: message }]);
+    try {
+      const d = new Date();
+      const today = [
+        d.getFullYear(),
+        String(d.getMonth() + 1).padStart(2, "0"),
+        String(d.getDate()).padStart(2, "0"),
+      ].join("-");
+      const result = await request<{
+        brief: Brief;
+        question: string;
+        ready: boolean;
+      }>(
+        null,
+        "/api/v1/planner-chat",
+        json("POST", { brief, question, message, today }),
+      );
+      setBrief(result.brief);
+      setQuestion(result.question);
+      setReady(result.ready);
+      const b = result.brief;
+      setTurns((t) => [
+        ...t,
+        {
+          speaker: "Waypoint",
+          text: result.ready
+            ? `Your trip from ${b.origin} to ${b.destination} is set for ${b.start} through ${b.end} (${b.days} days). Travelers: ${b.travelers} · ${b.companion}. Ready to build your itinerary, or would you like to change anything?`
+            : result.question,
+        },
+      ]);
+    } catch (e) {
+      setError((e as Error).message);
+      setDraft(message);
+      setTurns((t) => t.slice(0, -1));
+    } finally {
+      setBusy(false);
     }
   }
-  const [step, setStep] = useState(0);
-  const questions = [
-    "Where are you traveling to?",
-    "Where are you traveling from?",
-    "When are you traveling?",
-    "How long is your trip?",
-    "How many people are traveling?",
-    "Who are you traveling with?",
-  ];
-  const prompt = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    prompt.current?.focus({ preventScroll: true });
-    prompt.current?.scrollIntoView({ block: "nearest" });
-  }, [step]);
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    setError("");
-    if (step < 5) {
-      if (step === 0 && !directory[destination]) {
-        try {
-          new Intl.DateTimeFormat("en", { timeZone: zone }).format();
-        } catch {
-          setError("Choose a destination time zone.");
-          return;
-        }
-      }
-      setStep(step + 1);
-      return;
-    }
-    const duration = tripLength(start, end);
-    if (
-      !destination.trim() ||
-      !origin.trim() ||
-      !Number.isFinite(duration) ||
-      duration < 1 ||
-      duration > 366
-    ) {
-      setError("Enter both cities and a date range of 1–366 days.");
-      return;
-    }
-    const timezone = directory[destination] || zone.trim();
+  function plan() {
     try {
-      new Intl.DateTimeFormat("en", { timeZone: timezone }).format();
-    } catch {
-      setError("Choose a valid destination time zone.");
-      return;
-    }
-    try {
-      sessionStorage.setItem(
-        planKey,
-        JSON.stringify({
-          brief: {
-            destination: destination.trim(),
-            origin: origin.trim(),
-            start,
-            end,
-            travelers,
-            companion,
-            timezone,
-          },
-        }),
-      );
+      sessionStorage.setItem(planKey, JSON.stringify({ brief }));
       router.push("/trips/plan");
     } catch {
-      setError(
-        "Enable browser storage to carry your plan into your workspace.",
-      );
+      setError("Enable browser storage to continue to your itinerary.");
     }
   }
   return (
@@ -126,176 +86,62 @@ export default function Home() {
         </Link>
         <Link href="/trips">My trips ↗</Link>
       </nav>
-      <section className="chat-sheet">
-        <form key={step} onSubmit={submit}>
-          <div className="question-progress" aria-hidden="true">
-            {questions.map((q, i) => (
-              <span key={q} data-filled={i <= step} />
-            ))}
-          </div>
-          <p className="journal-label">Question {step + 1} of 6</p>
-          <h1 ref={prompt} tabIndex={-1}>
-            {questions[step]}
+      <section className="travel-chat">
+        <header>
+          <p className="journal-label">Waypoint / AI travel planner</p>
+          <h1>
+            Tell me about
+            <br />
+            <em>your trip.</em>
           </h1>
-          {step < 2 && (
-            <>
-              <input
-                aria-label={questions[step]}
-                required
-                maxLength={100}
-                list="choices"
-                placeholder="Enter a city"
-                value={step === 0 ? destination : origin}
-                onFocus={() =>
-                  void loadCities(step === 0 ? destination : origin)
-                }
-                onChange={(e) => {
-                  (step === 0 ? setDestination : setOrigin)(e.target.value);
-                  setQuery(e.target.value);
-                }}
-              />
-              <datalist id="choices">
-                {Object.keys(directory)
-                  .filter((c) => c.toLowerCase().includes(query.toLowerCase()))
-                  .slice(0, 24)
-                  .map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-              </datalist>
-            </>
-          )}
-          {step === 0 && destination && !directory[destination] && (
-            <label>
-              Destination time zone
-              <input
-                required
-                list="zones"
-                value={zone}
-                onChange={(e) => setZone(e.target.value)}
-              />
-              <datalist id="zones">
-                {Intl.supportedValuesOf("timeZone").map((z) => (
-                  <option key={z}>{z}</option>
-                ))}
-              </datalist>
-            </label>
-          )}
-          {step === 2 && (
-            <div className="land-pair">
-              <label>
-                Arrival
-                <input
-                  required
-                  type="date"
-                  value={start}
-                  onChange={(e) => {
-                    setStart(e.target.value);
-                    if (!end || end < e.target.value)
-                      changeLength(e.target.value, length);
-                    else setLength(tripLength(e.target.value, end));
-                  }}
-                />
-              </label>
-              <label>
-                Last day
-                <input
-                  required
-                  type="date"
-                  min={start}
-                  value={end}
-                  onChange={(e) => {
-                    setEnd(e.target.value);
-                    setLength(tripLength(start, e.target.value) || 1);
-                  }}
-                />
-              </label>
+        </header>
+        <div
+          className="travel-thread"
+          role="log"
+          aria-label="Planner conversation"
+        >
+          {turns.map((turn, i) => (
+            <div key={i} className="travel-message" data-speaker={turn.speaker}>
+              <small>{turn.speaker}</small>
+              <p>{turn.text}</p>
             </div>
-          )}
-          {step === 3 && (
-            <label>
-              Days, calculated from your dates
-              <input
-                type="number"
-                min="1"
-                max="366"
-                required
-                value={length || ""}
-                onChange={(e) => changeLength(start, +e.target.value)}
-              />
-            </label>
-          )}
-          {step === 4 && (
-            <label>
-              Travelers
-              <input
-                type="number"
-                required
-                min="1"
-                max="100"
-                value={travelers || ""}
-                onChange={(e) => {
-                  setTravelers(+e.target.value);
-                  setCompanion(
-                    +e.target.value === 1
-                      ? "Solo"
-                      : +e.target.value === 2
-                        ? "Partner"
-                        : "Friends",
-                  );
-                }}
-              />
-            </label>
-          )}
-          {step === 5 && (
-            <div className="land-options">
-              {["Solo", "Partner", "Friends", "Family"]
-                .filter((c) =>
-                  travelers === 1
-                    ? c === "Solo"
-                    : c !== "Solo" && (c !== "Partner" || travelers === 2),
-                )
-                .map((c) => (
-                  <label key={c}>
-                    <input
-                      type="radio"
-                      name="companion"
-                      checked={companion === c}
-                      onChange={() => setCompanion(c)}
-                    />
-                    {c}
-                  </label>
-                ))}
-            </div>
-          )}
-          {error && <p role="alert">{error}</p>}
-          <div className="question-actions">
-            {step > 0 ? (
-              <button
-                type="button"
-                className="question-back"
-                onClick={() => {
-                  setError("");
-                  setStep(step - 1);
-                }}
-              >
-                ← Back
-              </button>
-            ) : (
-              <Link href="/" className="question-back">
-                ← Home
-              </Link>
-            )}
-            <button className="land-cta">
-              {step === 5 ? "Plan My Trip" : "Continue"} →
-            </button>
-          </div>
-        </form>
-        {step < 2 && (
-          <small>
-            City data by <a href="https://www.geonames.org/">GeoNames</a> ·{" "}
-            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
-          </small>
+          ))}
+          {busy && <p role="status">Waypoint is thinking…</p>}
+          <div ref={bottom} />
+        </div>
+        {error && <p role="alert">{error}</p>}
+        {ready && (
+          <button disabled={busy} className="land-cta" onClick={plan}>
+            Plan My Trip ↗
+          </button>
         )}
+        <form onSubmit={send} className="travel-composer">
+          <textarea
+            rows={2}
+            maxLength={750}
+            aria-label="Message Waypoint"
+            placeholder={
+              turns.length === 1
+                ? "Kyoto for a week with my partner…"
+                : "Your reply…"
+            }
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
+          />
+          <button disabled={busy || !draft.trim()} aria-label="Send message">
+            Send ↑
+          </button>
+        </form>
       </section>
     </main>
   );
