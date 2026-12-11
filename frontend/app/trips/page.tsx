@@ -1,4 +1,5 @@
 "use client";
+import { DestinationPhoto } from "@/components/destination-photo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -50,6 +51,7 @@ export default function Trips() {
                 <div className="sun" />
                 <div className="terrain terrain-back" />
                 <div className="terrain" />
+                <DestinationPhoto key={trip.destination} destination={trip.destination} />
                 <span className="art-caption">{trip.destination}</span>
               </div>
               <div className="trip-card-body">

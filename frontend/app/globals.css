@@ -1125,3 +1125,37 @@ footer a {
 .container .activity-time, .container .stats strong {font-variant-numeric: tabular-nums;}
 .topbar .brand {letter-spacing: -.07em;}
 .container .overview-hero {border-inline-start: 3px solid var(--green);}
+
+.destination-photo, .overview-photo .place-thumbnail img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+.trip-art:has(.destination-photo) .art-caption {
+  padding: 4px 8px;
+  background: #102938dc;
+}
+.overview-photo {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  width: 40%;
+  aspect-ratio: 16 / 10;
+  flex: none;
+}
+.overview-photo .place-symbol { display: none; }
+.overview-photo .place-thumbnail small {
+  position: relative;
+  background: white;
+  padding-inline: 5px;
+}
+.overview-photo .place-thumbnail { align-self: end; width: auto; }
+@media (max-width: 700px) {
+  .overview-hero { flex-direction: column; align-items: stretch; }
+  .overview-photo { width: 100%; }
+  .overview-photo:not(:has(img)) { display: none; }
+}

@@ -1,4 +1,6 @@
 "use client";
+import { DestinationPhoto } from "@/components/destination-photo";
+import { PlaceThumbnail } from "@/components/place-thumbnail";
 import Link from "next/link";
 import { useTrip } from "@/components/trip-context";
 import { useResource } from "@/lib/api";
@@ -12,9 +14,11 @@ export default function Dashboard() {
     `${trip.start_date}:${trip.end_date}:${revision}`,
   );
   const places = useResource<SavedPlace[]>(
-    `/api/v1/trips/${trip.id}/places?details=false`,
+    `/api/v1/trips/${trip.id}/places`,
     String(revision),
   );
+  const byId = new Map(places.data?.map((place) => [place.id, place.details]));
+  const cover = days.data?.flatMap((day) => day.activities).map((activity) => byId.get(activity.saved_place_id)).find((place) => place?.photo);
   return (
     <>
       <section className="overview-hero panel">
@@ -32,8 +36,10 @@ export default function Dashboard() {
             Find your next stop ↗
           </Link>
         </div>
-        <div className="overview-compass" aria-hidden="true">
-          <span>N</span>✳<span>S</span>
+        <div className="overview-photo">
+          <div className="overview-compass" aria-hidden="true"><span>N</span>✳<span>S</span></div>
+          <DestinationPhoto key={trip.destination} destination={trip.destination} />
+          {cover && <PlaceThumbnail key={cover.photo?.name} place={cover} />}
         </div>
       </section>
       <ErrorMessage
