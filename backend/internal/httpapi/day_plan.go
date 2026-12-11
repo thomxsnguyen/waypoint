@@ -40,6 +40,10 @@ func (a *API) applyDayPlan(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (a *API) planDay(w http.ResponseWriter, r *http.Request, message string, selected domain.Day, days []domain.Day) error {
+	window := explicitPlanWindow.FindStringSubmatch(message)
+	if window != nil && planClock(window[2]) <= planClock(window[1]) {
+		return domain.Invalid("The finish must be later on the same day. Did you mean 9am–5pm? Edit your message and send it again.")
+	}
 	trip, err := a.Store.Trip(r.Context(), user(r), r.PathValue("trip"))
 	if err != nil {
 		return err
@@ -53,7 +57,7 @@ func (a *API) planDay(w http.ResponseWriter, r *http.Request, message string, se
 	if json.Unmarshal([]byte(raw), &spec) != nil {
 		return domain.Invalid("Please include the day and its start and finish times.")
 	}
-	if window := explicitPlanWindow.FindStringSubmatch(message); window != nil {
+	if window != nil {
 		spec.Start = planClock(window[1])
 		spec.End = planClock(window[2])
 	}
