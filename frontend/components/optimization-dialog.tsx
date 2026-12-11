@@ -17,6 +17,9 @@ type Preview = {
   assumptions: string[];
   approval_id: string | null;
 };
+function focusRouteHeading(element: HTMLHeadingElement | null) {
+  element?.focus();
+}
 function clock(minute: number) {
   if (minute < 0) return "Unknown";
   return `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
@@ -165,7 +168,7 @@ export function OptimizationDialog({
       const matches = exact.length ? exact : candidates;
       if (matches.length !== 1)
         throw new Error(
-          `Choose a saved starting place below. “${prefs.origin}” did not identify one unique place.`,
+          `Choose a saved starting place and remove its name from your request. “${prefs.origin}” did not identify one unique place.`,
         );
       nextOrigin = matches[0].id;
     }
@@ -200,28 +203,11 @@ export function OptimizationDialog({
         }}
       >
         <fieldset disabled={busy} className="optimization-inputs">
-          <details>
-            <summary>Describe your route with AI</summary>
-            <label>
-              Route preferences
-              <textarea
-                value={brief}
-                onChange={(e) => {
-                  setBrief(e.target.value);
-                }}
-                maxLength={500}
-                placeholder="Walk from Union Square at 10am and finish by 4pm."
-              />
-            </label>
-            <p className="muted small">
-              Include a saved starting place, travel mode or day bounds. The
-              preview uses travel-time estimates between your stops.
-            </p>
-          </details>
           <label>
-            Travel mode
+            How are you getting around?
             <select
               name="mode"
+              aria-label="How are you getting around? Travel mode"
               value={mode}
               onChange={(e) => setMode(e.target.value)}
             >
@@ -238,13 +224,14 @@ export function OptimizationDialog({
             </p>
           )}
           <label>
-            Starting place
+            Where are you starting?
             <select
               name="origin"
+              aria-label="Where are you starting? Starting place"
               value={origin}
               onChange={(e) => setOrigin(e.target.value)}
             >
-              <option value="">Start at the first activity</option>
+              <option value="">My first planned stop</option>
               {places.map((p, i) => (
                 <option key={p.id} value={p.id}>
                   {p.details?.name ||
@@ -253,49 +240,59 @@ export function OptimizationDialog({
               ))}
             </select>
           </label>
-          <p className="muted small">
-            With a starting place, day start is your departure time. Return
-            travel is not included.
-          </p>
-          <div className="optimization-columns">
-            <label>
-              Day start
-              <input
-                name="start"
-                type="time"
-                required
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-              />
-            </label>
-            <label>
-              Day end
-              <input
-                name="end"
-                type="time"
-                required
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-              />
-            </label>
-          </div>
-          <fieldset>
-            <legend>Keep these start times fixed</legend>
-            <p className="muted small">
-              Unchecked activities can move to a different time.
-            </p>
-            {day.activities
-              .filter((a) => a.start_time)
-              .map((a) => (
-                <label className="optimization-check" key={a.id}>
-                  <input type="checkbox" name="fixed" value={a.id} />
-                  {name(a.id)} · {a.start_time}
-                </label>
-              ))}
-            {!day.activities.some((a) => a.start_time) && (
-              <p>No saved start times to fix.</p>
+          <label>
+            Any timing preferences? (optional)
+            <input
+              value={brief}
+              onChange={(e) => setBrief(e.target.value)}
+              maxLength={500}
+              placeholder="Start at 10am and finish by 4pm"
+            />
+          </label>
+          <button type="submit">
+            {busy ? "Working…" : "Generate preview"}
+          </button>
+          <details>
+            <summary>Day hours and fixed appointments</summary>
+            <div className="optimization-columns">
+              <label>
+                Day start
+                <input
+                  name="start"
+                  type="time"
+                  required
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                />
+              </label>
+              <label>
+                Day end
+                <input
+                  name="end"
+                  type="time"
+                  required
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                />
+              </label>
+            </div>
+            {day.activities.some((a) => a.start_time) && (
+              <fieldset>
+                <legend>Keep these start times fixed</legend>
+                <p className="muted small">
+                  Unchecked activities can move to a different time.
+                </p>
+                {day.activities
+                  .filter((a) => a.start_time)
+                  .map((a) => (
+                    <label className="optimization-check" key={a.id}>
+                      <input type="checkbox" name="fixed" value={a.id} />
+                      {name(a.id)} · {a.start_time}
+                    </label>
+                  ))}
+              </fieldset>
             )}
-          </fieldset>
+          </details>
           <details>
             <summary>Visiting windows (optional)</summary>
             <p className="muted small">
@@ -319,13 +316,25 @@ export function OptimizationDialog({
               </fieldset>
             ))}
           </details>
-          <button type="submit">
-            {busy ? "Working…" : "Generate preview"}
-          </button>
         </fieldset>
       </form>
       {preview && (
         <section aria-label="Schedule comparison">
+          <h3 tabIndex={-1} ref={focusRouteHeading}>
+            Your route preview
+          </h3>
+          <p>
+            {mode === "WALK"
+              ? "Walking"
+              : mode === "DRIVE"
+                ? "Driving"
+                : "Public transit"}{" "}
+            · {startTime}–{endTime} ·{" "}
+            {origin
+              ? places.find((p) => p.id === origin)?.details?.name ||
+                "Selected starting place"
+              : "From your first planned stop"}
+          </p>
           <p>{preview.explanation}</p>
           {preview.savings_minutes !== null && (
             <p>
