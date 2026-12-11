@@ -8,6 +8,31 @@ import "./landing.css";
 export default function Home() {
   const router = useRouter();
   const [destination, setDestination] = useState("");
+  const [directory, setDirectory] = useState<Record<string, string>>(cities);
+  const [query, setQuery] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  async function loadCities(value: string) {
+    setQuery(value);
+    if (loaded) return;
+    setLoaded(true);
+    try {
+      const res = await fetch("/travel/cities.json");
+      if (!res.ok) throw new Error();
+      const rows: [string, string, string][] = await res.json();
+      const countries = new Intl.DisplayNames(["en"], { type: "region" });
+      setDirectory({
+        ...cities,
+        ...Object.fromEntries(
+          rows.map(([city, country, tz]) => [
+            city + ", " + countries.of(country),
+            tz,
+          ]),
+        ),
+      });
+    } catch {
+      setLoaded(false);
+    }
+  }
   const [origin, setOrigin] = useState("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -37,7 +62,7 @@ export default function Home() {
       setError("Enter both cities and a date range of 1–366 days.");
       return;
     }
-    const timezone = cities[destination] || zone.trim();
+    const timezone = directory[destination] || zone.trim();
     try {
       new Intl.DateTimeFormat("en", { timeZone: timezone }).format();
     } catch {
@@ -118,9 +143,14 @@ export default function Home() {
         </div>
         <form onSubmit={submit}>
           <datalist id="travel-cities">
-            {Object.keys(cities).map((c) => (
-              <option key={c} value={c} />
-            ))}
+            {Object.keys(directory)
+              .filter((c) =>
+                c.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
+              )
+              .slice(0, 24)
+              .map((c) => (
+                <option key={c} value={c} />
+              ))}
           </datalist>
           <div className="land-pair">
             <label>
@@ -130,7 +160,12 @@ export default function Home() {
                 maxLength={100}
                 list="travel-cities"
                 value={destination}
-                onChange={(e) => setDestination(e.target.value)}
+                onFocus={() => void loadCities(destination)}
+                onChange={(e) => {
+                  setDestination(e.target.value);
+                  setZone("");
+                  setQuery(e.target.value);
+                }}
                 placeholder="Search or enter a destination"
               />
             </label>
@@ -141,12 +176,16 @@ export default function Home() {
                 maxLength={100}
                 list="travel-cities"
                 value={origin}
-                onChange={(e) => setOrigin(e.target.value)}
+                onFocus={() => void loadCities(origin)}
+                onChange={(e) => {
+                  setOrigin(e.target.value);
+                  setQuery(e.target.value);
+                }}
                 placeholder="Departure city"
               />
             </label>
           </div>
-          {destination && !cities[destination] && (
+          {destination && !directory[destination] && (
             <label>
               Destination time zone
               <input
@@ -266,6 +305,13 @@ export default function Home() {
           waypoint<span>.</span>
         </a>
         <div>
+          <a href="https://www.geonames.org/">City data by GeoNames</a>
+          <a
+            href="https://creativecommons.org/licenses/by/4.0/"
+            aria-label="City data license, Creative Commons Attribution 4.0"
+          >
+            CC BY 4.0
+          </a>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
         </div>

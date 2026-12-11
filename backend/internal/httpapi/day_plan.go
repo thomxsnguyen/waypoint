@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -133,10 +134,11 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, message string, s
 		providerIDs[p.ID] = p.ProviderPlaceID
 	}
 	used := map[string]bool{}
+	visited := map[string]bool{}
 	if save {
 		for _, other := range days {
 			for _, act := range other.Activities {
-				used[providerIDs[act.SavedPlaceID]] = true
+				visited[providerIDs[act.SavedPlaceID]] = true
 			}
 		}
 	}
@@ -153,6 +155,18 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, message string, s
 				occupied[j] = true
 			}
 		}
+	}
+	if save {
+		// Prefer new venues while allowing revisits when search coverage is sparse.
+		slices.SortStableFunc(places, func(l, r domain.Place) int {
+			if visited[l.ProviderPlaceID] == visited[r.ProviderPlaceID] {
+				return 0
+			}
+			if visited[l.ProviderPlaceID] {
+				return 1
+			}
+			return -1
+		})
 	}
 	candidates := make([]domain.Place, 0, 8)
 	for _, p := range places {

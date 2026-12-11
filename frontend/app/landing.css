@@ -248,3 +248,8 @@
     scroll-behavior: smooth;
   }
 }
+.land-footer div {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem 1rem;
+}
