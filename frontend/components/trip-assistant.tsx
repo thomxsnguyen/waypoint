@@ -9,6 +9,19 @@ type Intent = {
   start: string;
   minutes: number;
 };
+type DayPlan = {
+  action: "plan";
+  day_id: string;
+  date: string;
+  start: string;
+  end: string;
+  visits: {
+    provider_place_id: string;
+    name: string;
+    start: string;
+    minutes: number;
+  }[];
+};
 type Turn = { role: "You" | "Waypoint"; text: string };
 type Proposal = {
   id: string;
@@ -19,11 +32,13 @@ export function TripAssistant({
   day,
   places,
   reload,
+  onPlanSaved,
 }: {
   tripId: string;
   day: Day;
   places: SavedPlace[];
   reload: () => void;
+  onPlanSaved: (id: string) => void;
 }) {
   const api = useAPI();
   const [open, setOpen] = useState(false);
@@ -31,6 +46,7 @@ export function TripAssistant({
   const [busy, setBusy] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [plan, setPlan] = useState<DayPlan | null>(null);
   const [previous, setPrevious] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -54,6 +70,7 @@ export function TripAssistant({
     if (!message || busy) return;
     setBusy(true);
     setDraft("");
+    setPlan(null);
     setProposal(null);
     setTurns((t) => [...t, { role: "You", text: message }]);
     const names = day.activities.map(
@@ -62,7 +79,7 @@ export function TripAssistant({
         `Stop ${i + 1}`,
     );
     try {
-      const result = await api<Intent>(
+      const result = await api<Intent | DayPlan>(
         `/api/v1/trips/${tripId}/days/${day.id}/assistant`,
         json("POST", {
           message,
@@ -71,6 +88,19 @@ export function TripAssistant({
           previous,
         }),
       );
+      if (result.action === "plan") {
+        reply(
+          [
+            `Proposed day · ${result.date} · ${result.start}–${result.end}`,
+            ...result.visits.map(
+              (v) => `${v.start} · ${v.name} · ${v.minutes} min`,
+            ),
+            "Times are estimates. Check venue hours and travel time before heading out.",
+          ].join("\n"),
+        );
+        setPlan(result);
+        return;
+      }
       const index = result.stop - 1;
       const target = day.activities[index];
       if (target) setPrevious(target.id);
@@ -114,9 +144,20 @@ export function TripAssistant({
     }
   }
   async function apply() {
-    if (!proposal || busy) return;
+    if ((!proposal && !plan) || busy) return;
     setBusy(true);
     try {
+      if (plan) {
+        await api(
+          `/api/v1/days/${plan.day_id}/assistant-plan`,
+          json("POST", { visits: plan.visits }),
+        );
+        setPlan(null);
+        reply(`Saved ${plan.visits.length} stops to ${plan.date}.`);
+        onPlanSaved(plan.day_id);
+        return;
+      }
+      if (!proposal) return;
       await api(
         `/api/v1/activities/${proposal.id}`,
         json("PATCH", proposal.patch),
@@ -170,8 +211,8 @@ export function TripAssistant({
           >
             {!turns.length && (
               <p>
-                Ask what’s planned, or change a stop. Try “Move my first stop to
-                10am.”
+                Try “Plan a day of museums from 9am to 5pm,” ask about your
+                schedule, or change a stop.
               </p>
             )}
             {turns.map((t, i) => (
@@ -180,9 +221,9 @@ export function TripAssistant({
                 {t.text}
               </p>
             ))}
-            {proposal && (
+            {(proposal || plan) && (
               <button disabled={busy} onClick={apply}>
-                Apply change
+                {plan ? "Save day to itinerary" : "Apply change"}
               </button>
             )}
             {busy && <small role="status">Working…</small>}
@@ -195,7 +236,17 @@ export function TripAssistant({
               maxLength={500}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Ask about this day…"
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing
+                ) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              placeholder="Plan a day or ask a question…"
             />
             <button disabled={busy || !draft.trim()}>Send</button>
           </form>

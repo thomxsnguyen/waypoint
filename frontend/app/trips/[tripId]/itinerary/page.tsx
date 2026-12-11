@@ -314,6 +314,12 @@ export default function Itinerary() {
           day={day}
           places={places.data || []}
           reload={days.reload}
+          onPlanSaved={(id) => {
+            setDayId(id);
+            days.reload();
+            places.reload();
+            setNotice("Day plan saved.");
+          }}
         />
       )}
       {optimizing && day && (
