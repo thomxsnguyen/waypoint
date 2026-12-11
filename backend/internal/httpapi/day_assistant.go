@@ -67,6 +67,22 @@ func (a *API) dayAssistant(w http.ResponseWriter, r *http.Request) error {
 			previous = i + 1
 		}
 	}
+	switch strings.ToLower(strings.TrimRight(strings.TrimSpace(in.Message), ".!?")) {
+	case "show my schedule", "show today's schedule", "show the schedule", "what's on my itinerary", "what is my schedule":
+		lines := make([]string, 0, len(day.Activities))
+		for i, stop := range day.Activities {
+			start := "Flexible start"
+			if stop.StartTime != nil {
+				start = *stop.StartTime
+			}
+			lines = append(lines, fmt.Sprintf("%d. %s · %s · %d min", i+1, in.Names[i], start, stop.DurationMinutes))
+		}
+		if len(lines) == 0 {
+			lines = append(lines, "There are no stops scheduled for this day yet.")
+		}
+		write(w, 200, map[string]string{"action": "reply", "reply": strings.Join(lines, "\n")})
+		return nil
+	}
 	if a.ModelURL == "" || a.ModelName == "" {
 		return &domain.Error{Status: 503, Code: "MODEL_UNAVAILABLE", Message: "The trip assistant is offline."}
 	}
