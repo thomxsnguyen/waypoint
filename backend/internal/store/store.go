@@ -335,7 +335,8 @@ func lockParent(ctx context.Context, tx pgx.Tx, user, id string, activity bool) 
 	// Recheck after waiting on the parent: another transaction may have removed it.
 	var exists bool
 	if activity {
-		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM activities WHERE id=$1)`, id).Scan(&exists)
+		err = mapped(tx.QueryRow(ctx, `SELECT day_id::text FROM activities WHERE id=$1`, id).Scan(&day))
+		exists = err == nil
 	} else {
 		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM itinerary_days WHERE id=$1)`, id).Scan(&exists)
 	}
@@ -395,6 +396,7 @@ type ActivityTiming struct {
 	DurationMinutes int     `json:"duration_minutes"`
 }
 type ActivityPatch struct {
+	DayID           *string         `json:"day_id"`
 	Expected        *ActivityTiming `json:"expected,omitempty"`
 	StartTime       json.RawMessage `json:"start_time"`
 	DurationMinutes *int            `json:"duration_minutes"`
@@ -408,7 +410,8 @@ func (s *Store) UpdateActivity(ctx context.Context, user, id string, p ActivityP
 		return a, err
 	}
 	defer tx.Rollback(ctx)
-	if _, _, err = lockParent(ctx, tx, user, id, true); err != nil {
+	trip, sourceDay, err := lockParent(ctx, tx, user, id, true)
+	if err != nil {
 		return a, err
 	}
 	a, err = scanActivity(tx.QueryRow(ctx, `SELECT `+activityCols+` FROM activities WHERE id=$1`, id))
@@ -435,6 +438,24 @@ func (s *Store) UpdateActivity(ctx context.Context, user, id string, p ActivityP
 	}
 	if err = in.Validate(); err != nil {
 		return a, err
+	}
+	if p.DayID != nil && *p.DayID != sourceDay {
+		if err := validID(*p.DayID); err != nil {
+			return a, err
+		}
+		var belongs bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM itinerary_days WHERE id=$1 AND trip_id=$2)`, *p.DayID, trip).Scan(&belongs); err != nil {
+			return a, err
+		}
+		if !belongs {
+			return a, domain.NotFound()
+		}
+		if _, err = tx.Exec(ctx, `UPDATE activities SET day_id=$2, position=(SELECT count(*) FROM activities WHERE day_id=$2) WHERE id=$1`, id, *p.DayID); err != nil {
+			return a, err
+		}
+		if _, err = tx.Exec(ctx, `UPDATE activities SET position=position-1 WHERE day_id=$1 AND position>$2`, sourceDay, a.Position); err != nil {
+			return a, err
+		}
 	}
 	a, err = scanActivity(tx.QueryRow(ctx, `UPDATE activities SET start_time=$2,duration_minutes=$3,notes=$4,updated_at=now() WHERE id=$1 RETURNING `+activityCols, id, in.StartTime, in.DurationMinutes, in.Notes))
 	if err != nil {

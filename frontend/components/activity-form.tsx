@@ -1,18 +1,20 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
-import type { Activity, ActivityInput, SavedPlace } from "@/lib/types";
+import type { Activity, ActivityInput, Day, SavedPlace } from "@/lib/types";
 import { json, useAPI } from "@/lib/api";
 import { ErrorMessage } from "./ui";
 export function ActivityForm({
   activity,
   initialPlaceId,
   dayId,
+  days,
   places,
   onSaved,
 }: {
   activity?: Activity;
   initialPlaceId?: string;
   dayId: string;
+  days?: Day[];
   places: SavedPlace[];
   onSaved: () => void;
 }) {
@@ -34,11 +36,13 @@ export function ActivityForm({
     setBusy(true);
     setError("");
     const form = new FormData(e.currentTarget);
-    const body: Partial<ActivityInput> = {
+    const body: Partial<ActivityInput> & { day_id?: string } = {
       start_time: String(form.get("start_time")) || null,
       duration_minutes: Number(form.get("duration_minutes")),
       notes: String(form.get("notes")),
     };
+    if (activity && form.get("day_id") && form.get("day_id") !== dayId)
+      body.day_id = String(form.get("day_id"));
     if (!activity) body.saved_place_id = String(form.get("saved_place_id"));
     try {
       await api(
@@ -72,6 +76,18 @@ export function ActivityForm({
               <option value={p.id} key={p.id}>
                 {p.details?.name ||
                   `Saved place ${i + 1} (details unavailable)`}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {activity && days && days.length > 1 && (
+        <label>
+          Itinerary day
+          <select name="day_id" defaultValue={dayId}>
+            {days.map((d, i) => (
+              <option key={d.id} value={d.id}>
+                Day {i + 1} · {d.date}
               </option>
             ))}
           </select>

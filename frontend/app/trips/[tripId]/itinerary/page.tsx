@@ -363,6 +363,7 @@ export default function Itinerary() {
           <ActivityForm
             activity={editing === "new" ? undefined : editing}
             dayId={day.id}
+            days={days.data || []}
             places={places.data || []}
             onSaved={() => {
               setEditing(null);
