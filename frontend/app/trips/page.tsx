@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useResource } from "@/lib/api";
+import { tripLength } from "@/lib/landing-plan";
 import { dateLabel, tripStatus } from "@/lib/dates";
 import type { Trip } from "@/lib/types";
 import { ErrorMessage, Modal } from "@/components/ui";
@@ -15,6 +16,12 @@ export default function Trips() {
     `/api/v1/trips?offset=${offset}`,
   );
   const [create, setCreate] = useState(false);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("All trips");
+  const visible = (data || []).filter((trip) =>
+    (trip.name + " " + trip.destination).toLowerCase().includes(query.trim().toLowerCase()) &&
+    (status === "All trips" || tripStatus(trip.start_date, trip.end_date, trip.timezone) === status)
+  ).sort((a, b) => status === "Past" ? b.end_date.localeCompare(a.end_date) : a.start_date.localeCompare(b.start_date));
   const router = useRouter();
   return (
     <main className="container">
@@ -39,8 +46,14 @@ export default function Trips() {
           <button onClick={() => setCreate(true)}>Plan your first trip</button>
         </section>
       ) : (
+        <>
+        <div className="trip-tools">
+          <label>Find a trip<input type="search" placeholder="Trip name or destination" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+          <label>Travel dates<select value={status} onChange={(e) => setStatus(e.target.value)}>{["All trips","Upcoming","In progress","Past"].map((item) => <option key={item}>{item}</option>)}</select></label>
+        </div>
+        {!visible.length && <p role="status">No matching trips on this page.</p>}
         <div className="trip-grid">
-          {data?.map((trip, i) => (
+          {visible.map((trip, i) => (
             <Link
               key={trip.id}
               href={`/trips/${trip.id}`}
@@ -63,7 +76,7 @@ export default function Trips() {
                 </div>
                 <h2>{trip.name}</h2>
                 <p className="muted">
-                  {dateLabel(trip.start_date)} – {dateLabel(trip.end_date)}
+                  {dateLabel(trip.start_date)} – {dateLabel(trip.end_date)} · {tripLength(trip.start_date, trip.end_date)} days
                 </p>
                 <span className="text-link">
                   Open trip <span aria-hidden="true">↗</span>
@@ -71,7 +84,7 @@ export default function Trips() {
               </div>
             </Link>
           ))}
-        </div>
+        </div></>
       )}
       {(offset > 0 || data?.length === 50) && (
         <div className="actions">

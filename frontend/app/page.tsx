@@ -19,7 +19,8 @@ export default function Home() {
   const order = compact
     ? [0, ...[2, 1].sort((a, b) => distance(0, a) - distance(0, b))]
     : [0, 2, 1];
-  let minute = 540,
+  const [delay, setDelay] = useState(false);
+  let minute = delay ? 570 : 540,
     walk = 0;
   const timeline = order.map((id, i) => {
     const leg = i
@@ -54,13 +55,12 @@ export default function Home() {
         <div className="journal-copy">
           <p className="journal-label">Intelligent travel planning</p>
           <h1>
-            A sense of
+            Less planning.
             <br />
-            <em>direction.</em>
+            <em>More exploring.</em>
           </h1>
           <p>
-            Tell us where you’re headed. We’ll shape the places you want to see
-            into days that flow.
+            Your personal AI travel planner. Build, organize, and optimize your entire trip in one place.
           </p>
           <Link className="land-cta" href="/plan">
             Start planning <span>↗</span>
@@ -97,6 +97,7 @@ export default function Home() {
                 </button>
               ))}
             </div>
+            <label className="delay-demo"><input type="checkbox" checked={delay} onChange={(e) => setDelay(e.target.checked)} /> Leave 30 minutes later</label>
             {timeline.map(({ id, time }) => (
               <button
                 key={id}
@@ -137,7 +138,7 @@ export default function Home() {
               <polyline
                 points={order.map((id) => x(id) + "," + y(id)).join(" ")}
                 fill="none"
-                stroke="#126290"
+                stroke="#215840"
                 strokeWidth="4"
               />
               {order.map((id, i) => (
@@ -158,7 +159,7 @@ export default function Home() {
                     cx={x(id)}
                     cy={y(id)}
                     r={active === id ? 16 : 12}
-                    fill={active === id ? "#102c42" : "#126290"}
+                    fill={active === id ? "#232c27" : "#215840"}
                   />
                   <text
                     x={x(id)}

@@ -5,7 +5,7 @@
   background: var(--paper);
   color: var(--carbon);
   padding: 0 clamp(1.25rem, 5vw, 6rem);
-  font-family: "DM Sans", Arial, sans-serif;
+  font-family: Inter, system-ui, Arial, sans-serif;
 }
 .land-nav,
 .land-footer,
@@ -254,8 +254,8 @@
   gap: 0.4rem 1rem;
 }
 .wp-landing {
-  --carbon: #142d43;
-  --orange: #17638c;
+  --carbon: #232c27;
+  --orange: #215840;
   --paper: #f7f6ef;
 }
 .journal-hero,
@@ -276,7 +276,7 @@
   letter-spacing: 0.14em;
   font-weight: 700;
   font-size: 0.74rem;
-  color: #17638c;
+  color: #215840;
 }
 .journal h1,
 .journal h2,
@@ -288,7 +288,7 @@
   margin: 0.22em 0;
 }
 .journal h1 em {
-  color: #17638c;
+  color: #215840;
   font-weight: 400;
 }
 .journal-copy > p:not(.journal-label),
@@ -298,7 +298,7 @@
 }
 .journal .land-cta,
 .chat-page .land-cta {
-  background: #175f85;
+  background: #215840;
   margin-top: 0.8rem;
 }
 .journal figure {
@@ -312,7 +312,7 @@
   font-size: 0.8rem;
 }
 .journal figcaption span {
-  color: #526575;
+  color: #536058;
 }
 .journal-preview {
   border-top: 1px solid #9da9ab;
@@ -365,7 +365,7 @@
   padding: 1.15rem 0.25rem;
 }
 .journal-stop[aria-pressed="true"] strong {
-  color: #17638c;
+  color: #215840;
   text-decoration: underline;
 }
 .journal-stop time {
@@ -410,7 +410,7 @@
   font-size: 1rem;
 }
 .chat-sheet small {
-  color: #526575;
+  color: #536058;
 }
 @media (max-width: 740px) {
   .journal-hero,
@@ -452,7 +452,7 @@
   background: #d9dedb;
 }
 .question-progress span[data-filled="true"] {
-  background: #17638c;
+  background: #215840;
 }
 .chat-sheet .journal-label {
   font-size: 0.72rem;
@@ -475,11 +475,11 @@
   border: 1px solid #9caeb7;
   border-radius: 3px;
   background: #fffef9;
-  color: #142d43;
+  color: #232c27;
   padding: 0.75rem 1rem;
 }
 .chat-sheet input:focus-visible {
-  outline: 2px solid #17638c;
+  outline: 2px solid #215840;
   outline-offset: 2px;
 }
 .question-actions {
@@ -514,7 +514,7 @@
   margin: 0.3em 0 0.55em;
 }
 .travel-chat h1 em {
-  color: #17638c;
+  color: #215840;
 }
 .travel-thread {
   max-height: 48dvh;
@@ -555,7 +555,7 @@
   margin-top: 1rem;
 }
 .travel-composer:focus-within {
-  outline: 2px solid #17638c;
+  outline: 2px solid #215840;
   outline-offset: 2px;
 }
 .travel-composer textarea {
@@ -569,7 +569,7 @@
   font-size: 1rem;
 }
 .travel-composer button {
-  background: #175f85;
+  background: #215840;
   border: 0;
   border-radius: 7px;
   padding: 0.6rem 0.85rem;
@@ -654,3 +654,12 @@
     transform: scale(0.96);
   }
 }
+
+.journal h1, .journal h2, .travel-chat header h1 {
+  font: 650 clamp(2.5rem, 5vw, 4.75rem)/1.04 Inter, system-ui, sans-serif;
+  letter-spacing: -.055em;
+}
+.journal h2, .travel-chat header h1 {font-size: clamp(2rem, 4vw, 3rem);}
+.journal h1 em, .travel-chat h1 em {font: inherit;}
+.delay-demo {display: flex; align-items: center; gap: .6rem; padding: .75rem 0;}
+.delay-demo input {width: auto; margin: 0;}

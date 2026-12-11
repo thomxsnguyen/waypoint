@@ -80,9 +80,10 @@ export default function Planner() {
       setBusy(false);
     }
   }
+  const [preferences, setPreferences] = useState("");
   function plan() {
     try {
-      sessionStorage.setItem(planKey, JSON.stringify({ brief }));
+      sessionStorage.setItem(planKey, JSON.stringify({ brief, preferences }));
       router.push("/trips/plan");
     } catch {
       setError("Enable browser storage to continue to your itinerary.");
@@ -130,9 +131,14 @@ export default function Planner() {
         </div>
         {error && <p role="alert">{error}</p>}
         {ready && (
+          <>
+          <details><summary>Travel preferences (optional)</summary>
+            <label>Budget, interests, pace, transportation, must-see stops or reservations
+            <textarea maxLength={600} rows={3} value={preferences} onChange={(e) => setPreferences(e.target.value)} /></label>
+          </details>
           <button disabled={busy} className="land-cta" onClick={plan}>
             Plan My Trip ↗
-          </button>
+          </button></>
         )}
         {departure && !brief?.origin && (
           <p className="departure-hint">

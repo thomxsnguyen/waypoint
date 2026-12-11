@@ -8,7 +8,7 @@ export type PlanBrief = {
   companion: string;
   timezone: string;
 };
-export type PlanDraft = { brief: PlanBrief; tripId?: string };
+export type PlanDraft = { brief: PlanBrief; preferences?: string; tripId?: string };
 export function tripLength(start: string, end: string) {
   return Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1;
 }

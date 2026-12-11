@@ -28,7 +28,7 @@ export default function GeneratePlan() {
           );
         const draft: PlanDraft = JSON.parse(raw);
         const b = draft.brief;
-        const description = `Traveling from ${b.origin} to ${b.destination}. Party of ${b.travelers}. Traveling with: ${b.companion}.`;
+        const description = `Traveling from ${b.origin} to ${b.destination}. Party of ${b.travelers}. Traveling with: ${b.companion}. ${draft.preferences?.trim() || ""}`.trim();
         if (!draft.tripId) {
           const trip = await api<Trip>(
             "/api/v1/trips",
