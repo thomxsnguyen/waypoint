@@ -39,7 +39,7 @@ func (a *API) suggestions(w http.ResponseWriter, r *http.Request) error {
 func (a *API) generateText(ctx context.Context, prompt string, format any) (string, error) {
 	unavailable := &domain.Error{Status: 503, Code: "MODEL_UNAVAILABLE", Message: "The AI model is unavailable. Try again or enter the settings manually."}
 	options := map[string]any{"num_predict": 256}
-	input := map[string]any{"model": a.ModelName, "stream": false, "prompt": prompt, "options": options}
+	input := map[string]any{"model": a.ModelName, "system": waypointInstructions, "stream": false, "prompt": prompt, "options": options}
 	if format != nil {
 		input["format"] = format
 		options["temperature"] = 0
@@ -50,7 +50,7 @@ func (a *API) generateText(ctx context.Context, prompt string, format any) (stri
 	path := "/api/generate"
 	if a.OpenAIKey != "" {
 		path = "/responses"
-		input = map[string]any{"model": a.ModelName, "input": prompt, "store": false, "max_output_tokens": 1536}
+		input = map[string]any{"model": a.ModelName, "instructions": waypointInstructions, "input": prompt, "store": false, "max_output_tokens": 1536}
 		if format != nil {
 			input["text"] = map[string]any{"format": map[string]any{"type": "json_schema", "name": "waypoint_result", "strict": true, "schema": format}}
 		}

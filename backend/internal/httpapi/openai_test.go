@@ -13,15 +13,16 @@ func TestHostedPlannerResponse(t *testing.T) {
 			t.Error("incorrect hosted request")
 		}
 		var in struct {
-			Store *bool
-			Text  struct {
+			Instructions string
+			Store        *bool
+			Text         struct {
 				Format struct {
 					Strict bool
 					Type   string
 				}
 			}
 		}
-		if err := json.NewDecoder(r.Body).Decode(&in); err != nil || in.Store == nil || *in.Store || !in.Text.Format.Strict || in.Text.Format.Type != "json_schema" {
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil || in.Instructions != waypointInstructions || in.Store == nil || *in.Store || !in.Text.Format.Strict || in.Text.Format.Type != "json_schema" {
 			t.Error("incorrect structured output configuration")
 		}
 		w.Write([]byte(`{"status":"completed","output":[{"type":"reasoning"},{"type":"message","content":[{"type":"output_text","text":"{}"}]}]}`))

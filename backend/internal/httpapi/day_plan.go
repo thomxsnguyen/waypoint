@@ -67,13 +67,9 @@ func (a *API) generateLandingDay(w http.ResponseWriter, r *http.Request) error {
 		}
 		themes := []string{"local highlights and historic landmarks", "neighborhood markets and food", "parks and gardens", "art and architecture", "local culture and museums", "scenic walks", "independent shops and cafes"}
 		message := fmt.Sprintf("Plan day %d of %d in %s on %s, from 9am to 5pm. Focus on %s. Tailor the search to this group: %s", i+1, len(days), trip.Destination, day.Date, themes[i%len(themes)], trip.Description)
-		return a.buildDay(w, r, message, day, days, saveDay)
+		return a.buildDay(w, r, message, day, days, saveDay, nil)
 	}
 	return domain.NotFound()
-}
-
-func (a *API) planDay(w http.ResponseWriter, r *http.Request, message string, selected domain.Day, days []domain.Day) error {
-	return a.buildDay(w, r, message, selected, days, previewDay)
 }
 
 type planMode int
@@ -84,7 +80,7 @@ const (
 	addVisit
 )
 
-func (a *API) buildDay(w http.ResponseWriter, r *http.Request, message string, selected domain.Day, days []domain.Day, mode planMode) error {
+func (a *API) buildDay(w http.ResponseWriter, r *http.Request, message string, selected domain.Day, days []domain.Day, mode planMode, history []string) error {
 	window := explicitPlanWindow.FindStringSubmatch(message)
 	if window != nil && planClock(window[2]) <= planClock(window[1]) {
 		return domain.Invalid("The finish must be later on the same day. Did you mean 9am–5pm? Edit your message and send it again.")
@@ -94,7 +90,7 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, message string, s
 		return err
 	}
 	var spec struct{ Date, Start, End, Search string }
-	context, _ := json.Marshal(map[string]string{"selected_date": selected.Date, "trip_start": trip.StartDate, "trip_end": trip.EndDate, "destination": trip.Destination, "request": message})
+	context, _ := json.Marshal(map[string]any{"trip": currentTripContext(trip, selected), "recent_conversation": history, "request": message})
 	raw, err := a.generateText(r.Context(), `Extract a single day plan from this request. Date=YYYY-MM-DD of requested trip day, default selected_date. Start and End are 24-hour HH:MM. Keep explicit AM/PM exactly: 9pm is 21:00; 5pm is 17:00. Default window 09:00 to 17:00. Search is a short place-search phrase describing the traveler's preferred sights and area, default "top attractions". Input: `+string(context), json.RawMessage(`{"type":"object","properties":{"Date":{"type":"string"},"Start":{"type":"string"},"End":{"type":"string"},"Search":{"type":"string"}},"required":["Date","Start","End","Search"],"additionalProperties":false}`))
 	if err != nil {
 		return err

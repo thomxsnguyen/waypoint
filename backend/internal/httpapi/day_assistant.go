@@ -73,9 +73,6 @@ func (a *API) dayAssistant(w http.ResponseWriter, r *http.Request) error {
 	if !a.allow(r.Context(), "assistant:"+user(r), 1, 8) {
 		return &domain.Error{Status: 429, Code: "RATE_LIMITED", Message: "Try again in a minute."}
 	}
-	if dayPlanRequest.MatchString(in.Message) {
-		return a.planDay(w, r, in.Message, *day, days)
-	}
 	if len(in.History) > 6 {
 		return domain.Invalid("Conversation context is too long.")
 	}
@@ -83,6 +80,9 @@ func (a *API) dayAssistant(w http.ResponseWriter, r *http.Request) error {
 		if len(line) > 2000 {
 			return domain.Invalid("Conversation context is too long.")
 		}
+	}
+	if dayPlanRequest.MatchString(in.Message) {
+		return a.buildDay(w, r, in.Message, *day, days, previewDay, in.History)
 	}
 	trip, err := a.Store.Trip(r.Context(), user(r), r.PathValue("trip"))
 	if err != nil {
@@ -97,7 +97,7 @@ func (a *API) dayAssistant(w http.ResponseWriter, r *http.Request) error {
 			}
 		}
 	}
-	contextJSON, _ := json.Marshal(map[string]any{"destination": trip.Destination, "local_date": day.Date, "timezone": trip.Timezone, "stops_in_order": schedule, "previous_stop_number": previous, "request": in.Message, "recent_conversation": in.History})
+	contextJSON, _ := json.Marshal(map[string]any{"trip": currentTripContext(trip, *day), "stops_in_order": schedule, "previous_stop_number": previous, "request": in.Message, "recent_conversation": in.History})
 	prompt := `Classify the latest traveler request, using recent requests to resolve follow-ups and typos ("skip resort" can mean ski resort). swap = replace one visit to make room for the previously requested activity, select the specified stop or choose a single candidate when traveler delegates. full_day = explicitly spend the whole day at a single new activity. For both, search is the desired new venue or activity (never the old stop), or for find/add use the place search phrase. For vague requests without a known new activity choose help. For full_day use start and minutes only if explicitly requested. plan = request to build, book or plan a day of visits. add = request to include a new activity or venue in the selected day, even if phrased as a schedule change or misspelled. schedule = a question about the itinerary. edit = explicit request to change one existing stop's start time or duration. help = anything else, ambiguous target, or unsupported change. Number stops from 1. "it" can refer to previous_stop_number. Use stop 0 for the whole schedule. For edit, start is HH:MM only when requested, otherwise ""; minutes is a requested duration only, otherwise 0. Examples:
 "Can you plan a day from 9am to 5pm?" => {"action":"plan","stop":0,"start":"","minutes":0}
 "Include a ski resort" => {"action":"add","stop":0,"start":"","minutes":0}
@@ -211,10 +211,10 @@ When the last traveler request was to add a venue and the new request says "modi
 				message += ". Look after the scheduled visit, from " + t.Format("3:04pm") + " to 11:59pm."
 			}
 		}
-		return a.buildDay(w, r, message, *day, days, addVisit)
+		return a.buildDay(w, r, message, *day, days, addVisit, in.History)
 	}
 	if out.Action == "plan" {
-		return a.planDay(w, r, in.Message, *day, days)
+		return a.buildDay(w, r, in.Message, *day, days, previewDay, in.History)
 	}
 	if out.Action == "edit" {
 		if out.Stop == 0 || out.Minutes < 0 || out.Minutes > 1440 || (out.Start == "" && out.Minutes == 0) {
