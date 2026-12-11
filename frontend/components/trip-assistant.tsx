@@ -26,7 +26,9 @@ type DayPlan = {
   }[];
 };
 type Turn = { role: "You" | "Waypoint"; text: string };
+type Timing = Pick<Activity, "start_time" | "duration_minutes">;
 type Proposal = {
+  before: Timing;
   id: string;
   patch: { start_time?: string; duration_minutes?: number };
 };
@@ -53,6 +55,12 @@ export function TripAssistant({
   const [busy, setBusy] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [history, setHistory] = useState<{
+    id: string;
+    before: Timing;
+    after: Timing;
+    undone: boolean;
+  } | null>(null);
   const [plan, setPlan] = useState<DayPlan | null>(null);
   const [previous, setPrevious] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
@@ -168,7 +176,14 @@ export function TripAssistant({
           );
         }
         reply([names[index], ...changes].join("\n"));
-        setProposal({ id: target.id, patch });
+        setProposal({
+          id: target.id,
+          patch,
+          before: {
+            start_time: target.start_time,
+            duration_minutes: target.duration_minutes,
+          },
+        });
       } else if (result.action === "schedule") {
         const lines = day.activities.flatMap((a, i) =>
           !target || i === index
@@ -201,6 +216,7 @@ export function TripAssistant({
           json("POST", { visits: plan.visits, remove: plan.remove }),
         );
         setPlan(null);
+        setHistory(null);
         reply(`Saved ${plan.visits.length} stops to ${plan.date}.`);
         onPlanSaved(plan.day_id);
         return;
@@ -208,10 +224,37 @@ export function TripAssistant({
       if (!proposal) return;
       await api(
         `/api/v1/activities/${proposal.id}`,
-        json("PATCH", proposal.patch),
+        json("PATCH", { ...proposal.patch, expected: proposal.before }),
       );
+      setHistory({
+        id: proposal.id,
+        before: proposal.before,
+        after: { ...proposal.before, ...proposal.patch },
+        undone: false,
+      });
       setProposal(null);
       reply("Saved to your itinerary.");
+      reload();
+    } catch (error) {
+      reply((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function reverseEdit() {
+    if (!history || busy) return;
+    setBusy(true);
+    const { before, after, undone, id } = history;
+    try {
+      await api(
+        "/api/v1/activities/" + id,
+        json("PATCH", {
+          ...(undone ? after : before),
+          expected: undone ? before : after,
+        }),
+      );
+      setHistory({ ...history, undone: !undone });
+      reply(undone ? "Edit restored." : "Previous timing restored.");
       reload();
     } catch (error) {
       reply((error as Error).message);
@@ -279,6 +322,15 @@ export function TripAssistant({
                     ? "Add to itinerary"
                     : "Save day to itinerary"
                   : "Apply change"}
+              </button>
+            )}
+            {history && !plan && !proposal && (
+              <button
+                className="secondary small"
+                disabled={busy}
+                onClick={reverseEdit}
+              >
+                {history.undone ? "Redo timing edit" : "Undo timing edit"}
               </button>
             )}
             {busy && <small role="status">Working…</small>}

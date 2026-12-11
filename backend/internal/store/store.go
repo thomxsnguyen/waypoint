@@ -390,7 +390,12 @@ func (s *Store) AddActivity(ctx context.Context, user, day string, in domain.Act
 	return a, tx.Commit(ctx)
 }
 
+type ActivityTiming struct {
+	StartTime       *string `json:"start_time"`
+	DurationMinutes int     `json:"duration_minutes"`
+}
 type ActivityPatch struct {
+	Expected        *ActivityTiming `json:"expected,omitempty"`
 	StartTime       json.RawMessage `json:"start_time"`
 	DurationMinutes *int            `json:"duration_minutes"`
 	Notes           *string         `json:"notes"`
@@ -409,6 +414,12 @@ func (s *Store) UpdateActivity(ctx context.Context, user, id string, p ActivityP
 	a, err = scanActivity(tx.QueryRow(ctx, `SELECT `+activityCols+` FROM activities WHERE id=$1`, id))
 	if err != nil {
 		return a, err
+	}
+	if expected := p.Expected; expected != nil {
+		sameStart := a.StartTime == nil && expected.StartTime == nil || a.StartTime != nil && expected.StartTime != nil && *a.StartTime == *expected.StartTime
+		if !sameStart || expected.DurationMinutes != a.DurationMinutes {
+			return a, domain.Conflict("This stop changed. Review the current schedule and try again.")
+		}
 	}
 	in := domain.ActivityInput{SavedPlaceID: a.SavedPlaceID, StartTime: a.StartTime, DurationMinutes: a.DurationMinutes, Notes: a.Notes}
 	if p.StartTime != nil {
