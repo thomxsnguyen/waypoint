@@ -81,9 +81,53 @@ export default function Planner() {
     }
   }
   const [preferences, setPreferences] = useState("");
+  const [restored, setRestored] = useState(false);
+  const conversationKey = "waypoint.planner-conversation.v1";
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(conversationKey);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (
+          Array.isArray(saved.turns) &&
+          saved.turns.length &&
+          saved.turns.every(
+            (turn: Turn) =>
+              turn &&
+              typeof turn.text === "string" &&
+              ["Waypoint", "You"].includes(turn.speaker),
+          )
+        ) {
+          // Restore the tab-local draft once after hydration, before writing to storage.
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setTurns(saved.turns);
+          setBrief(saved.brief);
+          setReady(Boolean(saved.ready && saved.brief));
+          setQuestion(saved.question || greeting);
+          setDraft(saved.draft || "");
+          setPreferences(saved.preferences || "");
+        }
+      }
+    } catch {
+      /* Storage may be unavailable in private browsing. */
+    }
+    setRestored(true);
+  }, []);
+  useEffect(() => {
+    if (!restored || busy) return;
+    try {
+      sessionStorage.setItem(
+        conversationKey,
+        JSON.stringify({ turns, brief, ready, question, draft, preferences }),
+      );
+    } catch {
+      /* The conversation remains usable in memory. */
+    }
+  }, [restored, busy, turns, brief, ready, question, draft, preferences]);
   function plan() {
     try {
       sessionStorage.setItem(planKey, JSON.stringify({ brief, preferences }));
+      sessionStorage.removeItem(conversationKey);
       router.push("/trips/plan");
     } catch {
       setError("Enable browser storage to continue to your itinerary.");
@@ -132,13 +176,23 @@ export default function Planner() {
         {error && <p role="alert">{error}</p>}
         {ready && (
           <>
-          <details><summary>Travel preferences (optional)</summary>
-            <label>Budget, interests, pace, transportation, must-see stops or reservations
-            <textarea maxLength={600} rows={3} value={preferences} onChange={(e) => setPreferences(e.target.value)} /></label>
-          </details>
-          <button disabled={busy} className="land-cta" onClick={plan}>
-            Plan My Trip ↗
-          </button></>
+            <details>
+              <summary>Travel preferences (optional)</summary>
+              <label>
+                Budget, interests, pace, transportation, must-see stops or
+                reservations
+                <textarea
+                  maxLength={600}
+                  rows={3}
+                  value={preferences}
+                  onChange={(e) => setPreferences(e.target.value)}
+                />
+              </label>
+            </details>
+            <button disabled={busy} className="land-cta" onClick={plan}>
+              Plan My Trip ↗
+            </button>
+          </>
         )}
         {departure && !brief?.origin && (
           <p className="departure-hint">
@@ -148,6 +202,7 @@ export default function Planner() {
         )}
         <form onSubmit={send} className="travel-composer">
           <textarea
+            readOnly={busy}
             rows={2}
             maxLength={750}
             aria-label="Message Waypoint"
