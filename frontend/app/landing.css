@@ -1,0 +1,38 @@
+.wp-landing {--carbon:#202a24;--paper:#f7f5ee;--orange:#b83d21;background:var(--paper);color:var(--carbon);padding:0 clamp(1.25rem,5vw,6rem);font-family:"DM Sans",Arial,sans-serif;}
+.land-nav,.land-footer,.land-nav div,.land-footer div,.land-hero figcaption {display:flex;align-items:center;justify-content:space-between;gap:1.5rem}
+.land-nav,.land-footer {max-width:94rem;margin:auto;padding:1.15rem 0;border-bottom:1px solid #a8ac9e;font-size:.92rem;font-weight:600}
+.land-logo {font-size:2rem;letter-spacing:-.09em;line-height:1;font-weight:800}
+.land-logo span,.land-hero em,.land-intro em {color:var(--orange)}
+.land-hero,.land-planner {max-width:94rem;margin:auto;display:grid;grid-template-columns:5fr 8fr;gap:clamp(2rem,5vw,6rem);align-items:center}
+.land-hero {padding:clamp(2rem,5vw,5rem) 0}
+.land-hero h1,.land-intro h2 {font-family:"Baskerville","Times New Roman",serif;font-weight:400;letter-spacing:-.065em;line-height:.92;margin:0}
+.land-hero h1 {font-size:clamp(4.6rem,7.9vw,8.6rem)}
+.land-hero em,.land-intro em {font-weight:400}
+.land-hero-copy p,.land-intro p {max-width:31ch;margin:1.6rem 0;line-height:1.6;color:#49564e;font-size:1.06rem}
+.land-photo {height:clamp(21rem,34vw,39rem);background:url('/travel/kyoto.jpg') center 52% / cover}
+.land-hero figure {margin:0;min-width:0}
+.land-hero figcaption {font-size:.8rem;padding-top:.65rem;font-weight:600}
+.wp-landing .land-cta {display:inline-flex;align-items:center;justify-content:space-between;gap:2.5rem;background:var(--carbon);color:white;border:0;border-radius:2px;padding:.94rem 1.25rem;font-weight:600;transition:background .2s}
+.wp-landing .land-cta:hover {background:#36483b}
+.land-cta span {font-size:1.25rem}
+.land-planner {border-top:1px solid #a8ac9e;padding:clamp(2.75rem,6vw,6rem) 0;align-items:start;scroll-margin-top:1rem}
+.land-intro h2 {font-size:clamp(3.7rem,5.5vw,6rem)}
+.land-planner form {display:grid;gap:1.4rem}
+.land-pair {display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.land-planner label,.land-planner legend {margin:0;font-weight:600;font-size:.92rem}
+.land-planner fieldset {padding:0;margin:0;border:0;min-width:0}
+.land-planner legend {margin-bottom:.5rem}
+.land-planner fieldset .land-pair label {font-size:.78rem;color:#465548}
+.land-planner input:not([type=radio]) {min-width:0;border:1px solid #aab2a6;border-radius:2px;background:#fffcf6;min-height:2.9rem;font-size:1rem}
+.land-unit {display:block;position:relative}
+.land-unit span {position:absolute;right:2rem;top:.8rem;font-weight:400}
+.land-options {display:flex;gap:.5rem;flex-wrap:wrap}
+.land-options label {padding:.5rem 1rem;border:1px solid #aab2a6;cursor:pointer;position:relative}
+.land-options input {position:absolute;opacity:0;width:1px;height:1px}
+.land-options label:has(:checked) {background:#dfe8d6;border-color:#53674d}
+.land-options label:focus-within {outline:2px solid #596c43}
+.land-planner .land-cta {justify-self:end;background:var(--orange)}
+.land-footer {background:transparent;border-top:1px solid #a8ac9e;border-bottom:0;padding:1.75rem 0 5rem;color:var(--carbon)}
+@media(max-width:760px){.land-hero,.land-planner{grid-template-columns:1fr;gap:1.8rem}.land-hero h1 br{display:none}.land-hero h1 em:before{content:' '}.land-hero h1{font-size:clamp(4rem,11vw,6rem)}.land-photo{height:clamp(13rem,57vw,24rem)}.land-intro h2 br{display:none}.land-intro h2 em:before{content:' '}.land-intro p{max-width:45ch;margin-bottom:0}}
+@media(max-width:480px){.land-pair{grid-template-columns:1fr}.land-planner fieldset .land-pair{grid-template-columns:1fr 1fr}.land-nav div{gap:.85rem}.land-hero-copy p{margin:1.15rem 0}.land-options label{padding:.5rem .7rem}.land-planner .land-cta{justify-self:stretch}}
+@media(prefers-reduced-motion:no-preference){html:has(.wp-landing){scroll-behavior:smooth}}
