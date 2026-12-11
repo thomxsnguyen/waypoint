@@ -86,7 +86,7 @@ Approval IDs expire after ten minutes and become invalid on API restart.
 Errors include 400 for invalid input or exceeded mode limits, 404 for a foreign trip
 or nonmember day, 429 for route quotas, and 503 for unconfigured/timed-out routing.
 Provider response errors use 502. Budgets are 800 elements/user/minute and 4000
-per API instance/minute, charged before requests (including failures); n locations (including origin)
+per minute across replicas when Redis is configured (per instance otherwise), charged before requests (including failures); n locations (including origin)
 cost n*n elements for n>=2. Transit additionally reserves 8*activity_count elements
 for worst-case original/proposed leg rechecks. These are separate from existing API/Places limits.
 
@@ -108,12 +108,10 @@ Expired, unknown, replayed, or wrong-scope IDs return 409. A changed source
 snapshot also returns 409; obtain and review a new preview. Foreign trips return
 404. Concurrent applies of the same source serialize so only one succeeds.
 
-Approvals are held in API memory (1000 maximum, ten-minute lifetime). Restart
-invalidates them; this deployment model supports a single API instance. Capacity
-exhaustion returns 503. The snapshot conservatively includes trip metadata,
-selected-day activities, and saved places. Activity/trip timestamps detect
-edit-and-revert; saved-place notes are compared by current value. No database
-migration is needed. The itinerary comparison dialog uses this preview/approval flow.
+PostgreSQL migration 003 stores approvals with a ten-minute lifetime. Any API
+replica can apply an approval after another replica restarts. Consumption and the
+itinerary update commit together. The source snapshot includes trip metadata,
+selected-day activities, and saved places.
 
 ### Optional visiting windows
 
@@ -155,3 +153,23 @@ The heuristic may miss a different feasible route; estimates are not guarantees.
 GET /api/v1/trips/{trip}/organizer returns revision, budget (USD cents), expenses (name, category, cents), reservations (kind, name, date, reference), packing (name, packed) and destinations (strings). PUT the complete organizer with the revision returned by GET. The revision increments on success. A stale revision returns 409; fetch the latest organizer before retrying. These endpoints require the owning user. Place search accepts an optional destination query parameter and defaults to the trip's primary destination.
 
 GET /api/v1/trips/{trip}/suggestions reports whether a model is configured. POST requests destination-based activity ideas, returning text. An unconfigured or unavailable provider returns 503. Suggestions are limited to five per user per minute.
+
+## Background jobs
+
+Submit to `POST /api/v1/trips/{trip}/jobs` with the trip owner's bearer token.
+Every submission requires a UUID in `request_id`. Retry the identical payload
+with that UUID after a connection failure. HTTP 202 returns `{"data":{"id":"…"}}`.
+Reusing the UUID with different input returns 409. A disabled worker deployment
+returns 503 on submission.
+
+| kind | Additional fields | Committed effect |
+| --- | --- | --- |
+| generate | None | Distributes unscheduled saved places across empty days. |
+| optimize | day (itinerary day UUID) | Schedules a feasible walking route within 09:00–18:00, preserving fixed starts. |
+| gmail | message_id (Gmail API ID), date (YYYY-MM-DD), category (Hotel, Flight or Activity) | Adds a reservation from the message subject. Reimporting the same message ID for the trip skips the insert. |
+
+`GET /api/v1/trips/{trip}/jobs` returns `data.enabled` and the 50 most recent
+jobs. Each item has `id`, `kind`, `status`, and `detail`. The status is
+`queued` until the worker commits `completed` or `failed`. The API request ID
+in the response header identifies the submission in the API logs. Its log entry
+carries the job UUID used in worker logs.
