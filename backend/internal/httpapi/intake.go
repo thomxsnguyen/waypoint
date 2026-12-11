@@ -23,6 +23,8 @@ type intakeBrief struct {
 	Timezone    string `json:"timezone"`
 }
 
+var fromCity = regexp.MustCompile(`(?i)\bfrom\s+([\p{L}][\p{L} .'-]*?)(?:\s+(?:on|starting|to|for|with|in|next)\b|[,.!?]|$)`)
+
 var calendarCue = regexp.MustCompile(`(?i)\b(?:today|tomorrow|yesterday|weekend|next|this|monday|tuesday|wednesday|thursday|friday|saturday|sunday|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|\d{1,4}[-/]\d{1,2}|\d{1,2}(?:st|nd|rd|th))\b`)
 var durationCue = regexp.MustCompile(`(?i)\b(a|one|two|three|four|five|six|seven|\d{1,3})\s+(day|week)s?\b`)
 var endCue = regexp.MustCompile(`(?i)\b(?:through|until|return|ending|end|to\s+\d)\b|\d\s*[-–]\s*\d{1,2}\b`)
@@ -56,6 +58,11 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 	var b intakeBrief
 	if json.Unmarshal([]byte(raw), &b) != nil {
 		return domain.Invalid("I couldn’t read that answer. Could you rephrase it?")
+	}
+	if match := fromCity.FindStringSubmatch(in.Message); match != nil {
+		b.Origin = strings.TrimSpace(match[1])
+	} else if b.Origin != in.Brief.Origin && !strings.Contains(strings.ToLower(in.Message), strings.ToLower(b.Origin)) {
+		b.Origin = in.Brief.Origin
 	}
 	// Ground calendar dates in the traveler's message; a duration alone has no departure date.
 	if !calendarCue.MatchString(in.Message) {
