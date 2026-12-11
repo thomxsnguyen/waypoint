@@ -26,7 +26,12 @@ func validID(id string) error {
 }
 func (s *Store) User(ctx context.Context, subject string) (string, error) {
 	var id string
-	err := s.Pool.QueryRow(ctx, `INSERT INTO users(auth_provider_id) VALUES($1) ON CONFLICT(auth_provider_id) DO UPDATE SET auth_provider_id=EXCLUDED.auth_provider_id RETURNING id`, subject).Scan(&id)
+	err := s.Pool.QueryRow(ctx, `SELECT id FROM users WHERE auth_provider_id=$1`, subject).Scan(&id)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return id, err
+	}
+	// Concurrent first requests converge on the same provider identity.
+	err = s.Pool.QueryRow(ctx, `INSERT INTO users(auth_provider_id) VALUES($1) ON CONFLICT(auth_provider_id) DO UPDATE SET auth_provider_id=EXCLUDED.auth_provider_id RETURNING id`, subject).Scan(&id)
 	return id, err
 }
 

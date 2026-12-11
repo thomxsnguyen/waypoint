@@ -24,7 +24,12 @@ export default function Itinerary() {
   );
   const places = useResource<SavedPlace[]>(`/api/v1/trips/${trip.id}/places`);
   const params = useSearchParams();
-  const [dayId, setDayId] = useState(params.get("day") || "");
+  const dayId = params.get("day") || "";
+  function setDayId(id:string) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("day", id);
+    window.history.replaceState(null, "", url);
+  }
   const [selected, setSelected] = useState<string | null>(null);
   const [mapOpen, setMapOpen] = useState(true);
   const [editing, setEditing] = useState<Activity | "new" | null>(null);
@@ -57,7 +62,7 @@ export default function Itinerary() {
     if (selected)
       document
         .getElementById(`activity-${selected}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        ?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "nearest" });
   }, [selected]);
   async function mutate(path: string, method: string, body?: unknown) {
     setBusy(true);
