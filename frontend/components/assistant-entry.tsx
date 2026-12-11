@@ -120,7 +120,7 @@ export function AssistantEntry({
     setDraft("");
     if (
       (pending || created) &&
-      /^(?:yes|ok(?:ay)?|sure|(?:can you )?continue|go ahead|create it)[.!? ]*$/i.test(
+      /^(?:yes|ok(?:ay)?|sure|(?:can you )?continue|go ahead|create it|(?:ok(?:ay)?[, ]+)?(?:please )?plan it(?: for me)?)[.!? ]*$/i.test(
         message,
       )
     ) {
@@ -152,7 +152,7 @@ export function AssistantEntry({
           setCreated(null);
           setPlans([]);
           setPending(result);
-          response = `I can create a new trip to ${result.destination} for ${result.start_date} through ${result.end_date} (${result.timezone}) and suggest stops for its first two days. Shall I continue?`;
+          response = `Proposed trip to ${result.destination} for ${result.start_date} through ${result.end_date} (${result.timezone}). Shall I create it and suggest stops for the first two days? You can also change the dates.`;
         } else {
           setPending(null);
           response = result.reply;
