@@ -440,11 +440,6 @@ export function OptimizationDialog({
           </button>
         </section>
       )}
-      <div className="actions">
-        <button className="secondary" disabled={busy} onClick={onClose}>
-          Cancel
-        </button>
-      </div>
       {busy && <p role="status">Working on your schedule…</p>}
     </Modal>
   );
