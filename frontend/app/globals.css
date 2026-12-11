@@ -1169,3 +1169,11 @@ footer a {
 .container .overview-hero h2, .container .section-heading h2 {font-size: clamp(1.5rem, 3vw, 2.2rem);}
 .trip-tools {display:flex; flex-wrap:wrap; gap:1rem; margin-block:1rem;}
 .trip-tools label {flex:1 1 12rem;}
+.workspace-controls {display:flex; align-items:center; flex-wrap:wrap; gap:1rem; margin-block:.75rem;}
+.scenario {padding:1rem; margin-block:1.25rem;}
+summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
+.scenario fieldset {border:0; padding:0; display:grid; grid-template-columns:2fr 2fr 1fr; gap:.75rem;}
+@media (max-width:680px) {
+  .scenario fieldset {grid-template-columns:1fr;}
+  .workspace-controls a, .workspace-controls button {min-height:44px; display:inline-flex; align-items:center;}
+}

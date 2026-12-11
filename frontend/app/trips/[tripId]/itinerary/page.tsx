@@ -7,6 +7,7 @@ import { useTrip } from "@/components/trip-context";
 import { ActivityForm } from "@/components/activity-form";
 import { PlaceThumbnail } from "@/components/place-thumbnail";
 import { TripAssistant } from "@/components/trip-assistant";
+import { DayScenario } from "@/components/day-scenario";
 import { DayMap } from "@/components/day-map";
 import { ErrorMessage, Modal } from "@/components/ui";
 import { GoogleAttribution, PlaceInfo } from "@/components/place-info";
@@ -24,6 +25,7 @@ export default function Itinerary() {
   const params = useSearchParams();
   const [dayId, setDayId] = useState(params.get("day") || "");
   const [selected, setSelected] = useState<string | null>(null);
+  const [mapOpen, setMapOpen] = useState(true);
   const [editing, setEditing] = useState<Activity | "new" | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -74,22 +76,12 @@ export default function Itinerary() {
   function move(index: number, direction: number) {
     if (!day) return;
     const ids = day.activities.map((a) => a.id);
-    [ids[index], ids[index + direction]] = [ids[index + direction], ids[index]];
+    const [moved] = ids.splice(index, 1);
+    ids.splice(index + direction, 0, moved);
     void mutate(`/api/v1/days/${day.id}/order`, "PUT", { activity_ids: ids });
   }
   return (
     <>
-      <section id="discover" aria-label="Discover and save places">
-        <DiscoverPlaces
-          saved={places}
-          days={days}
-          dayId={day?.id || ""}
-          onScheduled={(id) => {
-            setDayId(id);
-            days.reload();
-          }}
-        />
-      </section>
       <section id="schedule" aria-label="Daily itinerary">
         <div className="section-heading">
           <div>
@@ -133,161 +125,218 @@ export default function Itinerary() {
           <p role="status">Loading itinerary…</p>
         ) : (
           day && (
-            <div className="itinerary-grid">
-              <section>
-                <div className="row day-heading">
-                  <h3>
-                    {dateLabel(day.date, {
-                      weekday: "long",
-                      month: "long",
-                      day: "numeric",
-                    })}
-                  </h3>
-                  <button
-                    className="small"
-                    disabled={!places.data?.length || busy}
-                    onClick={() => setEditing("new")}
-                  >
-                    ＋ Add activity
-                  </button>
-                </div>
-                <p className="success save-status" role="status">
-                  {busy ? "Saving…" : notice}
-                </p>
-                {day.activities.length === 0 ? (
-                  <div className="empty panel">
-                    <span className="empty-icon" aria-hidden="true">
-                      ↗
-                    </span>
-                    <h3>A fresh day, all yours.</h3>
-                    <p>
-                      Add a place from your saved collection to start this day.
-                    </p>
-                    {!places.data?.length && (
-                      <Link className="text-link" href="#discover">
-                        Discover places →
-                      </Link>
-                    )}
+            <>
+              <div className="workspace-controls">
+                <a className="text-link" href="#discover">
+                  Explore places
+                </a>
+                <a className="text-link" href="#simulation">
+                  Simulation
+                </a>
+                <button
+                  className="secondary small"
+                  aria-expanded={mapOpen}
+                  onClick={() => setMapOpen(!mapOpen)}
+                >
+                  {mapOpen ? "Hide map" : "Show map"}
+                </button>
+              </div>
+              <div className={mapOpen ? "itinerary-grid" : "timeline-only"}>
+                <section>
+                  <div className="row day-heading">
+                    <h3>
+                      {dateLabel(day.date, {
+                        weekday: "long",
+                        month: "long",
+                        day: "numeric",
+                      })}
+                    </h3>
+                    <button
+                      className="small"
+                      disabled={!places.data?.length || busy}
+                      onClick={() => setEditing("new")}
+                    >
+                      ＋ Add activity
+                    </button>
                   </div>
-                ) : (
-                  <ol className="activity-list">
-                    {day.activities.map((activity, i) => {
-                      const p = placeById.get(activity.saved_place_id);
-                      return (
-                        <li
-                          key={activity.id}
-                          id={`activity-${activity.id}`}
-                          className={`activity-card panel ${selected === activity.id ? "selected" : ""}`}
-                        >
-                          <div className="activity-top">
-                            <span className="stop-number">{i + 1}</span>
-                            <button
-                              className="activity-title"
-                              aria-pressed={selected === activity.id}
-                              onClick={() => setSelected(activity.id)}
-                            >
-                              {p?.details?.name ||
-                                "Saved place (details unavailable)"}
-                            </button>
-                            <span className="activity-time">
-                              {activity.start_time || "Any time"}
-                            </span>
-                          </div>
-                          <div className="activity-body">
-                            {p?.details ? (
-                              <div className="activity-place">
-                                {p.details.photo && (
-                                  <PlaceThumbnail
-                                    key={p.details.photo.name}
-                                    place={p.details}
-                                  />
-                                )}
-                                <div>
-                                  <PlaceInfo
-                                    destination={trip.destination}
-                                    place={p.details}
-                                  />
+                  <p className="success save-status" role="status">
+                    {busy ? "Saving…" : notice}
+                  </p>
+                  {day.activities.length === 0 ? (
+                    <div className="empty panel">
+                      <span className="empty-icon" aria-hidden="true">
+                        ↗
+                      </span>
+                      <h3>A fresh day, all yours.</h3>
+                      <p>
+                        Add a place from your saved collection to start this
+                        day.
+                      </p>
+                      {!places.data?.length && (
+                        <Link className="text-link" href="#discover">
+                          Discover places →
+                        </Link>
+                      )}
+                    </div>
+                  ) : (
+                    <ol className="activity-list">
+                      {day.activities.map((activity, i) => {
+                        const p = placeById.get(activity.saved_place_id);
+                        return (
+                          <li
+                            key={activity.id}
+                            draggable={!busy}
+                            onDragStart={(e) =>
+                              e.dataTransfer.setData(
+                                "application/x-waypoint-stop",
+                                activity.id,
+                              )
+                            }
+                            onDragOver={(e) => e.preventDefault()}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              const from = day.activities.findIndex(
+                                (a) =>
+                                  a.id ===
+                                  e.dataTransfer.getData(
+                                    "application/x-waypoint-stop",
+                                  ),
+                              );
+                              if (!busy && from >= 0 && from !== i)
+                                move(from, i - from);
+                            }}
+                            id={`activity-${activity.id}`}
+                            className={`activity-card panel ${selected === activity.id ? "selected" : ""}`}
+                          >
+                            <div className="activity-top">
+                              <span className="stop-number">{i + 1}</span>
+                              <button
+                                className="activity-title"
+                                aria-pressed={selected === activity.id}
+                                onClick={() => setSelected(activity.id)}
+                              >
+                                {p?.details?.name ||
+                                  "Saved place (details unavailable)"}
+                              </button>
+                              <span className="activity-time">
+                                {activity.start_time || "Any time"}
+                              </span>
+                            </div>
+                            <div className="activity-body">
+                              {p?.details ? (
+                                <div className="activity-place">
+                                  {p.details.photo && (
+                                    <PlaceThumbnail
+                                      key={p.details.photo.name}
+                                      place={p.details}
+                                    />
+                                  )}
+                                  <div>
+                                    <PlaceInfo
+                                      destination={trip.destination}
+                                      place={p.details}
+                                    />
+                                  </div>
+                                </div>
+                              ) : (
+                                <p className="muted">
+                                  Place details are unavailable. You can still
+                                  edit this activity.
+                                </p>
+                              )}
+                              <span className="duration">
+                                ◷ {activity.duration_minutes} min
+                              </span>
+                              {activity.notes && (
+                                <p className="note">{activity.notes}</p>
+                              )}
+                              {crossesMidnight(
+                                activity.start_time,
+                                activity.duration_minutes,
+                              ) && (
+                                <p className="warning">
+                                  This activity ends after midnight. It stays on
+                                  this day.
+                                </p>
+                              )}
+                              <div className="activity-actions">
+                                <div className="actions">
+                                  <button
+                                    className="small quiet"
+                                    onClick={() => setEditing(activity)}
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    className="small quiet danger"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      mutate(
+                                        `/api/v1/activities/${activity.id}`,
+                                        "DELETE",
+                                      )
+                                    }
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                                <div className="actions">
+                                  <button
+                                    className="icon-button"
+                                    aria-label={`Move activity ${i + 1} up`}
+                                    disabled={i === 0 || busy}
+                                    onClick={() => move(i, -1)}
+                                  >
+                                    ↑
+                                  </button>
+                                  <button
+                                    className="icon-button"
+                                    aria-label={`Move activity ${i + 1} down`}
+                                    disabled={
+                                      i === day.activities.length - 1 || busy
+                                    }
+                                    onClick={() => move(i, 1)}
+                                  >
+                                    ↓
+                                  </button>
                                 </div>
                               </div>
-                            ) : (
-                              <p className="muted">
-                                Place details are unavailable. You can still
-                                edit this activity.
-                              </p>
-                            )}
-                            <span className="duration">
-                              ◷ {activity.duration_minutes} min
-                            </span>
-                            {activity.notes && (
-                              <p className="note">{activity.notes}</p>
-                            )}
-                            {crossesMidnight(
-                              activity.start_time,
-                              activity.duration_minutes,
-                            ) && (
-                              <p className="warning">
-                                This activity ends after midnight. It stays on
-                                this day.
-                              </p>
-                            )}
-                            <div className="activity-actions">
-                              <div className="actions">
-                                <button
-                                  className="small quiet"
-                                  onClick={() => setEditing(activity)}
-                                >
-                                  Edit
-                                </button>
-                                <button
-                                  className="small quiet danger"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    mutate(
-                                      `/api/v1/activities/${activity.id}`,
-                                      "DELETE",
-                                    )
-                                  }
-                                >
-                                  Remove
-                                </button>
-                              </div>
-                              <div className="actions">
-                                <button
-                                  className="icon-button"
-                                  aria-label={`Move activity ${i + 1} up`}
-                                  disabled={i === 0 || busy}
-                                  onClick={() => move(i, -1)}
-                                >
-                                  ↑
-                                </button>
-                                <button
-                                  className="icon-button"
-                                  aria-label={`Move activity ${i + 1} down`}
-                                  disabled={
-                                    i === day.activities.length - 1 || busy
-                                  }
-                                  onClick={() => move(i, 1)}
-                                >
-                                  ↓
-                                </button>
-                              </div>
                             </div>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ol>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
+                  <GoogleAttribution />
+                </section>
+                {mapOpen && (
+                  <DayMap
+                    activities={markers}
+                    selected={selected}
+                    onSelect={setSelected}
+                  />
                 )}
-                <GoogleAttribution />
-              </section>
-              <DayMap
-                activities={markers}
-                selected={selected}
-                onSelect={setSelected}
+              </div>
+              <DayScenario
+                key={day.id}
+                day={day}
+                places={placeById}
+                reload={days.reload}
               />
-            </div>
+            </>
           )
         )}
+      </section>
+      <section id="discover" aria-label="Discover and save places">
+        <DiscoverPlaces
+          saved={places}
+          days={days}
+          dayId={day?.id || ""}
+          onScheduled={(id) => {
+            setDayId(id);
+            days.reload();
+          }}
+        />
       </section>
       {day && (
         <TripAssistant

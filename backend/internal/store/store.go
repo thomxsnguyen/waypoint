@@ -37,15 +37,22 @@ func scanTrip(row pgx.Row) (domain.Trip, error) {
 	err := row.Scan(&t.ID, &t.Name, &t.Destination, &t.StartDate, &t.EndDate, &t.Timezone, &t.Description)
 	return t, mapped(err)
 }
-func (s *Store) Trips(ctx context.Context, user string, offset int) ([]domain.Trip, error) {
-	rows, err := s.Pool.Query(ctx, `SELECT `+tripCols+` FROM trips WHERE user_id=$1 ORDER BY start_date,id LIMIT 50 OFFSET $2`, user, offset)
+
+type TripSummary struct {
+	domain.Trip
+	PlannedDays int `json:"planned_days"`
+}
+
+func (s *Store) Trips(ctx context.Context, user string, offset int) ([]TripSummary, error) {
+	rows, err := s.Pool.Query(ctx, `SELECT `+tripCols+`, (SELECT count(*) FROM itinerary_days d WHERE d.trip_id=trips.id AND EXISTS (SELECT 1 FROM activities a WHERE a.day_id=d.id)) FROM trips WHERE user_id=$1 ORDER BY start_date,id LIMIT 50 OFFSET $2`, user, offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	out := []domain.Trip{}
+	out := []TripSummary{}
 	for rows.Next() {
-		t, err := scanTrip(rows)
+		var t TripSummary
+		err := rows.Scan(&t.ID, &t.Name, &t.Destination, &t.StartDate, &t.EndDate, &t.Timezone, &t.Description, &t.PlannedDays)
 		if err != nil {
 			return nil, err
 		}

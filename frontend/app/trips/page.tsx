@@ -12,16 +12,27 @@ import { AssistantEntry } from "@/components/assistant-entry";
 import { TripForm } from "@/components/trip-form";
 export default function Trips() {
   const [offset, setOffset] = useState(0);
-  const { data, error, loading, reload } = useResource<Trip[]>(
-    `/api/v1/trips?offset=${offset}`,
-  );
+  const { data, error, loading, reload } = useResource<
+    (Trip & { planned_days?: number })[]
+  >(`/api/v1/trips?offset=${offset}`);
   const [create, setCreate] = useState(false);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All trips");
-  const visible = (data || []).filter((trip) =>
-    (trip.name + " " + trip.destination).toLowerCase().includes(query.trim().toLowerCase()) &&
-    (status === "All trips" || tripStatus(trip.start_date, trip.end_date, trip.timezone) === status)
-  ).sort((a, b) => status === "Past" ? b.end_date.localeCompare(a.end_date) : a.start_date.localeCompare(b.start_date));
+  const visible = (data || [])
+    .filter(
+      (trip) =>
+        (trip.name + " " + trip.destination)
+          .toLowerCase()
+          .includes(query.trim().toLowerCase()) &&
+        (status === "All trips" ||
+          (status === "Draft" && trip.planned_days === 0) ||
+          tripStatus(trip.start_date, trip.end_date, trip.timezone) === status),
+    )
+    .sort((a, b) =>
+      status === "Past"
+        ? b.end_date.localeCompare(a.end_date)
+        : a.start_date.localeCompare(b.start_date),
+    );
   const router = useRouter();
   return (
     <main className="container">
@@ -47,44 +58,82 @@ export default function Trips() {
         </section>
       ) : (
         <>
-        <div className="trip-tools">
-          <label>Find a trip<input type="search" placeholder="Trip name or destination" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
-          <label>Travel dates<select value={status} onChange={(e) => setStatus(e.target.value)}>{["All trips","Upcoming","In progress","Past"].map((item) => <option key={item}>{item}</option>)}</select></label>
-        </div>
-        {!visible.length && <p role="status">No matching trips on this page.</p>}
-        <div className="trip-grid">
-          {visible.map((trip, i) => (
-            <Link
-              key={trip.id}
-              href={`/trips/${trip.id}`}
-              className="trip-card"
-            >
-              <div className={`trip-art art-${i % 3}`} aria-hidden="true">
-                <span>W / {String(offset + i + 1).padStart(2, "0")}</span>
-                <div className="sun" />
-                <div className="terrain terrain-back" />
-                <div className="terrain" />
-                <DestinationPhoto key={trip.destination} destination={trip.destination} />
-                <span className="art-caption">{trip.destination}</span>
-              </div>
-              <div className="trip-card-body">
-                <div className="row">
-                  <span className="eyebrow">{trip.destination}</span>
-                  <span className="badge">
-                    {tripStatus(trip.start_date, trip.end_date, trip.timezone)}
+          <div className="trip-tools">
+            <label>
+              Find a trip
+              <input
+                type="search"
+                placeholder="Trip name or destination"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+            <label>
+              Travel dates
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+              >
+                {["All trips", "Draft", "Upcoming", "In progress", "Past"].map(
+                  (item) => (
+                    <option key={item}>{item}</option>
+                  ),
+                )}
+              </select>
+            </label>
+          </div>
+          {!visible.length && (
+            <p role="status">No matching trips on this page.</p>
+          )}
+          <div className="trip-grid">
+            {visible.map((trip, i) => (
+              <Link
+                key={trip.id}
+                href={`/trips/${trip.id}`}
+                className="trip-card"
+              >
+                <div className={`trip-art art-${i % 3}`} aria-hidden="true">
+                  <span>W / {String(offset + i + 1).padStart(2, "0")}</span>
+                  <div className="sun" />
+                  <div className="terrain terrain-back" />
+                  <div className="terrain" />
+                  <DestinationPhoto
+                    key={trip.destination}
+                    destination={trip.destination}
+                  />
+                  <span className="art-caption">{trip.destination}</span>
+                </div>
+                <div className="trip-card-body">
+                  <div className="row">
+                    <span className="eyebrow">{trip.destination}</span>
+                    <span className="badge">
+                      {tripStatus(
+                        trip.start_date,
+                        trip.end_date,
+                        trip.timezone,
+                      )}
+                    </span>
+                  </div>
+                  <h2>{trip.name}</h2>
+                  <p className="muted">
+                    {dateLabel(trip.start_date)} – {dateLabel(trip.end_date)} ·{" "}
+                    {tripLength(trip.start_date, trip.end_date)} days
+                  </p>
+                  {trip.planned_days !== undefined && (
+                    <p>
+                      {trip.planned_days
+                        ? `${trip.planned_days} of ${tripLength(trip.start_date, trip.end_date)} days planned`
+                        : "Draft · No activities yet"}
+                    </p>
+                  )}
+                  <span className="text-link">
+                    Open trip <span aria-hidden="true">↗</span>
                   </span>
                 </div>
-                <h2>{trip.name}</h2>
-                <p className="muted">
-                  {dateLabel(trip.start_date)} – {dateLabel(trip.end_date)} · {tripLength(trip.start_date, trip.end_date)} days
-                </p>
-                <span className="text-link">
-                  Open trip <span aria-hidden="true">↗</span>
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div></>
+              </Link>
+            ))}
+          </div>
+        </>
       )}
       {(offset > 0 || data?.length === 50) && (
         <div className="actions">

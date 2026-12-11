@@ -147,6 +147,7 @@ function Workspace({ id }: { id: string }) {
           >
             <Amount label="Budget (USD)" min={0} />
           </EntryForm>
+          {o.expenses.length > 0 && <details><summary>Spending by category</summary><dl>{Array.from(new Set(o.expenses.map((e) => e.category))).map((category) => <div key={category}><dt>{category}</dt><dd>{money(o.expenses.filter((e) => e.category === category).reduce((total, e) => total + e.cents, 0))}</dd></div>)}</dl></details>}
           <h4>Expenses</h4>
           <Rows
             items={o.expenses.map(
