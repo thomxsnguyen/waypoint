@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"waypoint/internal/domain"
@@ -20,6 +22,10 @@ type intakeBrief struct {
 	Companion   string `json:"companion"`
 	Timezone    string `json:"timezone"`
 }
+
+var calendarCue = regexp.MustCompile(`(?i)\b(?:today|tomorrow|yesterday|weekend|next|this|monday|tuesday|wednesday|thursday|friday|saturday|sunday|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|\d{1,4}[-/]\d{1,2}|\d{1,2}(?:st|nd|rd|th))\b`)
+var durationCue = regexp.MustCompile(`(?i)\b(a|one|two|three|four|five|six|seven|\d{1,3})\s+(day|week)s?\b`)
+var endCue = regexp.MustCompile(`(?i)\b(?:through|until|return|ending|end|to\s+\d)\b|\d\s*[-–]\s*\d{1,2}\b`)
 
 func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
@@ -50,6 +56,25 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 	var b intakeBrief
 	if json.Unmarshal([]byte(raw), &b) != nil {
 		return domain.Invalid("I couldn’t read that answer. Could you rephrase it?")
+	}
+	// Ground calendar dates in the traveler's message; a duration alone has no departure date.
+	if !calendarCue.MatchString(in.Message) {
+		b.Start = in.Brief.Start
+		b.End = in.Brief.End
+	}
+	duration := in.Brief.Days
+	if match := durationCue.FindStringSubmatch(strings.ToLower(in.Message)); match != nil {
+		duration, _ = strconv.Atoi(match[1])
+		if duration == 0 {
+			duration = map[string]int{"a": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7}[match[1]]
+		}
+		if match[2] == "week" {
+			duration *= 7
+		}
+	}
+	if duration > 0 && !endCue.MatchString(in.Message) {
+		b.Days = duration
+		b.End = ""
 	}
 	start, se := time.Parse(time.DateOnly, b.Start)
 	end, ee := time.Parse(time.DateOnly, b.End)
