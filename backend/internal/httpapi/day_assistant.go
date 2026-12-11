@@ -13,6 +13,7 @@ import (
 )
 
 type assistantIntent struct {
+	Reply   string `json:"reply"`
 	Search  string `json:"search"`
 	Action  string `json:"action"`
 	Stop    int    `json:"stop"`
@@ -83,15 +84,28 @@ func (a *API) dayAssistant(w http.ResponseWriter, r *http.Request) error {
 			return domain.Invalid("Conversation context is too long.")
 		}
 	}
-	contextJSON, _ := json.Marshal(map[string]any{"stops_in_order": in.Names, "previous_stop_number": previous, "request": in.Message, "recent_traveler_requests": in.History})
-	prompt := `Classify the latest traveler request, using recent requests to resolve follow-ups and typos ("skip resort" can mean ski resort). swap = replace one visit to make room for the previously requested activity, select the specified stop or choose a single candidate when traveler delegates. full_day = explicitly spend the whole day at a single new activity. For both, search is the desired new venue or activity (never the old stop), otherwise empty. For vague requests without a known new activity choose help. For full_day use start and minutes only if explicitly requested. plan = request to build, book or plan a day of visits. add = request to include a new activity or venue in the selected day, even if phrased as a schedule change or misspelled. schedule = a question about the itinerary. edit = explicit request to change one existing stop's start time or duration. help = anything else, ambiguous target, or unsupported change. Number stops from 1. "it" can refer to previous_stop_number. Use stop 0 for the whole schedule. For edit, start is HH:MM only when requested, otherwise ""; minutes is a requested duration only, otherwise 0. Examples:
+	trip, err := a.Store.Trip(r.Context(), user(r), r.PathValue("trip"))
+	if err != nil {
+		return err
+	}
+	schedule := make([]map[string]any, len(day.Activities))
+	for i, act := range day.Activities {
+		schedule[i] = map[string]any{"name": in.Names[i], "start": act.StartTime, "duration_minutes": act.DurationMinutes}
+		if act.StartTime != nil {
+			if t, e := time.Parse("15:04", *act.StartTime); e == nil {
+				schedule[i]["end"] = t.Add(time.Duration(act.DurationMinutes) * time.Minute).Format("15:04")
+			}
+		}
+	}
+	contextJSON, _ := json.Marshal(map[string]any{"destination": trip.Destination, "local_date": day.Date, "timezone": trip.Timezone, "stops_in_order": schedule, "previous_stop_number": previous, "request": in.Message, "recent_conversation": in.History})
+	prompt := `Classify the latest traveler request, using recent requests to resolve follow-ups and typos ("skip resort" can mean ski resort). swap = replace one visit to make room for the previously requested activity, select the specified stop or choose a single candidate when traveler delegates. full_day = explicitly spend the whole day at a single new activity. For both, search is the desired new venue or activity (never the old stop), or for find/add use the place search phrase. For vague requests without a known new activity choose help. For full_day use start and minutes only if explicitly requested. plan = request to build, book or plan a day of visits. add = request to include a new activity or venue in the selected day, even if phrased as a schedule change or misspelled. schedule = a question about the itinerary. edit = explicit request to change one existing stop's start time or duration. help = anything else, ambiguous target, or unsupported change. Number stops from 1. "it" can refer to previous_stop_number. Use stop 0 for the whole schedule. For edit, start is HH:MM only when requested, otherwise ""; minutes is a requested duration only, otherwise 0. Examples:
 "Can you plan a day from 9am to 5pm?" => {"action":"plan","stop":0,"start":"","minutes":0}
 "Include a ski resort" => {"action":"add","stop":0,"start":"","minutes":0}
 "Move the first stop to 9am" => {"action":"edit","stop":1,"start":"09:00","minutes":0}
 "Spend an hour at the second stop" => {"action":"edit","stop":2,"start":"","minutes":60}
 "What is planned today?" => {"action":"schedule","stop":0,"start":"","minutes":0}
-When the last traveler request was to add a venue and the new request says "modify the schedule stop if needed" or "change the existing", that grants discretion to swap one stop. Return swap, a valid stop number and the prior requested venue as search. If they ask for the "full time" or "ful time" at that activity, return full_day and its search. Example follow-up after asking for a pottery studio: "modify existing if needed" => {"search":"pottery studio","action":"swap","stop":1,"start":"","minutes":0}. Never invent missing values. Input: ` + string(contextJSON)
-	schema := json.RawMessage(`{"type":"object","properties":{"search":{"type":"string"},"action":{"type":"string","enum":["plan","add","swap","full_day","schedule","edit","help"]},"stop":{"type":"integer","minimum":0,"maximum":20},"start":{"type":"string"},"minutes":{"type":"integer","minimum":0,"maximum":1440}},"required":["search","action","stop","start","minutes"],"additionalProperties":false}`)
+When the last traveler request was to add a venue and the new request says "modify the schedule stop if needed" or "change the existing", that grants discretion to swap one stop. Return swap, a valid stop number and the prior requested venue as search. If they ask for the "full time" or "ful time" at that activity, return full_day and its search. Example follow-up after asking for a pottery studio: "modify existing if needed" => {"search":"pottery studio","action":"swap","stop":1,"start":"","minutes":0}. find = traveler asks to find, recommend or compare places; this is a read-only lookup even if they mention after a visit. Example: "after skiing can you find stores so we can make dinner?" means find grocery stores, stop=the ski visit. For find/add, stop is the existing visit to go AFTER if applicable, otherwise 0. Use both sides of recent_conversation to resolve references such as "the second store". For add, search names the chosen place. For help or clarification put a useful short conversational answer in reply, grounded in the schedule. Do not invent venues, hours or availability; use find for venue recommendations. Otherwise reply is empty. Never invent missing values. Input: ` + string(contextJSON)
+	schema := json.RawMessage(`{"type":"object","properties":{"reply":{"type":"string"},"search":{"type":"string"},"action":{"type":"string","enum":["find","plan","add","swap","full_day","schedule","edit","help"]},"stop":{"type":"integer","minimum":0,"maximum":20},"start":{"type":"string"},"minutes":{"type":"integer","minimum":0,"maximum":1440}},"required":["reply","search","action","stop","start","minutes"],"additionalProperties":false}`)
 	raw, err := a.generateText(r.Context(), prompt, schema)
 	if err != nil {
 		return err
@@ -99,6 +113,41 @@ When the last traveler request was to add a venue and the new request says "modi
 	var out assistantIntent
 	if json.Unmarshal([]byte(raw), &out) != nil || out.Stop < 0 || out.Stop > len(day.Activities) {
 		return domain.Invalid("Please name one stop or ask to see the schedule.")
+	}
+	anchor := ""
+	if out.Stop > 0 {
+		anchor, _ = schedule[out.Stop-1]["end"].(string)
+	}
+	if out.Action == "find" {
+		if strings.TrimSpace(out.Search) == "" || len(out.Search) > 200 {
+			return domain.Invalid("What kind of place should I look for?")
+		}
+		if err = a.providerBudget(r, 1); err != nil {
+			return err
+		}
+		matches, e := a.Places.Search(r.Context(), out.Search, trip.Destination)
+		if e != nil {
+			return e
+		}
+		var lines []string
+		if anchor != "" {
+			lines = append(lines, fmt.Sprintf("%s ends at %s local time.", in.Names[out.Stop-1], anchor))
+		}
+		if len(matches) == 0 {
+			lines = append(lines, "I couldn’t find a match in "+trip.Destination+". Is there another neighborhood or type of store you’d like to try?")
+		} else {
+			lines = append(lines, "Here are options in "+trip.Destination+" from Google Maps:")
+			for i, p := range matches[:min(len(matches), 3)] {
+				lines = append(lines, fmt.Sprintf("%d. %s — %s", i+1, p.Name, p.Address))
+			}
+			lines = append(lines, "Check opening hours before heading out. Would you like to add one of these stops?")
+		}
+		write(w, 200, map[string]any{"action": "reply", "reply": strings.Join(lines, "\n")})
+		return nil
+	}
+	if out.Action == "help" && strings.TrimSpace(out.Reply) != "" {
+		write(w, 200, map[string]string{"action": "reply", "reply": out.Reply})
+		return nil
 	}
 	if out.Action == "swap" || out.Action == "full_day" {
 		if len(strings.TrimSpace(out.Search)) < 2 || len(out.Search) > 200 {
@@ -149,7 +198,20 @@ When the last traveler request was to add a venue and the new request says "modi
 		return nil
 	}
 	if out.Action == "add" {
-		return a.buildDay(w, r, in.Message, *day, days, addVisit)
+		message := in.Message
+		if out.Search != "" {
+			message += ". Search specifically for " + out.Search
+		}
+		if anchor != "" {
+			t, _ := time.Parse("15:04", anchor)
+			if anchor >= "23:30" {
+				return domain.Invalid("There is too little time after this visit. Should we try another day?")
+			}
+			if explicitPlanWindow.FindStringSubmatch(message) == nil {
+				message += ". Look after the scheduled visit, from " + t.Format("3:04pm") + " to 11:59pm."
+			}
+		}
+		return a.buildDay(w, r, message, *day, days, addVisit)
 	}
 	if out.Action == "plan" {
 		return a.planDay(w, r, in.Message, *day, days)

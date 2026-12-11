@@ -104,7 +104,9 @@ export function TripAssistant({
         reply(help);
         return;
       }
-      const result = await api<Intent | DayPlan>(
+      const result = await api<
+        Intent | DayPlan | { action: "reply"; reply: string }
+      >(
         `/api/v1/trips/${tripId}/days/${day.id}/assistant`,
         json("POST", {
           message,
@@ -112,11 +114,15 @@ export function TripAssistant({
           ids: day.activities.map((a) => a.id),
           previous,
           history: turns
-            .filter((t) => t.role === "You")
+
             .slice(-6)
-            .map((t) => t.text.slice(0, 500)),
+            .map((t) => t.role + ": " + t.text.slice(0, 500)),
         }),
       );
+      if (result.action === "reply") {
+        reply(result.reply);
+        return;
+      }
       if (result.action === "plan") {
         reply(
           [
