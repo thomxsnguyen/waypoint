@@ -10,7 +10,7 @@ export type MapActivity = {
 let mapsPromise: Promise<void> | undefined;
 let mapsAuthenticationFailed = false;
 const authError =
-  "The map service is unavailable. You can still use your itinerary.";
+  "Google Maps could not authenticate. You can still use your itinerary.";
 const authFailureEvent = "waypoint:maps-auth-failure";
 function loadMaps(key: string) {
   if (
