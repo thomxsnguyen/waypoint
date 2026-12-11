@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { APIContext, json, useResource } from "@/lib/api";
 import { waypointHelp } from "@/lib/waypoint-help";
 import type { Trip, Day, SavedPlace } from "@/lib/types";
@@ -38,6 +38,8 @@ export function AssistantEntry({
   };
   const [pending, setPending] = useState<DraftTrip | null>(null);
   const [created, setCreated] = useState<Trip | null>(null);
+  const [brief, setBrief] = useState("");
+  const log = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [plans, setPlans] = useState<
     {
@@ -51,6 +53,9 @@ export function AssistantEntry({
       saved: boolean;
     }[]
   >([]);
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [history, plans, busy]);
   async function continuePlanning() {
     if (!api || busy || (!pending && !created)) return;
     setBusy(true);
@@ -87,7 +92,7 @@ export function AssistantEntry({
           `/api/v1/trips/${target.id}/days/${day.id}/assistant`,
           json("POST", {
             message:
-              `Plan a day on ${day.date} in ${target.destination}. Traveler request: ${history[0] || ""}`.slice(
+              `Plan a day on ${day.date} in ${target.destination}. Traveler request: ${brief}`.slice(
                 0,
                 500,
               ),
@@ -138,6 +143,12 @@ export function AssistantEntry({
           json("POST", { today, messages: conversation.slice(-9) }),
         );
         if (result.action === "create") {
+          setBrief(
+            conversation
+              .filter((_, i) => i % 2 === 0)
+              .slice(-3)
+              .join(". "),
+          );
           setCreated(null);
           setPlans([]);
           setPending(result);
@@ -198,7 +209,12 @@ export function AssistantEntry({
               ×
             </button>
           </header>
-          <div className="assistant-log" role="log">
+          <div
+            className="assistant-log"
+            role="log"
+            ref={log}
+            aria-live="polite"
+          >
             <p>Tell me where you’d like to go, or choose an existing trip.</p>
             {history.map((line, i) => (
               <p key={i} data-role={i % 2 === 0 ? "You" : "Waypoint"}>
