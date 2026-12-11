@@ -4,7 +4,6 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { DiscoverPlaces } from "@/components/discover-places";
 import { useTrip } from "@/components/trip-context";
-import { OptimizationDialog } from "@/components/optimization-dialog";
 import { ActivityForm } from "@/components/activity-form";
 import { PlaceThumbnail } from "@/components/place-thumbnail";
 import { TripAssistant } from "@/components/trip-assistant";
@@ -29,7 +28,6 @@ export default function Itinerary() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const [optimizing, setOptimizing] = useState(false);
   const day = days.data?.find((d) => d.id === dayId) || days.data?.[0];
   const placeById = useMemo(
     () => new Map(places.data?.map((p) => [p.id, p])),
@@ -153,22 +151,6 @@ export default function Itinerary() {
                     ＋ Add activity
                   </button>
                 </div>
-                <button
-                  className="small secondary"
-                  disabled={
-                    busy ||
-                    day.activities.length === 0 ||
-                    day.activities.length > 20
-                  }
-                  onClick={() => setOptimizing(true)}
-                >
-                  Optimize day
-                </button>
-                {day.activities.length > 20 && (
-                  <p className="muted small">
-                    Optimization supports up to 20 activities per day.
-                  </p>
-                )}
                 <p className="success save-status" role="status">
                   {busy ? "Saving…" : notice}
                 </p>
@@ -319,26 +301,6 @@ export default function Itinerary() {
             days.reload();
             places.reload();
             setNotice("Day plan saved.");
-          }}
-        />
-      )}
-      {optimizing && day && (
-        <OptimizationDialog
-          key={day.id}
-          onRefresh={() => {
-            days.reload();
-            places.reload();
-          }}
-          tripId={trip.id}
-          timezone={trip.timezone}
-          day={day}
-          places={places.data || []}
-          onClose={() => setOptimizing(false)}
-          onSaved={() => {
-            setOptimizing(false);
-            setSelected(null);
-            days.reload();
-            setNotice("Approved schedule saved.");
           }}
         />
       )}
