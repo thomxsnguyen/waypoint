@@ -44,12 +44,11 @@ export function AppSession({ children }: { children: ReactNode }) {
           <section className="empty panel">
             <p className="eyebrow">Welcome to Waypoint</p>
             <h1>Your next trip starts here.</h1>
-            <p>Connect authentication to start planning.</p>
+            <p>Sign-in is temporarily unavailable.</p>
             <p className="muted">
-              Set the Clerk keys in your environment, then restart the app.
-              Setup instructions are in the project README.
+              You can still describe your trip and keep your draft in this browser tab.
             </p>
-            <Health />
+            <Link className="button" href="/plan">Plan a trip</Link>
           </section>
         </main>
       </>

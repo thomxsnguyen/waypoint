@@ -1,11 +1,11 @@
 export function waypointHelp(message: string) {
   if (
-    /\b(plan|build|create|book|move|reschedule|change)\b/i.test(message) &&
+    /\b(plan|build|create|book|move|reschedule|change|find|recommend|reduce|replace|optimize|add|remove|compare)\b/i.test(message) &&
     !/^(how|where)\b/i.test(message.trim())
   )
     return "";
-  if (/\b(pack|packing|budget|expenses?|reservations?)\b/i.test(message))
-    return "Open your trip’s Organizer to manage packing, expenses, and reservation details.";
+  if (/\b(budget|expenses?|reservations?)\b/i.test(message))
+    return "Open your trip’s Organizer to review your budget, record expenses, and manage reservations.";
   if (/\b(export|download)\b/i.test(message))
     return "Open Trip planner and choose Export itinerary beside the day selector.";
   if (/\b(background|jobs?)\b/i.test(message))

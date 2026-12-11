@@ -10,7 +10,7 @@ export type MapActivity = {
 let mapsPromise: Promise<void> | undefined;
 let mapsAuthenticationFailed = false;
 const authError =
-  "Google Maps could not authenticate. Check the browser key restrictions.";
+  "The map service is unavailable. You can still use your itinerary.";
 const authFailureEvent = "waypoint:maps-auth-failure";
 function loadMaps(key: string) {
   if (
@@ -168,7 +168,7 @@ export const DayMap = memo(
           <div className="map-message">
             <p>Map unavailable</p>
             <p className="muted">
-              Configure a Google Maps browser key to see your places here.
+              Your schedule and saved places are still available.
             </p>
           </div>
         ) : error ? (
