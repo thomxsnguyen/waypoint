@@ -24,6 +24,14 @@ export default function Privacy() {
         <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.
       </p>
       <p>
+        With your permission, Waypoint uses your location to suggest a departure
+        city. Your browser matches coordinates against city data from{" "}
+        <a href="https://www.geonames.org/">GeoNames</a> (
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
+        and keeps the city for this tab session. The planner sends the city with
+        your trip request. Precise coordinates stay in your browser.
+      </p>
+      <p>
         When you request AI activity suggestions, Waypoint sends the trip
         destination to the configured model server.
       </p>

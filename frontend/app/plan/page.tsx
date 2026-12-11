@@ -1,4 +1,5 @@
 "use client";
+import { useDepartureCity } from "@/components/departure-location";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -11,6 +12,7 @@ type Turn = { speaker: "Waypoint" | "You"; text: string };
 const greeting =
   "Where would you like to go? Tell me what you have in mind, even if you only know the destination.";
 export default function Planner() {
+  const departure = useDepartureCity();
   const router = useRouter();
   const [turns, setTurns] = useState<Turn[]>([
     { speaker: "Waypoint", text: greeting },
@@ -47,7 +49,15 @@ export default function Planner() {
       }>(
         null,
         "/api/v1/planner-chat",
-        json("POST", { brief, question, message, today }),
+        json("POST", {
+          brief:
+            brief?.origin || !departure
+              ? brief
+              : { ...brief, origin: departure },
+          question,
+          message,
+          today,
+        }),
       );
       setBrief(result.brief);
       setQuestion(result.question);
@@ -123,6 +133,12 @@ export default function Planner() {
           <button disabled={busy} className="land-cta" onClick={plan}>
             Plan My Trip ↗
           </button>
+        )}
+        {departure && !brief?.origin && (
+          <p className="departure-hint">
+            Suggested departure: <strong>{departure}</strong>. You can type a
+            different city.
+          </p>
         )}
         <form onSubmit={send} className="travel-composer">
           <textarea

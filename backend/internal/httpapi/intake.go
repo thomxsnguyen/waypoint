@@ -76,7 +76,7 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 	}
 	if match := fromCity.FindStringSubmatch(in.Message); match != nil {
 		b.Origin = strings.TrimSpace(match[1])
-	} else if b.Origin != in.Brief.Origin && !strings.Contains(strings.ToLower(in.Message), strings.ToLower(b.Origin)) {
+	} else if b.Origin == "" || b.Origin != in.Brief.Origin && !strings.Contains(strings.ToLower(in.Message), strings.ToLower(b.Origin)) {
 		b.Origin = in.Brief.Origin
 	}
 	// Ground calendar dates in the traveler's message; a duration alone has no departure date.

@@ -1,3 +1,4 @@
+import { DepartureLocation } from "@/components/departure-location";
 import type { Metadata } from "next";
 import "./globals.css";
 import { PublicAssistant } from "@/components/assistant-entry";
@@ -14,8 +15,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        {children}
-        <PublicAssistant />
+        <DepartureLocation>
+          {children}
+          <PublicAssistant />
+        </DepartureLocation>
       </body>
     </html>
   );
