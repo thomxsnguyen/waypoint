@@ -1,6 +1,20 @@
 # Waypoint
 
-Waypoint is a personal trip planner built with Next.js, Go, and PostgreSQL. Discover places on a map, plan each day with walking, driving, or transit estimates, and keep reservations, expenses, and packing lists with the trip.
+Waypoint is a trip planner with a Go API, PostgreSQL, and a Next.js client. Travelers save places, schedule activities, and queue itinerary generation, walking-route optimization, and reservation imports.
+
+## Backend and infrastructure
+
+The distributed deployment runs two API replicas and an independently scalable worker service. PostgreSQL records accepted work and commits each trip change alongside its job outcome. SQS delivers job IDs. Redis shares rate limits across replicas. Terraform defines the AWS networking rules, HTTPS load balancer, ECS services, queues, cache and CloudWatch monitoring. [Deployment and operating guide](docs/operations/distributed.md)
+
+**Run the recovery drill** with Docker Compose 2.24.4 or newer from the repository root.
+
+```sh
+testing/infrastructure/recovery.sh
+```
+
+The drill uses synthetic trip data, a local SQS emulator and an isolated database. It stops one API replica, kills a worker during an itinerary write, and restores the resulting database into a fresh database. It checks the committed job and activity and removes its temporary stack. No cloud account or provider keys are needed.
+
+**Verified locally on December 10, 2026.** The remaining API replica served a health request after its peer stopped. The worker recovered 90 seconds after restart, consistent with the queue visibility timeout. Two write attempts produced one committed activity. A logical restore into a fresh database preserved the job, activity and saved-place relationship. AWS staging deployment remains pending.
 
 ## Run locally
 
@@ -45,6 +59,8 @@ The API applies numbered migrations transactionally at startup, with a database 
 | --- | --- |
 | [frontend](frontend/) | Next.js app, React components, and browser tests |
 | [backend](backend/) | Go API, database migrations, and backend tests |
+| [infra/aws](infra/aws/) | Terraform deployment, CloudWatch monitoring and infrastructure tests |
+| [testing/infrastructure](testing/infrastructure/) | Repeatable failover, redelivery and restore drill |
 | [docs](docs/) | Project scope, implementation notes, and change history |
 | [.github/workflows](.github/workflows/) | Continuous integration |
 
@@ -57,5 +73,3 @@ The API applies numbered migrations transactionally at startup, with a database 
 - [Project scope](docs/product/project-scope.md) and [MVP implementation guide](docs/engineering/mvp-implementation-plan.md)
 
 **Release status:** Local live Places lookup and walking, driving and transit smoke checks passed on December 1, 2026. The deployed signed-in journey and production operations checks remain open. See the [v2 validation record](docs/history/v2-release-validation.md) for evidence, limits, and remaining gates. Production release requires working Clerk/Google configuration, a deployment target, and a signed-in staging smoke test. Automated browser tests use external-service doubles and a real Go API/PostgreSQL database; they do not prove a live Clerk login or Google billing/key configuration.
-
-For two load-balanced API replicas, Redis, asynchronous trip planning and Gmail reservation imports, see [distributed deployment and worker recovery](docs/operations/distributed.md).
