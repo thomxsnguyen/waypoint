@@ -13,6 +13,7 @@ export function TripForm({
   onCancel: () => void;
 }) {
   const api = useAPI();
+  const [original] = useState(trip);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -21,10 +22,22 @@ export function TripForm({
     setError("");
     const form = new FormData(e.currentTarget);
     const body = Object.fromEntries(form) as TripInput;
+    const edits: Partial<TripInput> = {};
+    const baseline: Partial<TripInput> = {};
+    if (original) {
+      for (const key of Object.keys(body) as (keyof TripInput)[]) {
+        if (body[key] !== original[key]) {
+          edits[key] = body[key];
+          baseline[key] = original[key];
+        }
+      }
+    }
     try {
       const saved = await api<Trip>(
         trip ? `/api/v1/trips/${trip.id}` : "/api/v1/trips",
-        json(trip ? "PATCH" : "POST", body),
+        trip
+          ? json("PATCH", { ...edits, original: baseline })
+          : json("POST", body),
       );
       onSaved(saved);
     } catch (e) {

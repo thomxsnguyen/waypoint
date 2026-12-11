@@ -104,6 +104,11 @@ func (s *Store) CreateTrip(ctx context.Context, user string, in domain.TripInput
 }
 
 type TripPatch struct {
+	TripFields
+	Original *TripFields `json:"original,omitempty"`
+}
+
+type TripFields struct {
 	Name        *string `json:"name"`
 	Destination *string `json:"destination"`
 	StartDate   *string `json:"start_date"`
@@ -126,13 +131,30 @@ func (s *Store) UpdateTrip(ctx context.Context, user, id string, p TripPatch) (d
 		return old, err
 	}
 	in := domain.TripInput{Name: old.Name, Destination: old.Destination, StartDate: old.StartDate, EndDate: old.EndDate, Timezone: old.Timezone, Description: old.Description}
-	for _, pair := range []struct {
-		src *string
-		dst *string
-	}{{p.Name, &in.Name}, {p.Destination, &in.Destination}, {p.StartDate, &in.StartDate}, {p.EndDate, &in.EndDate}, {p.Timezone, &in.Timezone}, {p.Description, &in.Description}} {
-		if pair.src != nil {
-			*pair.dst = *pair.src
+	var original TripFields
+	if p.Original != nil {
+		original = *p.Original
+	}
+	for _, field := range []struct {
+		changed, current, expected *string
+	}{
+		{p.Name, &in.Name, original.Name},
+		{p.Destination, &in.Destination, original.Destination},
+		{p.StartDate, &in.StartDate, original.StartDate},
+		{p.EndDate, &in.EndDate, original.EndDate},
+		{p.Timezone, &in.Timezone, original.Timezone},
+		{p.Description, &in.Description, original.Description},
+	} {
+		if field.changed == nil {
+			continue
 		}
+		if p.Original != nil && field.expected == nil {
+			return old, domain.Invalid("Missing original value for edited field.")
+		}
+		if field.expected != nil && *field.current != *field.expected && *field.current != *field.changed {
+			return old, domain.Conflict("This field changed in another tab. Refresh the page and review the latest trip before saving.")
+		}
+		*field.current = *field.changed
 	}
 	if err = in.Validate(); err != nil {
 		return old, err
