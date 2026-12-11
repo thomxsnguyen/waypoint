@@ -1108,6 +1108,6 @@ dialog:has(.route-context) .dialog-heading { margin-bottom: .4rem; }
 .optimization-inputs details { border-bottom: 1px solid var(--line); padding-bottom: .75rem; }
 .optimization-inputs summary { cursor: pointer; font-size: .9rem; font-weight: 600; }
 .optimization-inputs details[open] summary { margin-bottom: 1rem; }
-.route-submit { justify-self: end; }
+.route-actions { display: flex; justify-content: space-between; gap: .75rem; }
 dialog:has(.route-context) section[aria-label="Schedule comparison"] { border-top: 1px solid var(--line); margin-top: 1.25rem; }
 dialog:has(.route-context) .optimization-columns section { background: #f6f8f5; border-radius: 12px; padding: .85rem; }

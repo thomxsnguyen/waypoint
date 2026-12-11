@@ -350,9 +350,14 @@ export function OptimizationDialog({
               </fieldset>
             ))}
           </details>
-          <button type="submit" className="route-submit">
-            {busy ? "Working…" : "Generate preview"}
-          </button>
+          <div className="route-actions">
+            <button type="button" className="secondary" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className="route-submit">
+              {busy ? "Working…" : "Generate preview"}
+            </button>
+          </div>
         </fieldset>
       </form>
       {preview && (
