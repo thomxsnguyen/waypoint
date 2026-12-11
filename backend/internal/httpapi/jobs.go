@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"github.com/jackc/pgx/v5"
+	"log/slog"
 	"net/http"
 	"waypoint/internal/domain"
 	"waypoint/internal/jobs"
@@ -38,6 +39,7 @@ func (a *API) enqueueJob(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	slog.Info("job accepted", "request_id", w.Header().Get("X-Request-ID"), "job_id", id, "kind", in.Kind)
 	write(w, 202, map[string]string{"id": id})
 	return nil
 }

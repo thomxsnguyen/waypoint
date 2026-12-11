@@ -52,10 +52,12 @@ func (r Runner) Process(ctx context.Context, id string) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	started := time.Now()
+	var created time.Time
 	var trip, status string
 	var in Request
 	var attempts int
-	err = tx.QueryRow(ctx, "SELECT trip_id,input,status,attempts FROM trip_jobs WHERE id=$1 FOR UPDATE", id).Scan(&trip, &in, &status, &attempts)
+	err = tx.QueryRow(ctx, "SELECT trip_id,input,status,attempts,created_at FROM trip_jobs WHERE id=$1 FOR UPDATE", id).Scan(&trip, &in, &status, &attempts, &created)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -63,6 +65,7 @@ func (r Runner) Process(ctx context.Context, id string) error {
 		return err
 	}
 	if status != "queued" {
+		slog.Info("job already settled", "job_id", id, "status", status)
 		return nil
 	}
 	work, err := tx.Begin(ctx)
@@ -99,7 +102,7 @@ func (r Runner) Process(ctx context.Context, id string) error {
 	if err = tx.Commit(ctx); err != nil {
 		return err
 	}
-	slog.Info("job outcome", "job_id", id, "kind", in.Kind, "status", status, "attempt", attempts+1)
+	slog.Info("job outcome", "job_id", id, "kind", in.Kind, "status", status, "attempt", attempts+1, "handling_ms", time.Since(started).Milliseconds(), "job_age_ms", time.Since(created).Milliseconds())
 	if status == "queued" {
 		return fmt.Errorf("job retry scheduled")
 	}
