@@ -6,13 +6,14 @@ import { dateLabel } from "@/lib/dates";
 import type { Day, SavedPlace } from "@/lib/types";
 import { ErrorMessage } from "@/components/ui";
 export default function Dashboard() {
-  const { trip } = useTrip();
+  const { trip, revision } = useTrip();
   const days = useResource<Day[]>(
     `/api/v1/trips/${trip.id}/days`,
-    `${trip.start_date}:${trip.end_date}`,
+    `${trip.start_date}:${trip.end_date}:${revision}`,
   );
   const places = useResource<SavedPlace[]>(
     `/api/v1/trips/${trip.id}/places?details=false`,
+    String(revision),
   );
   return (
     <>
@@ -24,7 +25,10 @@ export default function Dashboard() {
             {trip.description ||
               "Good trips start with a few places you can’t wait to see."}
           </p>
-          <Link className="button" href={`/trips/${trip.id}/itinerary#discover`}>
+          <Link
+            className="button"
+            href={`/trips/${trip.id}/itinerary#discover`}
+          >
             Find your next stop ↗
           </Link>
         </div>
@@ -60,7 +64,10 @@ export default function Dashboard() {
           <p className="eyebrow">One day at a time</p>
           <h2>Your itinerary</h2>
         </div>
-        <Link className="text-link" href={`/trips/${trip.id}/itinerary#schedule`}>
+        <Link
+          className="text-link"
+          href={`/trips/${trip.id}/itinerary#schedule`}
+        >
           Open itinerary →
         </Link>
       </div>

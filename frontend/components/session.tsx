@@ -7,6 +7,7 @@ import {
   useAuth,
   useClerk,
 } from "@clerk/nextjs";
+import { AssistantEntry } from "./assistant-entry";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { APIContext, APIError, request } from "@/lib/api";
@@ -33,6 +34,7 @@ export function AppSession({ children }: { children: ReactNode }) {
     return (
       <>
         <Header />
+        <AssistantEntry />
         <main className="container">
           <section className="empty panel">
             <p className="eyebrow">Welcome to Waypoint</p>
@@ -113,6 +115,7 @@ function Authenticated({ children }: { children: ReactNode }) {
           {children}
         </APIContext.Provider>
       )}
+      {isLoaded && (!isSignedIn || expired) && <AssistantEntry />}
       <footer>
         <span>Waypoint · Personal trip planner</span>
         <span>

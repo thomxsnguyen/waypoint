@@ -6,6 +6,7 @@ import { useResource } from "@/lib/api";
 import { dateLabel, tripStatus } from "@/lib/dates";
 import type { Trip } from "@/lib/types";
 import { ErrorMessage, Modal } from "@/components/ui";
+import { AssistantEntry } from "@/components/assistant-entry";
 import { TripForm } from "@/components/trip-form";
 export default function Trips() {
   const [offset, setOffset] = useState(0);
@@ -88,6 +89,7 @@ export default function Trips() {
           </button>
         </div>
       )}
+      <AssistantEntry trips={data || []} />
       {create && (
         <Modal title="A new adventure" onClose={() => setCreate(false)}>
           <TripForm

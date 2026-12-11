@@ -7,8 +7,13 @@ import { json, useAPI, useResource } from "@/lib/api";
 import { dateLabel } from "@/lib/dates";
 import type { Trip } from "@/lib/types";
 import { ErrorMessage, Modal } from "./ui";
+import { AssistantEntry } from "./assistant-entry";
 import { TripForm } from "./trip-form";
-const Context = createContext<{ trip: Trip; reload: () => void } | null>(null);
+const Context = createContext<{
+  trip: Trip;
+  revision: number;
+  reload: () => void;
+} | null>(null);
 export function useTrip() {
   const value = useContext(Context);
   if (!value) throw new Error("Trip required");
@@ -22,6 +27,7 @@ export function TripLayout({ children }: { children: ReactNode }) {
     loading,
     reload,
   } = useResource<Trip>(`/api/v1/trips/${tripId}`);
+  const [revision, setRevision] = useState(0);
   const [edit, setEdit] = useState(false);
   const [remove, setRemove] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -49,7 +55,7 @@ export function TripLayout({ children }: { children: ReactNode }) {
         <p role="status">Loading trip…</p>
       ) : (
         trip && (
-          <Context.Provider value={{ trip, reload }}>
+          <Context.Provider value={{ trip, reload, revision }}>
             <div className="page-heading trip-heading">
               <div>
                 <p className="eyebrow">{trip.destination}</p>
@@ -96,6 +102,13 @@ export function TripLayout({ children }: { children: ReactNode }) {
               ))}
             </nav>
             {children}
+            {!pathname.endsWith("/itinerary") && (
+              <AssistantEntry
+                key={trip.id}
+                trip={trip}
+                refresh={() => setRevision((r) => r + 1)}
+              />
+            )}
             {edit && (
               <Modal title="Edit trip" onClose={() => setEdit(false)}>
                 <TripForm

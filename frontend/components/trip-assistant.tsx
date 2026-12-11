@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { waypointHelp } from "@/lib/waypoint-help";
 import { json, useAPI } from "@/lib/api";
 import type { Day, SavedPlace } from "@/lib/types";
 
@@ -33,7 +34,11 @@ export function TripAssistant({
   places,
   reload,
   onPlanSaved,
+  tripName,
+  onDismiss,
 }: {
+  tripName?: string;
+  onDismiss?: () => void;
   tripId: string;
   day: Day;
   places: SavedPlace[];
@@ -41,7 +46,7 @@ export function TripAssistant({
   onPlanSaved: (id: string) => void;
 }) {
   const api = useAPI();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(onDismiss));
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -58,6 +63,7 @@ export function TripAssistant({
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [turns, open]);
   function close() {
+    onDismiss?.();
     setOpen(false);
     launcher.current?.focus();
   }
@@ -79,6 +85,11 @@ export function TripAssistant({
         `Stop ${i + 1}`,
     );
     try {
+      const help = waypointHelp(message);
+      if (help) {
+        reply(help);
+        return;
+      }
       const result = await api<Intent | DayPlan>(
         `/api/v1/trips/${tripId}/days/${day.id}/assistant`,
         json("POST", {
@@ -193,7 +204,10 @@ export function TripAssistant({
           <header>
             <div>
               <strong>Ask Waypoint</strong>
-              <small>{day.date} · Day assistant</small>
+              <small>
+                {tripName && tripName + " · "}
+                {day.date}
+              </small>
             </div>
             <button
               className="icon-button"
