@@ -74,7 +74,7 @@
 }
 .land-photo {
   height: clamp(21rem, 34vw, 39rem);
-  background: url("/travel/kyoto.jpg") center 52% / cover;
+  background: url("/travel/kyoto-1600.webp") center 52% / cover;
 }
 .land-hero figure {
   margin: 0;
@@ -210,6 +210,7 @@
     font-size: clamp(4rem, 11vw, 6rem);
   }
   .land-photo {
+    background-image: url("/travel/kyoto-800.webp");
     height: clamp(13rem, 57vw, 24rem);
   }
   .land-intro h2 br {
