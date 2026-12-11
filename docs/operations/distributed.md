@@ -18,6 +18,14 @@ The authenticated POST to `/api/v1/trips/{trip}/jobs` accepts a client-generated
 
 A worker locks the job and trip, performs the change, and commits the result and job status together. A crash before commit rolls back both. A crash after commit can cause another delivery, which observes completion and acknowledges without changing the trip. Interrupted external reads can repeat. A single trip's mutations serialize while the worker runs, including provider calls. Work has a 30-second timeout. Transient application failures retry up to five recorded attempts. Invalid input and exhausted jobs appear as failed in the UI. Repeatedly unacknowledged deliveries can reach the dead-letter queue.
 
+### Why these boundaries exist
+
+The API handles authentication, ownership and interactive edits. Background generation, optimization and Gmail imports share the same trip model but can outlive a browser request. Running the worker as a separate process allows independent restarts and capacity while reusing the existing Go domain logic and PostgreSQL transactions.
+
+The job row also serves as the outbox. Writing it before returning HTTP 202 closes the gap between accepting a request and publishing it to SQS. Publication can happen twice if a dispatcher exits after sending. The worker obtains a row lock and checks the committed status on every delivery. This choice costs a database transaction per delivery and keeps correctness independent of which worker receives a message.
+
+Trip-level locking gives generation and route changes a consistent itinerary. Provider calls inside that transaction can delay another edit to the same trip. If staging traces show trip-lock waits dominating interactive latency, move provider reads outside the write transaction and validate a versioned itinerary snapshot before commit. Jobs for other trips can already run concurrently.
+
 ## AWS deployment
 
 The Terraform module in `infra/aws` provisions an HTTPS Application Load Balancer, two Fargate API tasks, one independent worker task, ElastiCache for Redis, SQS and its dead-letter queue, IAM roles, CloudWatch logs, and a dashboard. Supply an existing VPC with two public and two private subnets across availability zones, outbound connectivity for tasks, PostgreSQL with its security group, a regional ACM certificate, and an ECR backend image built for linux/amd64. The frontend can use its existing host.
@@ -54,3 +62,24 @@ The CloudWatch dashboard shows ALB p95 target latency, minimum healthy API targe
 | A visible dead-letter message | Read its job UUID and inspect job status, attempts and worker logs. A completed row can coexist with a stale delivery. Check for malformed messages or infrastructure failures before redrive. | Confirm the affected trip's expected activity count and the terminal status of the original job. |
 
 CloudWatch records alarm state by default. Supply existing SNS topic ARNs in `alarm_topic_arns` to route both alarms and recovery notifications. These thresholds are initial staging settings. The oldest-message alarm measures time in SQS. A PostgreSQL job awaiting its first successful publication is visible in the jobs table and dispatcher logs.
+
+## Promoting a backend release
+
+1. Run the Go race suite with PostgreSQL and Redis, the infrastructure recovery drill, and the Terraform tests. CI runs these checks on pushes and pull requests. For the mocked AWS plan tests use Terraform 1.7 or newer. CI pins 1.12.2.
+2. Build the backend from the reviewed commit and publish it to the staging ECR repository. Both ECS services run this image. Record its digest in the release inputs so the same build can be redeployed.
+3. Set `image` to the digest-qualified reference. Review a saved Terraform plan, including changes to task roles, ingress, replica counts and persistent resources. Apply the reviewed plan to the staging workspace. Point the API hostname covered by the certificate at the ALB.
+4. Wait for both API targets to pass health checks and the worker service to stabilize. Use a staging traveler account to generate an itinerary from saved places. Follow the submission's request ID to its job ID in the API logs, then check the worker outcome, end-to-end job age and persisted activities. Exercise Gmail with a consenting test account.
+5. For an application regression after rollout, set `image` to the previous verified digest and review a new Terraform plan. ECS rollback changes the tasks. Schema changes and durable job rows survive a task rollback, so check schema compatibility before reverting the binary. Use a forward repair migration when needed.
+
+For example, with the staging AWS identity active, REGION set, and ECR_REPO set to the full URI of an existing repository:
+
+```sh
+registry=${ECR_REPO%%/*}
+tag=$(git rev-parse HEAD)
+aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$registry"
+docker buildx build --platform linux/amd64 --push --tag "$ECR_REPO:$tag" backend
+aws ecr describe-images --region "$REGION" --repository-name "${ECR_REPO#*/}" \
+  --image-ids "imageTag=$tag" --query 'imageDetails[0].imageDigest' --output text
+```
+
+Build from a clean checkout of the reviewed commit so the tag identifies the image source. The AWS rollout and a live Gmail import require account-specific staging validation.
