@@ -69,7 +69,11 @@ func (a *API) dayAssistant(w http.ResponseWriter, r *http.Request) error {
 		return &domain.Error{Status: 429, Code: "RATE_LIMITED", Message: "Try again in a minute."}
 	}
 	contextJSON, _ := json.Marshal(map[string]any{"stops_in_order": in.Names, "previous_stop_number": previous, "request": in.Message})
-	prompt := `Classify the traveler request. schedule = any question about the itinerary. edit = explicit request to change one existing stop's start time or duration. help = anything else, ambiguous target, or unsupported change. Number stops from 1. "it" can refer to previous_stop_number. Use stop 0 for the whole schedule. For edit, start is HH:MM only when requested, otherwise ""; minutes is a requested duration only, otherwise 0. Never invent missing values. Input: ` + string(contextJSON)
+	prompt := `Classify the traveler request. schedule = any question about the itinerary. edit = explicit request to change one existing stop's start time or duration. help = anything else, ambiguous target, or unsupported change. Number stops from 1. "it" can refer to previous_stop_number. Use stop 0 for the whole schedule. For edit, start is HH:MM only when requested, otherwise ""; minutes is a requested duration only, otherwise 0. Examples:
+"Move the first stop to 9am" => {"action":"edit","stop":1,"start":"09:00","minutes":0}
+"Spend an hour at the second stop" => {"action":"edit","stop":2,"start":"","minutes":60}
+"What is planned today?" => {"action":"schedule","stop":0,"start":"","minutes":0}
+Never invent missing values. Input: ` + string(contextJSON)
 	schema := json.RawMessage(`{"type":"object","properties":{"action":{"type":"string","enum":["schedule","edit","help"]},"stop":{"type":"integer","minimum":0,"maximum":20},"start":{"type":"string"},"minutes":{"type":"integer","minimum":0,"maximum":1440}},"required":["action","stop","start","minutes"],"additionalProperties":false}`)
 	raw, err := a.generateText(r.Context(), prompt, schema)
 	if err != nil {
