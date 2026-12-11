@@ -44,3 +44,13 @@ secret_arns = {
 Each secret holds the complete corresponding environment value. The default execution role supports Secrets Manager's AWS-managed encryption key. Custom KMS keys require a decrypt grant. Use a TLS database URL. Run `terraform init`, `terraform validate`, and `terraform plan` in the module directory. Applying the reviewed plan creates billable infrastructure. Point your API DNS name at the ALB and build the web client with that HTTPS origin as NEXT_PUBLIC_API_BASE_URL.
 
 The CloudWatch dashboard shows ALB p95 target latency, minimum healthy API target count, queue depth, dead-letter depth and terminal job failures. Search worker logs by job_id and API logs by request_id. Health checks exercise PostgreSQL and configured Redis connectivity. Set worker_count to scale worker tasks independently of the two API tasks. To test failover, stop an API task after creating a preview and apply it through the surviving task. To test recovery, stop a worker during a job, allow the queue visibility timeout to expire, and compare the resulting activities and job record.
+
+## Investigating a staging incident
+
+| Signal | First check | Recovery check |
+| --- | --- | --- |
+| No healthy API targets for two minutes | Inspect ALB target health and ECS service events. Query API logs for startup, database, or Redis errors. ECS uses deployment circuit breakers and rolls a failed rollout back when a previously completed deployment exists. | Confirm both targets become healthy and finish an authenticated trip read. |
+| Oldest SQS message at least five minutes old for two samples | Compare running worker count with desired count. Look for queue receive errors, provider failures, and blocked PostgreSQL transactions. Increasing workers helps only when jobs can progress independently. | Confirm oldest-message age falls and recent jobs reach completion. |
+| A visible dead-letter message | Read its job UUID and inspect job status, attempts and worker logs. A completed row can coexist with a stale delivery. Check for malformed messages or infrastructure failures before redrive. | Confirm the affected trip's expected activity count and the terminal status of the original job. |
+
+CloudWatch records alarm state by default. Supply existing SNS topic ARNs in `alarm_topic_arns` to route both alarms and recovery notifications. These thresholds are initial staging settings. The oldest-message alarm measures time in SQS. A PostgreSQL job awaiting its first successful publication is visible in the jobs table and dispatcher logs.

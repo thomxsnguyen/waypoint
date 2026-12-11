@@ -181,6 +181,10 @@ resource "aws_ecs_service" "service" {
   task_definition = aws_ecs_task_definition.task[each.key].arn
   desired_count   = each.key == "api" ? 2 : var.worker_count
   launch_type     = "FARGATE"
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
   network_configuration {
     subnets         = var.private_subnets
     security_groups = [aws_security_group.tasks.id]
