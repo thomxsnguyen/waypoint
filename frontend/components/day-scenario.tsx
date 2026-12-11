@@ -49,17 +49,21 @@ export function DayScenario({
     try {
       await api(
         "/api/v1/activities/" + stop.id,
-        json(
-          "PATCH",
-          kind === "delay"
+        json("PATCH", {
+          expected: {
+            start_time: stop.start_time,
+            duration_minutes: stop.duration_minutes,
+          },
+          ...(kind === "delay"
             ? { start_time: clock(start) }
-            : { duration_minutes: stop.duration_minutes + minutes },
-        ),
+            : { duration_minutes: stop.duration_minutes + minutes }),
+        }),
       );
       setNotice("Change saved to your day.");
       reload();
     } catch (error) {
       setNotice((error as Error).message);
+      reload();
     } finally {
       setBusy(false);
     }

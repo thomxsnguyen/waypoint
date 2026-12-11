@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { json, useAPI } from "@/lib/api";
 import type { Trip, TripInput } from "@/lib/types";
+import { tripLength } from "@/lib/landing-plan";
 import { ErrorMessage } from "./ui";
 export function TripForm({
   trip,
@@ -13,6 +14,8 @@ export function TripForm({
   onCancel: () => void;
 }) {
   const api = useAPI();
+  const [start, setStart] = useState(trip?.start_date || "");
+  const [end, setEnd] = useState(trip?.end_date || "");
   const [original] = useState(trip);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -75,7 +78,8 @@ export function TripForm({
           <input
             name="start_date"
             type="date"
-            defaultValue={trip?.start_date}
+            value={start}
+            onChange={(event) => setStart(event.target.value)}
             required
           />
         </label>
@@ -84,11 +88,18 @@ export function TripForm({
           <input
             name="end_date"
             type="date"
-            defaultValue={trip?.end_date}
+            min={start || undefined}
+            value={end}
+            onChange={(event) => setEnd(event.target.value)}
             required
           />
         </label>
       </div>
+      {start && end && end >= start && (
+        <p className="muted" role="status">
+          {tripLength(start, end)} {start === end ? "day" : "days"}
+        </p>
+      )}
       <label>
         Time zone
         <input

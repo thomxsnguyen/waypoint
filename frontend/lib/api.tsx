@@ -49,9 +49,11 @@ export async function request<T>(
 }
 export function useResource<T>(path: string, refreshKey = "") {
   const api = useAPI();
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState<{
+    path: string;
+    data: T | null;
+    error: string;
+  } | null>(null);
   const [revision, setRevision] = useState(0);
   const reload = useCallback(() => setRevision((r) => r + 1), []);
   useEffect(() => {
@@ -60,22 +62,29 @@ export function useResource<T>(path: string, refreshKey = "") {
     api<T>(path, { signal: abort.signal })
       .then((value) => {
         if (active) {
-          setData(value);
-          setError("");
+          setResult({ path, data: value, error: "" });
         }
       })
       .catch((e) => {
-        if (active) setError(e.message);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+        if (active)
+          setResult((previous) => ({
+            path,
+            data: previous?.path === path ? previous.data : null,
+            error: e.message,
+          }));
       });
     return () => {
       active = false;
       abort.abort();
     };
   }, [api, path, revision, refreshKey]);
-  return { data, error, loading, reload };
+  const current = result?.path === path ? result : null;
+  return {
+    data: current?.data ?? null,
+    error: current?.error || "",
+    loading: current === null,
+    reload,
+  };
 }
 export function json(method: string, body?: unknown): RequestInit {
   return {

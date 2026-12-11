@@ -81,12 +81,12 @@ func (a *API) dayAssistant(w http.ResponseWriter, r *http.Request) error {
 			return domain.Invalid("Conversation context is too long.")
 		}
 	}
-	if dayPlanRequest.MatchString(in.Message) {
-		return a.buildDay(w, r, in.Message, *day, days, previewDay, in.History)
-	}
 	trip, err := a.Store.Trip(r.Context(), user(r), r.PathValue("trip"))
 	if err != nil {
 		return err
+	}
+	if dayPlanRequest.MatchString(in.Message) {
+		return a.buildDay(w, r, trip, in.Message, *day, days, previewDay, in.History)
 	}
 	schedule := make([]map[string]any, len(day.Activities))
 	for i, act := range day.Activities {
@@ -211,10 +211,10 @@ When the last traveler request was to add a venue and the new request says "modi
 				message += ". Look after the scheduled visit, from " + t.Format("3:04pm") + " to 11:59pm."
 			}
 		}
-		return a.buildDay(w, r, message, *day, days, addVisit, in.History)
+		return a.buildDay(w, r, trip, message, *day, days, addVisit, in.History)
 	}
 	if out.Action == "plan" {
-		return a.buildDay(w, r, in.Message, *day, days, previewDay, in.History)
+		return a.buildDay(w, r, trip, in.Message, *day, days, previewDay, in.History)
 	}
 	if out.Action == "edit" {
 		if out.Stop == 0 || out.Minutes < 0 || out.Minutes > 1440 || (out.Start == "" && out.Minutes == 0) {
