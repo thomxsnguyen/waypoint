@@ -21,6 +21,7 @@ import (
 )
 
 type API struct {
+	OpenAIKey   string
 	ModelURL    string
 	ModelName   string
 	Store       *store.Store

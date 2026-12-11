@@ -1,0 +1,5 @@
+services:
+  api:
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?Set a server-side OpenAI project key}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5-mini}

@@ -88,6 +88,15 @@ func run() error {
 		return nil
 	}
 	api := &httpapi.API{ModelURL: os.Getenv("OLLAMA_BASE_URL"), ModelName: os.Getenv("OLLAMA_MODEL"), Store: &store.Store{Pool: pool}, Auth: verifier, Places: places.NewGoogle(os.Getenv("GOOGLE_MAPS_SERVER_API_KEY")), Origin: origin, Redis: cache, JobsEnabled: queueURL != ""}
+	if key := os.Getenv("OPENAI_API_KEY"); key != "" {
+		api.OpenAIKey = key
+		api.ModelURL = "https://api.openai.com/v1"
+		api.ModelName = os.Getenv("OPENAI_MODEL")
+		if api.ModelName == "" {
+			api.ModelName = "gpt-5-mini"
+		}
+	}
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
