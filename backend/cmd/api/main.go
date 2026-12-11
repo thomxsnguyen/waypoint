@@ -87,7 +87,7 @@ func run() error {
 		runner.Run(ctx)
 		return nil
 	}
-	api := &httpapi.API{ModelURL: os.Getenv("OLLAMA_BASE_URL"), ModelName: os.Getenv("OLLAMA_MODEL"), Store: &store.Store{Pool: pool}, Auth: verifier, Places: places.NewGoogle(os.Getenv("GOOGLE_MAPS_SERVER_API_KEY")), Origin: origin, Routes: routes, Redis: cache, JobsEnabled: queueURL != ""}
+	api := &httpapi.API{ModelURL: os.Getenv("OLLAMA_BASE_URL"), ModelName: os.Getenv("OLLAMA_MODEL"), Store: &store.Store{Pool: pool}, Auth: verifier, Places: places.NewGoogle(os.Getenv("GOOGLE_MAPS_SERVER_API_KEY")), Origin: origin, Redis: cache, JobsEnabled: queueURL != ""}
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"

@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"github.com/google/uuid"
 	"testing"
+	"time"
 	"waypoint/internal/domain"
 	"waypoint/internal/jobs"
+	"waypoint/internal/routing"
 	"waypoint/internal/store"
 )
 
@@ -77,4 +79,19 @@ func TestWorkerRecoveryAndIsolation(t *testing.T) {
 	if len(o.Reservations) != 1 || o.Reservations[0].Name != "Hotel confirmation" {
 		t.Fatal(o)
 	}
+}
+
+type testRoutes struct{}
+
+func (*testRoutes) Matrix(_ context.Context, ids []string, _ routing.TravelMode, _ ...time.Time) ([][]int, error) {
+	matrix := make([][]int, len(ids))
+	for i := range ids {
+		matrix[i] = make([]int, len(ids))
+		for j := range ids {
+			if i != j {
+				matrix[i][j] = 10
+			}
+		}
+	}
+	return matrix, nil
 }

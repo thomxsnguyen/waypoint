@@ -17,7 +17,6 @@ import (
 	"waypoint/internal/auth"
 	"waypoint/internal/domain"
 	"waypoint/internal/places"
-	"waypoint/internal/routing"
 	"waypoint/internal/store"
 )
 
@@ -27,7 +26,6 @@ type API struct {
 	Store       *store.Store
 	Auth        auth.Verifier
 	Places      places.Provider
-	Routes      routing.MatrixProvider
 	Origin      string
 	limits      limiter
 	Redis       *redis.Client
@@ -138,9 +136,6 @@ func (a *API) Router() http.Handler {
 	mux.HandleFunc("POST /api/v1/trip-chat", a.protected(a.tripChat))
 	mux.HandleFunc("POST /api/v1/days/{day}/assistant-plan", a.protected(a.applyDayPlan))
 	mux.HandleFunc("POST /api/v1/trips/{trip}/days/{day}/assistant", a.protected(a.dayAssistant))
-	mux.HandleFunc("POST /api/v1/trips/{trip}/days/{day}/route-preferences", a.protected(a.routePreferences))
-	mux.HandleFunc("POST /api/v1/trips/{trip}/days/{day}/optimization-preview", a.protected(a.optimizationPreview))
-	mux.HandleFunc("POST /api/v1/trips/{trip}/days/{day}/optimization-apply", a.protected(a.optimizationApply))
 	mux.HandleFunc("POST /api/v1/days/{day}/activities", a.protected(a.addActivity))
 	mux.HandleFunc("PATCH /api/v1/activities/{activity}", a.protected(a.updateActivity))
 	mux.HandleFunc("DELETE /api/v1/activities/{activity}", a.protected(a.deleteActivity))
