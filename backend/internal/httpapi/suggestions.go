@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -28,19 +29,37 @@ func (a *API) suggestions(w http.ResponseWriter, r *http.Request) error {
 		return &domain.Error{Status: 429, Code: "RATE_LIMITED", Message: "Try again in a minute."}
 	}
 	// Send only the trip destination. Reservations and personal notes stay private.
-	payload, err := json.Marshal(map[string]any{"model": a.ModelName, "stream": false, "prompt": "Suggest three travel activities for this destination: " + trip.Destination, "options": map[string]int{"num_predict": 256}})
-	if err != nil {
-		return err
-	}
-	req, err := http.NewRequestWithContext(r.Context(), "POST", strings.TrimRight(a.ModelURL, "/")+"/api/generate", bytes.NewReader(payload))
+	response, err := a.generateText(r.Context(), "Suggest three travel activities for this destination: "+trip.Destination, nil)
 	if err != nil {
 		return unavailable
+	}
+	write(w, 200, response)
+	return nil
+}
+func (a *API) generateText(ctx context.Context, prompt string, format any) (string, error) {
+	unavailable := &domain.Error{Status: 503, Code: "MODEL_UNAVAILABLE", Message: "The AI model is unavailable. Try again or enter the settings manually."}
+	options := map[string]any{"num_predict": 256}
+	input := map[string]any{"model": a.ModelName, "stream": false, "prompt": prompt, "options": options}
+	if format != nil {
+		input["format"] = format
+		options["temperature"] = 0
+		options["num_predict"] = 96
+		options["num_ctx"] = 1024
+		options["num_thread"] = 4
+	}
+	payload, err := json.Marshal(input)
+	if err != nil {
+		return "", err
+	}
+	req, err := http.NewRequestWithContext(ctx, "POST", strings.TrimRight(a.ModelURL, "/")+"/api/generate", bytes.NewReader(payload))
+	if err != nil {
+		return "", unavailable
 	}
 	req.Header.Set("Content-Type", "application/json")
 	client := http.Client{Timeout: 25 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	res, err := client.Do(req)
 	if err != nil {
-		return unavailable
+		return "", unavailable
 	}
 	defer res.Body.Close()
 	var result struct {
@@ -48,8 +67,7 @@ func (a *API) suggestions(w http.ResponseWriter, r *http.Request) error {
 		Done     bool
 	}
 	if res.StatusCode != 200 || json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&result) != nil || !result.Done || strings.TrimSpace(result.Response) == "" {
-		return unavailable
+		return "", unavailable
 	}
-	write(w, 200, result.Response)
-	return nil
+	return result.Response, nil
 }
