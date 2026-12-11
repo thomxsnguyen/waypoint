@@ -66,16 +66,24 @@ func (a *API) generateLandingDay(w http.ResponseWriter, r *http.Request) error {
 		}
 		themes := []string{"local highlights and historic landmarks", "neighborhood markets and food", "parks and gardens", "art and architecture", "local culture and museums", "scenic walks", "independent shops and cafes"}
 		message := fmt.Sprintf("Plan day %d of %d in %s on %s, from 9am to 5pm. Focus on %s. Tailor the search to this group: %s", i+1, len(days), trip.Destination, day.Date, themes[i%len(themes)], trip.Description)
-		return a.buildDay(w, r, message, day, days, true)
+		return a.buildDay(w, r, message, day, days, saveDay)
 	}
 	return domain.NotFound()
 }
 
 func (a *API) planDay(w http.ResponseWriter, r *http.Request, message string, selected domain.Day, days []domain.Day) error {
-	return a.buildDay(w, r, message, selected, days, false)
+	return a.buildDay(w, r, message, selected, days, previewDay)
 }
 
-func (a *API) buildDay(w http.ResponseWriter, r *http.Request, message string, selected domain.Day, days []domain.Day, save bool) error {
+type planMode int
+
+const (
+	previewDay planMode = iota
+	saveDay
+	addVisit
+)
+
+func (a *API) buildDay(w http.ResponseWriter, r *http.Request, message string, selected domain.Day, days []domain.Day, mode planMode) error {
 	window := explicitPlanWindow.FindStringSubmatch(message)
 	if window != nil && planClock(window[2]) <= planClock(window[1]) {
 		return domain.Invalid("The finish must be later on the same day. Did you mean 9am–5pm? Edit your message and send it again.")
@@ -97,7 +105,7 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, message string, s
 		spec.Start = planClock(window[1])
 		spec.End = planClock(window[2])
 	}
-	if save {
+	if mode != previewDay {
 		spec.Date = selected.Date
 	}
 	var day *domain.Day
@@ -135,7 +143,7 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, message string, s
 	}
 	used := map[string]bool{}
 	visited := map[string]bool{}
-	if save {
+	if mode == saveDay {
 		for _, other := range days {
 			for _, act := range other.Activities {
 				visited[providerIDs[act.SavedPlaceID]] = true
@@ -156,7 +164,7 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, message string, s
 			}
 		}
 	}
-	if save {
+	if mode == saveDay {
 		// Prefer new venues while allowing revisits when search coverage is sparse.
 		slices.SortStableFunc(places, func(l, r domain.Place) int {
 			if visited[l.ProviderPlaceID] == visited[r.ProviderPlaceID] {
@@ -183,6 +191,9 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, message string, s
 	}
 	first, last := start.Hour()*60+start.Minute(), end.Hour()*60+end.Minute()
 	n := min(max(1, (last-first+15)/75), len(candidates))
+	if mode == addVisit {
+		n = 1
+	}
 	duration := min(90, (last-first-(n-1)*15)/n)
 	var visits []store.PlannedVisit
 	for m := first; m+duration <= last && len(visits) < n; {
@@ -204,13 +215,13 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, message string, s
 	if len(visits) == 0 {
 		return domain.Invalid("Your scheduled stops leave too little room. Try a different time window.")
 	}
-	if save {
+	if mode == saveDay {
 		if err = a.Store.ApplyDayPlan(r.Context(), user(r), day.ID, visits); err != nil {
 			return err
 		}
 		w.WriteHeader(204)
 		return nil
 	}
-	write(w, 200, map[string]any{"action": "plan", "day_id": day.ID, "date": day.Date, "start": spec.Start, "end": spec.End, "visits": visits})
+	write(w, 200, map[string]any{"action": "plan", "addition": mode == addVisit, "day_id": day.ID, "date": day.Date, "start": spec.Start, "end": spec.End, "visits": visits})
 	return nil
 }

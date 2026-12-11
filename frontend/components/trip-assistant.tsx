@@ -11,6 +11,7 @@ type Intent = {
   minutes: number;
 };
 type DayPlan = {
+  addition?: boolean;
   action: "plan";
   day_id: string;
   date: string;
@@ -102,7 +103,7 @@ export function TripAssistant({
       if (result.action === "plan") {
         reply(
           [
-            `Proposed day · ${result.date} · ${result.start}–${result.end}`,
+            `${result.addition ? "Suggested stop" : "Proposed day"} · ${result.date} · ${result.start}–${result.end}`,
             ...result.visits.map(
               (v) => `${v.start} · ${v.name} · ${v.minutes} min`,
             ),
@@ -145,7 +146,7 @@ export function TripAssistant({
         );
       } else
         reply(
-          "I can show this day’s schedule or change one stop’s start time or duration. Try “Make the first stop 45 minutes.”",
+          "I can suggest a new stop, show your schedule, or change an existing visit’s time or duration. Try “Make the first stop 45 minutes.”",
         );
     } catch (error) {
       reply((error as Error).message);
@@ -237,7 +238,11 @@ export function TripAssistant({
             ))}
             {(proposal || plan) && (
               <button disabled={busy} onClick={apply}>
-                {plan ? "Save day to itinerary" : "Apply change"}
+                {plan
+                  ? plan.addition
+                    ? "Add to itinerary"
+                    : "Save day to itinerary"
+                  : "Apply change"}
               </button>
             )}
             {busy && <small role="status">Working…</small>}
