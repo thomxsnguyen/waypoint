@@ -9,7 +9,10 @@ import { TripAssistant } from "./trip-assistant";
 
 export function PublicAssistant() {
   const path = usePathname();
-  return path === "/trips" || path.startsWith("/trips/") ? null : (
+  return path === "/" ||
+    path === "/plan" ||
+    path === "/trips" ||
+    path.startsWith("/trips/") ? null : (
     <AssistantEntry />
   );
 }

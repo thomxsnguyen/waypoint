@@ -86,7 +86,7 @@ export default function GeneratePlan() {
               >
                 Try again
               </button>
-              <Link href={tripId ? `/trips/${tripId}/itinerary` : "/#planner"}>
+              <Link href={tripId ? `/trips/${tripId}/itinerary` : "/plan"}>
                 {tripId ? "View your trip" : "Return to planner"}
               </Link>
             </div>

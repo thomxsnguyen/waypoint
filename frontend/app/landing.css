@@ -253,3 +253,181 @@
   justify-content: flex-end;
   gap: 0.4rem 1rem;
 }
+.wp-landing {
+  --carbon: #142d43;
+  --orange: #17638c;
+  --paper: #f7f6ef;
+}
+.journal-hero,
+.journal-preview,
+.chat-sheet {
+  max-width: 94rem;
+  margin: auto;
+}
+.journal-hero {
+  display: grid;
+  grid-template-columns: 4fr 6fr;
+  align-items: center;
+  gap: 4vw;
+  padding: clamp(2rem, 5vw, 5rem) 0;
+}
+.journal-label {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  font-size: 0.74rem;
+  color: #17638c;
+}
+.journal h1,
+.journal h2,
+.chat-sheet h1 {
+  font:
+    normal clamp(4.3rem, 8.5vw, 9rem)/0.92 Georgia,
+    serif;
+  letter-spacing: -0.067em;
+  margin: 0.22em 0;
+}
+.journal h1 em {
+  color: #17638c;
+  font-weight: 400;
+}
+.journal-copy > p:not(.journal-label),
+.journal-preview > p:not(.journal-label) {
+  max-width: 47ch;
+  line-height: 1.65;
+}
+.journal .land-cta,
+.chat-page .land-cta {
+  background: #175f85;
+  margin-top: 0.8rem;
+}
+.journal figure {
+  margin: 0;
+}
+.journal figcaption {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  gap: 1rem;
+  font-size: 0.8rem;
+}
+.journal figcaption span {
+  color: #526575;
+}
+.journal-preview {
+  border-top: 1px solid #9da9ab;
+  padding: 4rem 0;
+}
+.journal h2 {
+  font-size: clamp(2.8rem, 5vw, 5rem);
+}
+.journal-spread {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6vw;
+  margin-top: 2rem;
+}
+.route-figure svg {
+  width: 100%;
+  height: auto;
+  max-height: 24rem;
+  background: #e3e9df;
+}
+.route-figure g {
+  cursor: pointer;
+}
+.route-switch {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+.route-switch button,
+.chat-turn button {
+  border-radius: 2px;
+  background: transparent;
+  color: #164e70;
+  border: 1px solid #9cacb2;
+}
+.route-switch button[aria-pressed="true"] {
+  background: #164e70;
+  color: white;
+}
+.journal .journal-stop {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  width: 100%;
+  color: var(--carbon);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid #a4b0af;
+  border-radius: 0;
+  padding: 1.15rem 0.25rem;
+}
+.journal-stop[aria-pressed="true"] strong {
+  color: #17638c;
+  text-decoration: underline;
+}
+.journal-stop time {
+  font-variant-numeric: tabular-nums;
+}
+.chat-page {
+  min-height: 100vh;
+}
+.chat-sheet {
+  max-width: 42rem;
+  padding: 3rem 0 5rem;
+}
+.chat-sheet h1 {
+  font-size: clamp(3rem, 6vw, 5rem);
+}
+.chat-sheet form {
+  border-top: 1px solid #a2b2bc;
+  margin: 2rem 0;
+  padding-top: 1.5rem;
+}
+.chat-sheet form h2 {
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  margin: 1rem 0;
+}
+.chat-turn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid #ced5d3;
+  padding: 0.8rem 0;
+}
+.chat-turn button {
+  white-space: normal;
+}
+.chat-sheet label {
+  margin-top: 0.7rem;
+}
+.chat-sheet form input {
+  font-size: 1rem;
+}
+.chat-sheet small {
+  color: #526575;
+}
+@media (max-width: 740px) {
+  .journal-hero,
+  .journal-spread {
+    grid-template-columns: 1fr;
+    gap: 1.6rem;
+  }
+  .journal-preview {
+    padding: 2rem 0;
+  }
+  .journal-hero .land-photo {
+    height: 57vw;
+  }
+  .journal-stop {
+    font-size: 0.9rem;
+  }
+  .chat-sheet {
+    padding-top: 2rem;
+  }
+}
