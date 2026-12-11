@@ -6,6 +6,12 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     services:
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
       postgres:
         image: postgres:17-alpine
         env:
@@ -17,6 +23,7 @@ jobs:
           --health-cmd "pg_isready -U waypoint -d waypoint_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
+      TEST_REDIS_URL: redis://localhost:6379
       TEST_DATABASE_URL: postgres://waypoint:waypoint_test@localhost:5432/waypoint_test?sslmode=disable
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
@@ -62,3 +69,21 @@ jobs:
         with:
           name: browser-test-results
           path: frontend/test-results/
+
+  infrastructure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.12.2
+      - name: Verify the AWS deployment contract
+        working-directory: infra/aws
+        run: |
+          terraform fmt -recursive -check
+          terraform init -backend=false -input=false -lockfile=readonly
+          terraform validate
+          terraform test
+      - name: Exercise API failover and interrupted job recovery
+        run: testing/infrastructure/recovery.sh

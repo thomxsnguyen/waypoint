@@ -9,6 +9,8 @@ x-queue-env: &queue
   GOOGLE_ROUTES_SERVER_API_KEY: ${GOOGLE_ROUTES_SERVER_API_KEY:-}
   ROUTE_CACHE_TTL: ${ROUTE_CACHE_TTL:-0}
 services:
+  db:
+    ports: !reset []
   api:
     environment: *queue
     depends_on:
