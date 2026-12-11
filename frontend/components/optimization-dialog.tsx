@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { Modal, ErrorMessage } from "@/components/ui";
-import { json, useAPI } from "@/lib/api";
+import { json, useAPI, useResource } from "@/lib/api";
 import type { Day, SavedPlace } from "@/lib/types";
 
 type Schedule = {
@@ -46,6 +46,16 @@ export function OptimizationDialog({
   onRefresh: () => void;
 }) {
   const api = useAPI();
+  const capability = useResource<{ enabled: boolean }>(
+    `/api/v1/trips/${tripId}/suggestions`,
+  );
+  const manual = capability.data?.enabled === false;
+  const [resolved, setResolved] = useState({
+    mode: "WALK",
+    origin: "",
+    start: "09:00",
+    end: "18:00",
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -93,11 +103,7 @@ export function OptimizationDialog({
       if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end) {
         throw new Error("Day end must be after day start.");
       }
-      setMode(settings.mode);
-      setOrigin(settings.origin);
-      setStartTime(settings.start);
-      setEndTime(settings.end);
-      setBrief("");
+      setResolved(settings);
       setPreview(
         await api<Preview>(
           `${base}/optimization-preview`,
@@ -149,7 +155,8 @@ export function OptimizationDialog({
   const [endTime, setEndTime] = useState("18:00");
   const [brief, setBrief] = useState("");
   async function resolveSettings() {
-    if (!brief.trim()) return { mode, origin, start: startTime, end: endTime };
+    if (manual || !brief.trim())
+      return { mode, origin, start: startTime, end: endTime };
     const prefs = await api<{
       mode: string;
       origin: string;
@@ -168,7 +175,7 @@ export function OptimizationDialog({
       const matches = exact.length ? exact : candidates;
       if (matches.length !== 1)
         throw new Error(
-          `Choose a saved starting place and remove its name from your request. “${prefs.origin}” did not identify one unique place.`,
+          `Use the full name of one saved place in your request. “${prefs.origin}” did not identify one unique place.`,
         );
       nextOrigin = matches[0].id;
     }
@@ -191,8 +198,21 @@ export function OptimizationDialog({
         if (!busy) onClose();
       }}
     >
-      <p>
-        {day.date} · All times in {timezone}
+      <p className="route-context">
+        <strong>
+          {new Intl.DateTimeFormat("en", {
+            month: "short",
+            day: "numeric",
+            weekday: "short",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(new Date(day.date + "T12:00:00Z"))}
+        </strong>
+        <span>
+          {day.activities.length}{" "}
+          {day.activities.length === 1 ? "stop" : "stops"}
+        </span>
+        <span>{timezone.replaceAll("_", " ")}</span>
       </p>
       <ErrorMessage message={error} />
       <form
@@ -202,56 +222,70 @@ export function OptimizationDialog({
           setError("");
         }}
       >
-        <fieldset disabled={busy} className="optimization-inputs">
-          <label>
-            How are you getting around?
-            <select
-              name="mode"
-              aria-label="How are you getting around? Travel mode"
-              value={mode}
-              onChange={(e) => setMode(e.target.value)}
-            >
-              <option value="WALK">Walking</option>
-              <option value="DRIVE">Driving (without traffic)</option>
-              <option value="TRANSIT">Public transit</option>
-            </select>
-          </label>
-          {mode === "TRANSIT" && (
-            <p className="muted small">
-              Transit supports up to 10 locations including your starting place,
-              within 7 days past or 100 days ahead. It is unavailable on
-              daylight-saving transition days.
-            </p>
+        <fieldset
+          disabled={busy || capability.loading}
+          className="optimization-inputs"
+        >
+          {manual ? (
+            <>
+              {" "}
+              <label>
+                How are you getting around?
+                <select
+                  name="mode"
+                  aria-label="How are you getting around? Travel mode"
+                  value={mode}
+                  onChange={(e) => setMode(e.target.value)}
+                >
+                  <option value="WALK">Walking</option>
+                  <option value="DRIVE">Driving (without traffic)</option>
+                  <option value="TRANSIT">Public transit</option>
+                </select>
+              </label>
+              {mode === "TRANSIT" && (
+                <p className="muted small">
+                  Transit supports up to 10 locations including your starting
+                  place, within 7 days past or 100 days ahead. It is unavailable
+                  on daylight-saving transition days.
+                </p>
+              )}
+              <label>
+                Where are you starting?
+                <select
+                  name="origin"
+                  aria-label="Where are you starting? Starting place"
+                  value={origin}
+                  onChange={(e) => setOrigin(e.target.value)}
+                >
+                  <option value="">My first planned stop</option>
+                  {places.map((p, i) => (
+                    <option key={p.id} value={p.id}>
+                      {p.details?.name ||
+                        `Saved place ${i + 1} (details unavailable)`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          ) : (
+            <div className="route-prompt">
+              <label htmlFor="route-request">
+                How would you like to spend the day?
+              </label>
+              <textarea
+                id="route-request"
+                rows={3}
+                maxLength={500}
+                value={brief}
+                onChange={(e) => setBrief(e.target.value)}
+                aria-describedby="route-defaults"
+                placeholder={`Walk from ${places.find((p) => p.details?.name)?.details?.name || "my first stop"} at 10am and finish by 4pm.`}
+              />
+              <small id="route-defaults">
+                Leave blank to walk from your first stop, {startTime}–{endTime}.
+              </small>
+            </div>
           )}
-          <label>
-            Where are you starting?
-            <select
-              name="origin"
-              aria-label="Where are you starting? Starting place"
-              value={origin}
-              onChange={(e) => setOrigin(e.target.value)}
-            >
-              <option value="">My first planned stop</option>
-              {places.map((p, i) => (
-                <option key={p.id} value={p.id}>
-                  {p.details?.name ||
-                    `Saved place ${i + 1} (details unavailable)`}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Any timing preferences? (optional)
-            <input
-              value={brief}
-              onChange={(e) => setBrief(e.target.value)}
-              maxLength={500}
-              placeholder="Start at 10am and finish by 4pm"
-            />
-          </label>
-          <button type="submit">
-            {busy ? "Working…" : "Generate preview"}
-          </button>
           <details>
             <summary>Day hours and fixed appointments</summary>
             <div className="optimization-columns">
@@ -316,6 +350,9 @@ export function OptimizationDialog({
               </fieldset>
             ))}
           </details>
+          <button type="submit" className="route-submit">
+            {busy ? "Working…" : "Generate preview"}
+          </button>
         </fieldset>
       </form>
       {preview && (
@@ -324,14 +361,14 @@ export function OptimizationDialog({
             Your route preview
           </h3>
           <p>
-            {mode === "WALK"
+            {resolved.mode === "WALK"
               ? "Walking"
-              : mode === "DRIVE"
+              : resolved.mode === "DRIVE"
                 ? "Driving"
                 : "Public transit"}{" "}
-            · {startTime}–{endTime} ·{" "}
-            {origin
-              ? places.find((p) => p.id === origin)?.details?.name ||
+            · {resolved.start}–{resolved.end} ·{" "}
+            {resolved.origin
+              ? places.find((p) => p.id === resolved.origin)?.details?.name ||
                 "Selected starting place"
               : "From your first planned stop"}
           </p>
