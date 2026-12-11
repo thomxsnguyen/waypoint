@@ -1188,3 +1188,7 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
   body:has(.topbar .workspace-controls) .assistant-launcher {bottom:calc(54px + env(safe-area-inset-bottom));}
   body:has(.topbar .workspace-controls) #trip-assistant {bottom:calc(112px + env(safe-area-inset-bottom));max-height:calc(100dvh - 128px);}
 }
+
+.budget-summary {display:flex;flex-wrap:wrap;gap:1rem 2rem;margin-block:1rem;}
+.budget-summary dt {font-size:.875rem;color:var(--muted);}
+.budget-summary dd {margin:0;font-size:1.35rem;font-weight:600;font-variant-numeric:tabular-nums;}

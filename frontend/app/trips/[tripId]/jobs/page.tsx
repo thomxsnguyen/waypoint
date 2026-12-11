@@ -13,7 +13,7 @@ export default function JobsPage() {
   const { trip } = useTrip();
   const base = `/api/v1/trips/${trip.id}`;
   const api = useAPI();
-  const { data, error, reload } = useResource<{
+  const { data, error, loading, reload } = useResource<{
     enabled: boolean;
     jobs: Job[];
   }>(base + "/jobs");
@@ -51,6 +51,7 @@ export default function JobsPage() {
   return (
     <section className="panel">
       <h2>Background planning</h2>
+      {loading && <p role="status">Loading planning tasks…</p>}
       {(error || issue || days.error) && (
         <p role="alert">{error || issue || days.error}</p>
       )}
@@ -123,7 +124,7 @@ export default function JobsPage() {
               </label>
             </>
           )}
-          <button disabled={busy}>Queue task</button>
+          <button disabled={busy}>{busy ? "Submitting…" : "Queue task"}</button>
         </form>
       )}
       {data && !data.enabled && (

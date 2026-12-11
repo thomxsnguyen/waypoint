@@ -22,6 +22,7 @@ export default function ExportPage() {
           places.reload();
         }}
       />
+      {(days.loading || places.loading) && <p role="status">Preparing your printable itinerary…</p>}
       <button disabled={!ready} onClick={() => window.print()}>
         Print or save PDF
       </button>

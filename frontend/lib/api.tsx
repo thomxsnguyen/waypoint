@@ -45,7 +45,7 @@ export async function request<T>(
       res.status,
       body?.error?.message || "Request failed. Please try again.",
     );
-  if (!body || !("data" in body))
+  if (!body || typeof body !== "object" || !("data" in body))
     throw new Error(
       "Waypoint received an incomplete response. Refresh to check your latest changes.",
     );

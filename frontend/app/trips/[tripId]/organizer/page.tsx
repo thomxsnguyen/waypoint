@@ -135,9 +135,12 @@ function Workspace({ id }: { id: string }) {
       <fieldset className="organizer" disabled={busy}>
         <section className="panel">
           <h3>Trip budget</h3>
-          <p>
-            Budget {money(o.budget)} · Spent {money(spent)} · Remaining{" "}
-            {money(o.budget - spent)}
+          <dl className="budget-summary">
+            <div><dt>Planned budget</dt><dd>{money(o.budget)}</dd></div>
+            <div><dt>Recorded expenses</dt><dd>{money(spent)}</dd></div>
+          </dl>
+          <p className={o.budget && spent > o.budget ? "warning" : "muted"} role="status">
+            {o.budget === 0 ? "Set a budget to see how much is left." : spent > o.budget ? `Over budget by ${money(spent - o.budget)}` : `Remaining ${money(o.budget-spent)}`}
           </p>
           <EntryForm
             action="Set budget"
