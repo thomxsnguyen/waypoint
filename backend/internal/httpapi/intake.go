@@ -1,0 +1,84 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"fmt"
+	"net"
+	"net/http"
+	"strings"
+	"time"
+	"waypoint/internal/domain"
+)
+
+type intakeBrief struct {
+	Destination string `json:"destination"`
+	Origin      string `json:"origin"`
+	Start       string `json:"start"`
+	End         string `json:"end"`
+	Days        int    `json:"days"`
+	Travelers   int    `json:"travelers"`
+	Companion   string `json:"companion"`
+	Timezone    string `json:"timezone"`
+}
+
+func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Brief    intakeBrief `json:"brief"`
+		Question string      `json:"question"`
+		Message  string      `json:"message"`
+		Today    string      `json:"today"`
+	}
+	if err := decode(w, r, &in); err != nil {
+		return err
+	}
+	input, _ := json.Marshal(in)
+	if len(input) > 5000 || strings.TrimSpace(in.Message) == "" {
+		return domain.Invalid("Please send a short description of your trip.")
+	}
+	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
+	if !a.allow(r.Context(), "intake:"+ip, 1, 15) {
+		return &domain.Error{Status: 429, Code: "RATE_LIMITED", Message: "Give me a minute, then try again."}
+	}
+	if a.ModelURL == "" || a.ModelName == "" {
+		return domain.Invalid("The planner is offline. Please try again later.")
+	}
+	schema := json.RawMessage(`{"type":"object","properties":{"destination":{"type":"string"},"origin":{"type":"string"},"start":{"type":"string"},"end":{"type":"string"},"days":{"type":"integer"},"travelers":{"type":"integer"},"companion":{"type":"string","enum":["","Solo","Partner","Friends","Family"]},"timezone":{"type":"string"}},"required":["destination","origin","start","end","days","travelers","companion","timezone"],"additionalProperties":false}`)
+	raw, err := a.generateText(r.Context(), `Update this travel brief using the traveler's latest message in response to question. Preserve existing answers unless corrected. Never guess missing facts. Unknown strings MUST be empty and unknown numbers 0. Origin means DEPARTURE city only. Destination determines IANA timezone. Dates YYYY-MM-DD; today is reference only, never a default start. A week = 7 days. "My partner and I" = 2 travelers, Partner. "Solo" = 1 traveler. For example "Kyoto for a week with my partner" gives destination Kyoto, timezone Asia/Tokyo, days 7, travelers 2, companion Partner; origin, start, end empty. Input: `+string(input), schema)
+	if err != nil {
+		return err
+	}
+	var b intakeBrief
+	if json.Unmarshal([]byte(raw), &b) != nil {
+		return domain.Invalid("I couldn’t read that answer. Could you rephrase it?")
+	}
+	start, se := time.Parse(time.DateOnly, b.Start)
+	end, ee := time.Parse(time.DateOnly, b.End)
+	if se == nil && ee != nil && b.Days >= 1 && b.Days <= 366 {
+		end = start.AddDate(0, 0, b.Days-1)
+		b.End = end.Format(time.DateOnly)
+		ee = nil
+	}
+	_, ze := time.LoadLocation(b.Timezone)
+	q := ""
+	switch {
+	case b.Destination == "":
+		q = "Where would you like to go?"
+	case b.Origin == "":
+		q = fmt.Sprintf("Where will you be traveling from for your trip to %s?", b.Destination)
+	case se != nil:
+		q = "When would you like your trip to start?"
+	case ee != nil || end.Before(start) || end.Sub(start) >= 366*24*time.Hour:
+		q = "How many days would you like to stay, or when would you like to return?"
+	case b.Travelers < 1 || b.Travelers > 100:
+		q = "How many people are coming, including you?"
+	case b.Companion == "":
+		q = "Who’s coming along — a partner, friends, family, or just you?"
+	case b.Timezone == "" || ze != nil:
+		q = "Which city or region are you visiting? I need its local time zone."
+	}
+	if se == nil && ee == nil {
+		b.Days = int(end.Sub(start).Hours()/24) + 1
+	}
+	write(w, 200, map[string]any{"brief": b, "question": q, "ready": q == ""})
+	return nil
+}
