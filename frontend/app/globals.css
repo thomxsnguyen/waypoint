@@ -1177,3 +1177,5 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
   .scenario fieldset {grid-template-columns:1fr;}
   .workspace-controls a, .workspace-controls button {min-height:44px; display:inline-flex; align-items:center;}
 }
+.route-lock {display:flex;gap:.65rem;align-items:center;min-height:44px;}
+.route-lock input {width:auto;margin:0;}

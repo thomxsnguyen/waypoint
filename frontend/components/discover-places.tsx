@@ -133,6 +133,30 @@ export function DiscoverPlaces({
             setPanel("search");
           }}
         />
+        <select
+          aria-label="Explore by category"
+          value=""
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setPanel("search");
+            setResults(null);
+          }}
+        >
+          <option value="" disabled>
+            Explore by category
+          </option>
+          {[
+            "Restaurants",
+            "Attractions",
+            "Cafes",
+            "Outdoor activities",
+            "Shopping",
+            "Entertainment",
+            "Accommodations",
+          ].map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
         {destinations.length > 1 && (
           <select
             aria-label="Search destination"
