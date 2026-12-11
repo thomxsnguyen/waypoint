@@ -136,6 +136,59 @@ export function OptimizationDialog({
     }
   }
   const [mode, setMode] = useState("WALK");
+  const [origin, setOrigin] = useState("");
+  const [startTime, setStartTime] = useState("09:00");
+  const [endTime, setEndTime] = useState("18:00");
+  const [brief, setBrief] = useState("");
+  const [briefStatus, setBriefStatus] = useState("");
+
+  async function readPreferences() {
+    setBusy(true);
+    setError("");
+    setPreview(null);
+    setBriefStatus("");
+    try {
+      const prefs = await api<{
+        mode: string;
+        origin: string;
+        start: string;
+        end: string;
+      }>(base + "/route-preferences", json("POST", { brief }));
+      let nextOrigin = origin;
+      if (prefs.origin) {
+        const needle = prefs.origin.trim().toLocaleLowerCase();
+        const candidates = places.filter((p) =>
+          p.details?.name.toLocaleLowerCase().includes(needle),
+        );
+        const exact = candidates.filter(
+          (p) => p.details?.name.toLocaleLowerCase() === needle,
+        );
+        const matches = exact.length ? exact : candidates;
+        if (matches.length !== 1)
+          throw new Error(
+            `Choose a saved starting place below. “${prefs.origin}” did not identify one unique place.`,
+          );
+        nextOrigin = matches[0].id;
+      }
+      if ((prefs.start || startTime) >= (prefs.end || endTime))
+        throw new Error(
+          "The requested finish must be after the start. Check the day bounds below.",
+        );
+      setOrigin(nextOrigin);
+      if (prefs.mode) setMode(prefs.mode);
+      if (prefs.start) setStartTime(prefs.start);
+      if (prefs.end) setEndTime(prefs.end);
+      setBriefStatus(
+        Object.values(prefs).some(Boolean)
+          ? "Review the settings below, then generate your route preview."
+          : "No specific mode, origin or time found. Generate a preview to optimize the stops with the current settings.",
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <Modal
       title="Optimize this day"
@@ -155,6 +208,34 @@ export function OptimizationDialog({
         }}
       >
         <fieldset disabled={busy} className="optimization-inputs">
+          <details>
+            <summary>Describe your route with AI</summary>
+            <label>
+              Route preferences
+              <textarea
+                value={brief}
+                onChange={(e) => {
+                  setBrief(e.target.value);
+                  setBriefStatus("");
+                }}
+                maxLength={500}
+                placeholder="Walk from Union Square at 10am and finish by 4pm."
+              />
+            </label>
+            <p className="muted small">
+              Include a saved starting place, travel mode or day bounds. The
+              preview uses travel-time estimates between your stops.
+            </p>
+            <button
+              type="button"
+              className="secondary"
+              disabled={!brief.trim()}
+              onClick={readPreferences}
+            >
+              Read preferences
+            </button>
+            {briefStatus && <p role="status">{briefStatus}</p>}
+          </details>
           <label>
             Travel mode
             <select
@@ -176,7 +257,11 @@ export function OptimizationDialog({
           )}
           <label>
             Starting place
-            <select name="origin" defaultValue="">
+            <select
+              name="origin"
+              value={origin}
+              onChange={(e) => setOrigin(e.target.value)}
+            >
               <option value="">Start at the first activity</option>
               {places.map((p, i) => (
                 <option key={p.id} value={p.id}>
@@ -193,11 +278,23 @@ export function OptimizationDialog({
           <div className="optimization-columns">
             <label>
               Day start
-              <input name="start" type="time" required defaultValue="09:00" />
+              <input
+                name="start"
+                type="time"
+                required
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+              />
             </label>
             <label>
               Day end
-              <input name="end" type="time" required defaultValue="18:00" />
+              <input
+                name="end"
+                type="time"
+                required
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+              />
             </label>
           </div>
           <fieldset>
