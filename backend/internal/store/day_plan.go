@@ -1,0 +1,75 @@
+package store
+
+import (
+	"context"
+	"time"
+	"waypoint/internal/domain"
+)
+
+type PlannedVisit struct {
+	ProviderID string `json:"provider_place_id"`
+	Name       string `json:"name"`
+	Start      string `json:"start"`
+	Minutes    int    `json:"minutes"`
+}
+
+// Append the entire proposal under the same trip lock as ordinary activity edits.
+func (s *Store) ApplyDayPlan(ctx context.Context, user, day string, visits []PlannedVisit) error {
+	if len(visits) == 0 || len(visits) > 8 {
+		return domain.Invalid("A plan needs one to eight stops.")
+	}
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	trip, _, err := lockParent(ctx, tx, user, day, false)
+	if err != nil {
+		return err
+	}
+	var count int
+	if err = tx.QueryRow(ctx, "SELECT count(*) FROM activities WHERE day_id=$1", day).Scan(&count); err != nil {
+		return err
+	}
+	if count+len(visits) > 100 {
+		return domain.Conflict("This day is full.")
+	}
+	for i, v := range visits {
+		if err = domain.ValidatePlaceID(v.ProviderID); err != nil {
+			return err
+		}
+		t, e := time.Parse("15:04", v.Start)
+		if e != nil || len(v.Start) != 5 || v.Minutes < 1 || v.Minutes+t.Hour()*60+t.Minute() > 1440 {
+			return domain.Invalid("Invalid visit time.")
+		}
+		var conflict bool
+		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM activities a JOIN saved_places p ON p.id=a.saved_place_id WHERE a.day_id=$1 AND (p.provider_place_id=$2 OR (a.start_time IS NOT NULL AND extract(epoch from a.start_time)/60 < $3::int+$4::int AND extract(epoch from a.start_time)/60+a.duration_minutes > $3)))`, day, v.ProviderID, t.Hour()*60+t.Minute(), v.Minutes).Scan(&conflict)
+		if err != nil {
+			return err
+		}
+		if conflict {
+			return domain.Conflict("A stop or time now overlaps your itinerary. Ask for a fresh plan.")
+		}
+		var id string
+		err = tx.QueryRow(ctx, `INSERT INTO saved_places(trip_id,provider_place_id) VALUES($1,$2) ON CONFLICT(trip_id,provider_place_id) DO UPDATE SET provider_place_id=EXCLUDED.provider_place_id RETURNING id`, trip, v.ProviderID).Scan(&id)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO activities(trip_id,day_id,saved_place_id,start_time,duration_minutes,position) VALUES($1,$2,$3,$4,$5,$6)`, trip, day, id, v.Start, v.Minutes, count+i)
+		if err != nil {
+			return err
+		}
+	}
+	var saved int
+	if err = tx.QueryRow(ctx, "SELECT count(*) FROM saved_places WHERE trip_id=$1", trip).Scan(&saved); err != nil {
+		return err
+	}
+	if saved > 100 {
+		return domain.Conflict("A trip can contain at most 100 saved places.")
+	}
+	_, err = tx.Exec(ctx, `WITH ordered AS (SELECT id,row_number() OVER(ORDER BY start_time NULLS LAST,position)-1 AS n FROM activities WHERE day_id=$1) UPDATE activities a SET position=o.n FROM ordered o WHERE a.id=o.id AND a.position<>o.n`, day)
+	if err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}

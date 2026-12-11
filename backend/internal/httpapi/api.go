@@ -135,6 +135,7 @@ func (a *API) Router() http.Handler {
 	mux.HandleFunc("GET /api/v1/trips/{trip}/organizer", a.protected(a.organizer))
 	mux.HandleFunc("PUT /api/v1/trips/{trip}/organizer", a.protected(a.organizer))
 	mux.HandleFunc("GET /api/v1/trips/{trip}/days", a.protected(a.days))
+	mux.HandleFunc("POST /api/v1/days/{day}/assistant-plan", a.protected(a.applyDayPlan))
 	mux.HandleFunc("POST /api/v1/trips/{trip}/days/{day}/assistant", a.protected(a.dayAssistant))
 	mux.HandleFunc("POST /api/v1/trips/{trip}/days/{day}/route-preferences", a.protected(a.routePreferences))
 	mux.HandleFunc("POST /api/v1/trips/{trip}/days/{day}/optimization-preview", a.protected(a.optimizationPreview))

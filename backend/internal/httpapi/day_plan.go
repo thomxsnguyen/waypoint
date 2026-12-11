@@ -1,0 +1,128 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"waypoint/internal/domain"
+	"waypoint/internal/store"
+)
+
+func (a *API) applyDayPlan(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Visits []store.PlannedVisit `json:"visits"`
+	}
+	if err := decode(w, r, &in); err != nil {
+		return err
+	}
+	if err := a.Store.ApplyDayPlan(r.Context(), user(r), r.PathValue("day"), in.Visits); err != nil {
+		return err
+	}
+	w.WriteHeader(204)
+	return nil
+}
+
+func (a *API) planDay(w http.ResponseWriter, r *http.Request, message string, selected domain.Day, days []domain.Day) error {
+	trip, err := a.Store.Trip(r.Context(), user(r), r.PathValue("trip"))
+	if err != nil {
+		return err
+	}
+	var spec struct{ Date, Start, End, Search string }
+	context, _ := json.Marshal(map[string]string{"selected_date": selected.Date, "trip_start": trip.StartDate, "trip_end": trip.EndDate, "destination": trip.Destination, "request": message})
+	raw, err := a.generateText(r.Context(), `Extract a single day plan from this request. Date=YYYY-MM-DD of requested trip day, default selected_date. Start and End are 24-hour HH:MM. Keep explicit AM/PM exactly: 9pm is 21:00; 5pm is 17:00. Default window 09:00 to 17:00. Search is a short place-search phrase describing the traveler's preferred sights and area, default "top attractions". Input: `+string(context), json.RawMessage(`{"type":"object","properties":{"Date":{"type":"string"},"Start":{"type":"string"},"End":{"type":"string"},"Search":{"type":"string"}},"required":["Date","Start","End","Search"],"additionalProperties":false}`))
+	if err != nil {
+		return err
+	}
+	if json.Unmarshal([]byte(raw), &spec) != nil {
+		return domain.Invalid("Please include the day and its start and finish times.")
+	}
+	var day *domain.Day
+	for i := range days {
+		if days[i].Date == spec.Date {
+			day = &days[i]
+			break
+		}
+	}
+	if day == nil {
+		return domain.Invalid("Choose a date within this trip.")
+	}
+	start, e1 := time.Parse("15:04", spec.Start)
+	end, e2 := time.Parse("15:04", spec.End)
+	if e1 != nil || e2 != nil || !end.After(start) {
+		return domain.Invalid("The finish must be later on the same day. Did you mean 9am–5pm? Edit your message and send it again.")
+	}
+	if len(strings.TrimSpace(spec.Search)) < 2 || len(spec.Search) > 200 {
+		return domain.Invalid("Describe the places you would like to visit.")
+	}
+	if err = a.providerBudget(r, 1); err != nil {
+		return err
+	}
+	places, err := a.Places.Search(r.Context(), spec.Search, trip.Destination)
+	if err != nil {
+		return err
+	}
+	saved, err := a.Store.Places(r.Context(), user(r), trip.ID)
+	if err != nil {
+		return err
+	}
+	providerIDs := map[string]string{}
+	for _, p := range saved {
+		providerIDs[p.ID] = p.ProviderPlaceID
+	}
+	used := map[string]bool{}
+	var occupied [1440]bool
+	for _, act := range day.Activities {
+		used[providerIDs[act.SavedPlaceID]] = true
+		if act.StartTime != nil {
+			t, e := time.Parse("15:04", *act.StartTime)
+			if e != nil {
+				continue
+			}
+			m := 60*t.Hour() + t.Minute()
+			for j := m; j < min(m+act.DurationMinutes, 1440); j++ {
+				occupied[j] = true
+			}
+		}
+	}
+	candidates := make([]domain.Place, 0, 8)
+	for _, p := range places {
+		if p.ProviderPlaceID != "" && !used[p.ProviderPlaceID] {
+			candidates = append(candidates, p)
+			used[p.ProviderPlaceID] = true
+			if len(candidates) == 8 {
+				break
+			}
+		}
+	}
+	if len(candidates) == 0 {
+		return domain.Invalid("No new places matched. Try another neighborhood or interest.")
+	}
+	first, last := start.Hour()*60+start.Minute(), end.Hour()*60+end.Minute()
+	n := min(max(1, (last-first+15)/75), len(candidates))
+	duration := min(90, (last-first-(n-1)*15)/n)
+	var visits []store.PlannedVisit
+	for m := first; m+duration <= last && len(visits) < n; {
+		blocked := -1
+		for j := m; j < m+duration; j++ {
+			if occupied[j] {
+				blocked = j
+				break
+			}
+		}
+		if blocked >= 0 {
+			m = blocked + 1
+			continue
+		}
+		p := candidates[len(visits)]
+		visits = append(visits, store.PlannedVisit{ProviderID: p.ProviderPlaceID, Name: p.Name, Start: fmt.Sprintf("%02d:%02d", m/60, m%60), Minutes: duration})
+		m += duration + 15
+	}
+	if len(visits) == 0 {
+		return domain.Invalid("Your scheduled stops leave too little room. Try a different time window.")
+	}
+	write(w, 200, map[string]any{"action": "plan", "day_id": day.ID, "date": day.Date, "start": spec.Start, "end": spec.End, "visits": visits})
+	return nil
+}
