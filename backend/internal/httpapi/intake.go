@@ -23,6 +23,8 @@ type intakeBrief struct {
 	Timezone    string `json:"timezone"`
 }
 
+var namedTrip = regexp.MustCompile(`(?i)\bplan\s+(?:a\s+|an\s+)?([\p{L}][\p{L} .'-]{0,70}?)\s+trip\b`)
+
 var fromCity = regexp.MustCompile(`(?i)\bfrom\s+([\p{L}][\p{L} .'-]*?)(?:\s+(?:on|starting|to|for|with|in|next)\b|[,.!?]|$)`)
 
 var calendarCue = regexp.MustCompile(`(?i)\b(?:today|tomorrow|yesterday|weekend|next|this|monday|tuesday|wednesday|thursday|friday|saturday|sunday|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|\d{1,4}[-/]\d{1,2}|\d{1,2}(?:st|nd|rd|th))\b`)
@@ -51,13 +53,26 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 		return domain.Invalid("The planner is offline. Please try again later.")
 	}
 	schema := json.RawMessage(`{"type":"object","properties":{"destination":{"type":"string"},"origin":{"type":"string"},"start":{"type":"string"},"end":{"type":"string"},"days":{"type":"integer"},"travelers":{"type":"integer"},"companion":{"type":"string","enum":["","Solo","Partner","Friends","Family"]},"timezone":{"type":"string"}},"required":["destination","origin","start","end","days","travelers","companion","timezone"],"additionalProperties":false}`)
-	raw, err := a.generateText(r.Context(), `Update this travel brief using the traveler's latest message in response to question. Preserve existing answers unless corrected. Never guess missing facts. Unknown strings MUST be empty and unknown numbers 0. Origin means DEPARTURE city only. Destination determines IANA timezone. Dates YYYY-MM-DD; today is reference only, never a default start. A week = 7 days. "My partner and I" = 2 travelers, Partner. "Solo" = 1 traveler. For example "Kyoto for a week with my partner" gives destination Kyoto, timezone Asia/Tokyo, days 7, travelers 2, companion Partner; origin, start, end empty. Input: `+string(input), schema)
+	raw, err := a.generateText(r.Context(), `Update this travel brief using the traveler's latest message in response to question. Preserve existing answers unless corrected. Never guess missing facts. Unknown strings MUST be empty and unknown numbers 0. Origin means DEPARTURE city only. Destination determines IANA timezone. Dates YYYY-MM-DD; today is reference only, never a default start. A week = 7 days. "My partner and I" = 2 travelers, Partner. "Solo" = 1 traveler. Use the destination named by the traveler verbatim. A correction overrides the previous brief, even if the question asked about something else. Input: `+string(input), schema)
 	if err != nil {
 		return err
 	}
 	var b intakeBrief
 	if json.Unmarshal([]byte(raw), &b) != nil {
 		return domain.Invalid("I couldn’t read that answer. Could you rephrase it?")
+	}
+	if match := namedTrip.FindStringSubmatch(in.Message); match != nil {
+		b.Destination = strings.TrimSpace(match[1])
+	} else if b.Destination != in.Brief.Destination && !strings.Contains(strings.ToLower(in.Message), strings.ToLower(b.Destination)) {
+		b.Destination = in.Brief.Destination
+		b.Timezone = in.Brief.Timezone
+	}
+	if strings.EqualFold(b.Destination, "mammoth") || strings.EqualFold(b.Destination, "mammoth lakes") {
+		b.Destination = "Mammoth Lakes"
+		b.Timezone = "America/Los_Angeles"
+	}
+	if durationCue.FindString(in.Message) == "" && !calendarCue.MatchString(in.Message) && !strings.Contains(strings.ToLower(in.Question), "how many days") {
+		b.Days = in.Brief.Days
 	}
 	if match := fromCity.FindStringSubmatch(in.Message); match != nil {
 		b.Origin = strings.TrimSpace(match[1])
