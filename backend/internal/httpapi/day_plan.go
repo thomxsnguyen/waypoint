@@ -39,7 +39,42 @@ func (a *API) applyDayPlan(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// The landing planner fixes the date and saves each day as a single transaction.
+func (a *API) generateLandingDay(w http.ResponseWriter, r *http.Request) error {
+	trip, err := a.Store.Trip(r.Context(), user(r), r.PathValue("trip"))
+	if err != nil {
+		return err
+	}
+	days, err := a.Store.Days(r.Context(), user(r), trip.ID)
+	if err != nil {
+		return err
+	}
+	for i, day := range days {
+		if day.ID != r.PathValue("day") {
+			continue
+		}
+		if len(day.Activities) > 0 {
+			w.WriteHeader(204)
+			return nil
+		}
+		if a.ModelURL == "" || a.ModelName == "" {
+			return domain.Invalid("AI planning is currently offline.")
+		}
+		if !a.allow(r.Context(), "landing-plan:"+user(r), 1, 60) {
+			return &domain.Error{Status: 429, Code: "RATE_LIMITED", Message: "Planning is busy. Retry in a minute to resume your trip."}
+		}
+		themes := []string{"local highlights and historic landmarks", "neighborhood markets and food", "parks and gardens", "art and architecture", "local culture and museums", "scenic walks", "independent shops and cafes"}
+		message := fmt.Sprintf("Plan day %d of %d in %s on %s, from 9am to 5pm. Focus on %s. Tailor the search to this group: %s", i+1, len(days), trip.Destination, day.Date, themes[i%len(themes)], trip.Description)
+		return a.buildDay(w, r, message, day, days, true)
+	}
+	return domain.NotFound()
+}
+
 func (a *API) planDay(w http.ResponseWriter, r *http.Request, message string, selected domain.Day, days []domain.Day) error {
+	return a.buildDay(w, r, message, selected, days, false)
+}
+
+func (a *API) buildDay(w http.ResponseWriter, r *http.Request, message string, selected domain.Day, days []domain.Day, save bool) error {
 	window := explicitPlanWindow.FindStringSubmatch(message)
 	if window != nil && planClock(window[2]) <= planClock(window[1]) {
 		return domain.Invalid("The finish must be later on the same day. Did you mean 9am–5pm? Edit your message and send it again.")
@@ -60,6 +95,9 @@ func (a *API) planDay(w http.ResponseWriter, r *http.Request, message string, se
 	if window != nil {
 		spec.Start = planClock(window[1])
 		spec.End = planClock(window[2])
+	}
+	if save {
+		spec.Date = selected.Date
 	}
 	var day *domain.Day
 	for i := range days {
@@ -95,6 +133,13 @@ func (a *API) planDay(w http.ResponseWriter, r *http.Request, message string, se
 		providerIDs[p.ID] = p.ProviderPlaceID
 	}
 	used := map[string]bool{}
+	if save {
+		for _, other := range days {
+			for _, act := range other.Activities {
+				used[providerIDs[act.SavedPlaceID]] = true
+			}
+		}
+	}
 	var occupied [1440]bool
 	for _, act := range day.Activities {
 		used[providerIDs[act.SavedPlaceID]] = true
@@ -144,6 +189,13 @@ func (a *API) planDay(w http.ResponseWriter, r *http.Request, message string, se
 	}
 	if len(visits) == 0 {
 		return domain.Invalid("Your scheduled stops leave too little room. Try a different time window.")
+	}
+	if save {
+		if err = a.Store.ApplyDayPlan(r.Context(), user(r), day.ID, visits); err != nil {
+			return err
+		}
+		w.WriteHeader(204)
+		return nil
 	}
 	write(w, 200, map[string]any{"action": "plan", "day_id": day.ID, "date": day.Date, "start": spec.Start, "end": spec.End, "visits": visits})
 	return nil
