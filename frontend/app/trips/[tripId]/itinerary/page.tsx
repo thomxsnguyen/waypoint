@@ -331,6 +331,8 @@ export default function Itinerary() {
       </section>
       <section id="discover" aria-label="Discover and save places">
         <DiscoverPlaces
+          key={params.get("places")}
+          initialPanel={params.get("places") === "saved" ? "saved" : params.get("places") === "search" ? "search" : null}
           saved={places}
           days={days}
           dayId={day?.id || ""}

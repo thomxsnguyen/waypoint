@@ -11,10 +11,12 @@ export function DiscoverPlaces({
   saved,
   days,
   dayId,
+  initialPanel,
   onScheduled,
 }: {
   saved: ReturnType<typeof useResource<SavedPlace[]>>;
   days: ReturnType<typeof useResource<Day[]>>;
+  initialPanel?: "search" | "saved" | null;
   dayId: string;
   onScheduled: (id: string) => void;
 }) {
@@ -30,7 +32,7 @@ export function DiscoverPlaces({
   const destination = destinations.includes(selected)
     ? selected
     : trip.destination;
-  const [panel, setPanel] = useState<"search" | "saved" | null>(null);
+  const [panel, setPanel] = useState<"search" | "saved" | null>(initialPanel || null);
   const [query, setQuery] = useState("");
   const yelpSearch = new URLSearchParams({
     find_desc: query.trim() || "restaurants",

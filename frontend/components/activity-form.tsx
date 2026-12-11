@@ -84,7 +84,7 @@ export function ActivityForm({
       {activity && days && days.length > 1 && (
         <label>
           Itinerary day
-          <select name="day_id" defaultValue={dayId}>
+          <select aria-label="Itinerary day" name="day_id" defaultValue={dayId}>
             {days.map((d, i) => (
               <option key={d.id} value={d.id}>
                 Day {i + 1} · {d.date}

@@ -22,7 +22,12 @@ function Header({ account }: { account?: ReactNode }) {
         waypoint<span className="brand-dot">.</span>
       </Link>
       <div className="topbar-right">
-        <nav aria-label="Main navigation" className="workspace-controls"><Link href="/">Home</Link><Link href="/trips">My Trips</Link><Link href="/plan">Plan a trip</Link></nav>
+        <nav aria-label="Main navigation" className="workspace-controls">
+          <Link href="/">Home</Link>
+          <Link href="/trips">My Trips</Link>
+          <Link href="/trips/explore">Explore</Link>
+          <Link href="/trips/saved">Saved places</Link>
+        </nav>
         {account}
       </div>
     </header>
