@@ -1111,3 +1111,30 @@ dialog:has(.route-context) .dialog-heading { margin-bottom: .4rem; }
 .route-actions { display: flex; justify-content: space-between; gap: .75rem; }
 dialog:has(.route-context) section[aria-label="Schedule comparison"] { border-top: 1px solid var(--line); margin-top: 1.25rem; }
 dialog:has(.route-context) .optimization-columns section { background: #f6f8f5; border-radius: 12px; padding: .85rem; }
+
+.assistant-launcher, #trip-assistant {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  z-index: 20;
+  box-shadow: 0 8px 30px #203c3033;
+}
+.assistant-launcher { bottom: max(1rem, env(safe-area-inset-bottom)); border-radius: 2rem; }
+#trip-assistant {
+  bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 3.5rem);
+  width: min(24rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 6rem);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: white;
+  overflow: hidden;
+}
+#trip-assistant header, #trip-assistant form { display: flex; align-items: center; justify-content: space-between; gap: .65rem; padding: .85rem 1rem; }
+#trip-assistant header { background: #edf4ed; }
+#trip-assistant small { display: block; color: #526558; }
+.assistant-log { overflow-y: auto; padding: 0 1rem .75rem; }
+.assistant-log p { white-space: pre-line; overflow-wrap: anywhere; }
+.assistant-log p[data-role="You"] { background: #f2f5f1; border-radius: .7rem; padding: .65rem; }
+#trip-assistant form { border-top: 1px solid var(--line); }
+#trip-assistant textarea { margin: 0; }

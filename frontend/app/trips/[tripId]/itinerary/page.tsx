@@ -7,6 +7,7 @@ import { useTrip } from "@/components/trip-context";
 import { OptimizationDialog } from "@/components/optimization-dialog";
 import { ActivityForm } from "@/components/activity-form";
 import { PlaceThumbnail } from "@/components/place-thumbnail";
+import { TripAssistant } from "@/components/trip-assistant";
 import { DayMap } from "@/components/day-map";
 import { ErrorMessage, Modal } from "@/components/ui";
 import { GoogleAttribution, PlaceInfo } from "@/components/place-info";
@@ -306,6 +307,15 @@ export default function Itinerary() {
           )
         )}
       </section>
+      {day && (
+        <TripAssistant
+          key={day.id}
+          tripId={trip.id}
+          day={day}
+          places={places.data || []}
+          reload={days.reload}
+        />
+      )}
       {optimizing && day && (
         <OptimizationDialog
           key={day.id}
