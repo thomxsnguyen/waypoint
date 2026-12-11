@@ -99,7 +99,6 @@ export default function Trips() {
                 className="trip-card"
               >
                 <div className={`trip-art art-${i % 3}`} aria-hidden="true">
-                  <span>W / {String(offset + i + 1).padStart(2, "0")}</span>
                   <div className="sun" />
                   <div className="terrain terrain-back" />
                   <div className="terrain" />
@@ -107,7 +106,6 @@ export default function Trips() {
                     key={trip.destination}
                     destination={trip.destination}
                   />
-                  <span className="art-caption">{trip.destination}</span>
                 </div>
                 <div className="trip-card-body">
                   <div className="row">

@@ -146,7 +146,7 @@ export default function Home() {
                   key={id}
                   tabIndex={0}
                   role="button"
-                  aria-label={stops[id].name}
+                  aria-label={`Stop ${i+1}: ${stops[id].name}`} aria-pressed={active === id}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();

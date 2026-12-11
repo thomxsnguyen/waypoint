@@ -332,13 +332,6 @@ button.small {
 .art-2 .terrain-back {
   background: #c2a78b;
 }
-.art-caption {
-  position: absolute;
-  left: 20px;
-  bottom: 18px;
-  color: white;
-  text-transform: uppercase;
-}
 .trip-card-body {
   padding: 22px;
 }
@@ -515,7 +508,7 @@ button.small {
 }
 .day-number {
   font-size: 27px;
-  color: #a8b396;
+  color: #617250;
 }
 .discovery-grid {
   display: grid;
@@ -1133,10 +1126,6 @@ footer a {
   height: 100%;
   object-fit: cover;
   border-radius: 0;
-}
-.trip-art:has(.destination-photo) .art-caption {
-  padding: 4px 8px;
-  background: #102938dc;
 }
 .overview-photo {
   position: relative;
