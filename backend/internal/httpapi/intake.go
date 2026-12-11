@@ -25,6 +25,24 @@ type intakeBrief struct {
 
 var namedTrip = regexp.MustCompile(`(?i)\bplan\s+(?:a\s+|an\s+)?([\p{L}][\p{L} .'-]{0,70}?)\s+trip\b`)
 
+var tripToCity = regexp.MustCompile(`(?i)\btrip\s+to\s+([\p{L}][\p{L} .'-]*?)(?:\s+(?:this|next|from|for|in|on|with|starting|tomorrow|today|during|departing)\b|[,!?;.]|$)`)
+var thisWeekend = regexp.MustCompile(`(?i)\bthis weekend\b`)
+var partyCue = regexp.MustCompile(`(?i)\b(solo|alone|partner|girlfriend|boyfriend|wife|husband|friends?|family|kids|children|travelers?|people|couple|both|group|us)\b`)
+
+func explicitDestination(message string) string {
+	for _, pattern := range []*regexp.Regexp{tripToCity, namedTrip} {
+		if match := pattern.FindStringSubmatch(message); match != nil {
+			city := strings.TrimSpace(match[1])
+			switch strings.ToLower(city) {
+			case "a", "an", "the", "my", "our":
+				continue
+			}
+			return city
+		}
+	}
+	return ""
+}
+
 var fromCity = regexp.MustCompile(`(?i)\bfrom\s+([\p{L}][\p{L} .'-]*?)(?:\s+(?:on|starting|to|for|with|in|next)\b|[,.!?]|$)`)
 
 var calendarCue = regexp.MustCompile(`(?i)\b(?:today|tomorrow|yesterday|weekend|next|this|monday|tuesday|wednesday|thursday|friday|saturday|sunday|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|\d{1,4}[-/]\d{1,2}|\d{1,2}(?:st|nd|rd|th))\b`)
@@ -61,8 +79,8 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 	if json.Unmarshal([]byte(raw), &b) != nil {
 		return domain.Invalid("I couldn’t read that answer. Could you rephrase it?")
 	}
-	if match := namedTrip.FindStringSubmatch(in.Message); match != nil {
-		b.Destination = strings.TrimSpace(match[1])
+	if city := explicitDestination(in.Message); city != "" {
+		b.Destination = city
 	} else if b.Destination != in.Brief.Destination && !strings.Contains(strings.ToLower(in.Message), strings.ToLower(b.Destination)) {
 		b.Destination = in.Brief.Destination
 		b.Timezone = in.Brief.Timezone
@@ -97,6 +115,21 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 	if duration > 0 && !endCue.MatchString(in.Message) {
 		b.Days = duration
 		b.End = ""
+	}
+	if thisWeekend.MatchString(in.Message) {
+		if today, err := time.Parse(time.DateOnly, in.Today); err == nil {
+			offset := 6 - int(today.Weekday())
+			if today.Weekday() == time.Sunday {
+				offset = -1
+			}
+			sat := today.AddDate(0, 0, offset)
+			b.Start = sat.Format(time.DateOnly)
+			b.End = sat.AddDate(0, 0, 1).Format(time.DateOnly)
+		}
+	}
+	if explicitDestination(in.Message) != "" && !partyCue.MatchString(in.Message) && !strings.ContainsAny(in.Message, "0123456789") {
+		b.Travelers = in.Brief.Travelers
+		b.Companion = in.Brief.Companion
 	}
 	start, se := time.Parse(time.DateOnly, b.Start)
 	end, ee := time.Parse(time.DateOnly, b.End)
