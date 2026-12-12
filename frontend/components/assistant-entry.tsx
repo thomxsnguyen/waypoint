@@ -5,6 +5,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { APIContext, json, useResource } from "@/lib/api";
 import { waypointHelp } from "@/lib/waypoint-help";
 import type { Trip, Day, SavedPlace } from "@/lib/types";
+import { ChatHeader, ChatSend } from "./chat-controls";
 import { TripAssistant } from "./trip-assistant";
 
 export function PublicAssistant() {
@@ -202,23 +203,23 @@ export function AssistantEntry({
             if (e.key === "Escape") setOpen(false);
           }}
         >
-          <header>
-            <strong>Ask Waypoint</strong>
-            <button
-              className="icon-button"
-              aria-label="Close assistant"
-              onClick={() => setOpen(false)}
-            >
-              ×
-            </button>
-          </header>
+          <ChatHeader close={() => setOpen(false)} />
           <div
             className="assistant-log"
             role="log"
             ref={log}
             aria-live="polite"
           >
-            <p>Tell me where you’d like to go, or choose an existing trip.</p>
+            {!history.length && (
+              <div className="chat-start">
+                <h3>Where to next?</h3>
+                <p>
+                  {trips
+                    ? "Describe a new trip or choose one below."
+                    : "Ask how to plan a trip with Waypoint."}
+                </p>
+              </div>
+            )}
             {history.map((line, i) => (
               <p key={i} data-role={i % 2 === 0 ? "You" : "Waypoint"}>
                 {line}
@@ -312,7 +313,7 @@ export function AssistantEntry({
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Ask about Waypoint…"
             />
-            <button disabled={busy || !draft.trim()}>Send</button>
+            <ChatSend disabled={busy || !draft.trim()} />
           </form>
         </section>
       )}

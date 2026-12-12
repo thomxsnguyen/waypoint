@@ -1078,24 +1078,41 @@ footer a {
 .assistant-launcher { bottom: max(1rem, env(safe-area-inset-bottom)); border-radius: 2rem; }
 #trip-assistant {
   bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 3.5rem);
-  width: min(24rem, calc(100vw - 2rem));
-  max-height: calc(100dvh - 6rem);
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: min(36rem, calc(100dvh - 6rem));
   display: flex;
   flex-direction: column;
   border: 1px solid var(--line);
-  border-radius: 1rem;
-  background: white;
+  border-radius: 18px;
+  background: #fffefa;
+  box-shadow: 0 14px 48px #172e2024, 0 2px 6px #172e2010;
   overflow: hidden;
 }
-#trip-assistant header, #trip-assistant form { display: flex; align-items: center; justify-content: space-between; gap: .65rem; padding: .85rem 1rem; }
-#trip-assistant header { background: #e8eee8; }
-#trip-assistant small { display: block; color: var(--muted); }
-.assistant-log { overflow-y: auto; padding: 0 1rem .75rem; }
-.assistant-log p { white-space: pre-line; overflow-wrap: anywhere; }
-.assistant-log p[data-role="You"] { background: #eff3ed; border-radius: .7rem; padding: .65rem; }
-#trip-assistant form { border-top: 1px solid var(--line); }
-#trip-assistant textarea { margin: 0; }
-
+#trip-assistant header {
+  display: flex; align-items: center; gap: .75rem;
+  padding: .9rem 1.15rem; border-bottom: 1px solid #e1e6de;
+  background: #f2f5ef; flex: none;
+}
+.chat-mark { display:grid; place-items:center; width:40px; height:40px; flex:none; border-radius:12px; background:#215840; color:white; }
+.chat-header strong {font-size:1rem;letter-spacing:-.025em;}
+#trip-assistant small {display:block;color:var(--muted);font-size:.78rem;}
+#trip-assistant .chat-close {margin-left:auto;background:transparent;border:0;color:var(--muted);width:44px;height:44px;padding:0;font-size:1.4rem;}
+#trip-assistant .chat-close:hover {background:#e5ebe1;}
+.assistant-log {overflow-y:auto;overscroll-behavior:contain;padding:1.25rem;min-height:0;}
+.assistant-log p {white-space:pre-line;overflow-wrap:anywhere;line-height:1.55;font-size:.95rem;}
+.chat-start h3 {margin:0;font-size:1.3rem;letter-spacing:-.04em;}
+.chat-start p {margin:.35rem 0 1rem;color:var(--muted);}
+.chat-prompts {display:flex;flex-wrap:wrap;gap:.45rem;}
+.chat-prompts button {padding:.55rem .75rem;min-height:44px;font-size:.82rem;color:#26503d;border:1px solid #ced9cf;background:white;border-radius:10px;}
+.chat-prompts button:hover:not(:disabled) {background:#ebf2e9;}
+.assistant-log p[data-role] {margin:.65rem 0;}
+.assistant-log p[data-role="You"] {width:fit-content;max-width:90%;margin-left:auto;border-radius:14px 14px 3px 14px;background:#e6efe6;padding:.6rem .85rem;}
+.assistant-log p[data-role] small {font-weight:650;margin-bottom:.15rem;}
+#trip-assistant form {flex:none;display:flex;align-items:flex-end;gap:.5rem;margin:0 .85rem .85rem;padding:.4rem;border:1px solid #becac1;border-radius:16px;background:white;}
+#trip-assistant form:focus-within {border-color:var(--green);box-shadow:0 0 0 2px #21584020;}
+#trip-assistant form :is(input,textarea) {flex:1;min-width:0;min-height:44px;max-height:7rem;padding:.65rem .55rem;margin:0;border:0;background:transparent;outline:none;resize:none;line-height:1.45;field-sizing:content;font-size:1rem;}
+#trip-assistant .chat-send {width:44px;height:44px;border-radius:12px;padding:0;flex:none;}
+#trip-assistant .chat-send:disabled {background:#e7ece6;color:#69786d;border-color:transparent;opacity:1;}
 /* The trip workspace shares the journal's display type and ruled sections. */
 .container h1,
 .container .overview-hero h2,

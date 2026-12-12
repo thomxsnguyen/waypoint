@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ChatHeader, ChatSend } from "./chat-controls";
+import { dateLabel } from "@/lib/dates";
 import { waypointHelp } from "@/lib/waypoint-help";
 import { json, useAPI } from "@/lib/api";
 import type { Activity, Day, SavedPlace } from "@/lib/types";
@@ -80,9 +82,7 @@ export function TripAssistant({
   function reply(text: string) {
     setTurns((t) => [...t, { role: "Waypoint", text }]);
   }
-  async function ask(e: FormEvent) {
-    e.preventDefault();
-    const message = draft.trim();
+  async function ask(message: string) {
     if (!message || busy) return;
     if (
       /^(yes|yes please|confirm|apply it|add it|save it)[.! ]*$/i.test(message)
@@ -281,22 +281,20 @@ export function TripAssistant({
             if (e.key === "Escape") close();
           }}
         >
-          <header>
-            <div>
-              <strong>Ask Waypoint</strong>
-              <small>
-                {tripName && tripName + " · "}
-                {day.date}
-              </small>
-            </div>
-            <button
-              className="icon-button"
-              aria-label="Close assistant"
-              onClick={close}
-            >
-              ×
-            </button>
-          </header>
+          <ChatHeader
+            context={[
+              tripName,
+              dateLabel(day.date, {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              }),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            close={close}
+          />
           <div
             className="assistant-log"
             ref={log}
@@ -304,10 +302,18 @@ export function TripAssistant({
             aria-live="polite"
           >
             {!turns.length && (
-              <p>
-                Try “Plan a day of museums from 9am to 5pm,” ask about your
-                schedule, or change a stop.
-              </p>
+              <div className="chat-start">
+                <h3>What’s on the plan?</h3>
+                <p>Ask about your day or tell me what you’d like to change.</p>
+                <div className="chat-prompts">
+                  {["Show my schedule", "Find a café nearby"].map((prompt) => (
+                    <button key={prompt} onClick={() => void ask(prompt)}>
+                      {prompt}
+                      <span aria-hidden="true">↗</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
             {turns.map((t, i) => (
               <p key={i} data-role={t.role}>
@@ -335,11 +341,17 @@ export function TripAssistant({
             )}
             {busy && <small role="status">Working…</small>}
           </div>
-          <form onSubmit={ask}>
+          <form
+            aria-label="Send a message"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void ask(draft.trim());
+            }}
+          >
             <textarea
               aria-label="Message Waypoint"
               ref={input}
-              rows={2}
+              rows={1}
               maxLength={500}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -353,9 +365,9 @@ export function TripAssistant({
                   e.currentTarget.form?.requestSubmit();
                 }
               }}
-              placeholder="Plan a day or ask a question…"
+              placeholder="Message Waypoint…"
             />
-            <button disabled={busy || !draft.trim()}>Send</button>
+            <ChatSend disabled={busy || !draft.trim()} />
           </form>
         </section>
       )}
