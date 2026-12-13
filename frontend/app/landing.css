@@ -346,11 +346,17 @@
 .chat-turn button {
   border-radius: 2px;
   background: transparent;
+}
+.chat-turn button {
   color: #164e70;
   border: 1px solid #9cacb2;
 }
+.route-switch button {
+  color: var(--green);
+  border: 1px solid var(--green);
+}
 .route-switch button[aria-pressed="true"] {
-  background: #164e70;
+  background: var(--green);
   color: white;
 }
 .journal .journal-stop {
