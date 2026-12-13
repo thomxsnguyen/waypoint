@@ -16,7 +16,10 @@ YAML
 compose=(docker compose --env-file /dev/null -p "$project" -f compose.yaml -f compose.distributed.yaml -f "$scratch/ports.yaml")
 cleanup() {
   code=$?
-  if (( code != 0 )); then "${compose[@]}" logs --tail 20 api worker queue >&2 || true; fi
+  if (( code != 0 )); then
+    "${compose[@]}" logs --tail 20 api worker queue >&2 || true
+    "${compose[@]}" logs proxy | grep -E "upstream| 5[0-9]{2} " >&2 || true
+  fi
   "${compose[@]}" down --volumes --remove-orphans
   rm -rf "$scratch"
 }

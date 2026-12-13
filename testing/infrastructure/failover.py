@@ -20,7 +20,10 @@ def probe():
         response = client.getresponse()
         response.read()
         success = response.status == 200
-    except (OSError, http.client.HTTPException):
+        if not success:
+            print("HTTP failure", response.status)
+    except (OSError, http.client.HTTPException) as exc:
+        print("transport failure", repr(exc))
         success = False
     finally:
         client.close()
