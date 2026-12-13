@@ -109,3 +109,33 @@ replicas=[map[200:1000 429:50] map[200:1000 429:50]] accepted=2000 rejected=100
 ```
 
 The cache test uses two Redis clients and a synthetic route provider. Route caching is opt-in.
+
+### Local Nginx failover · AWS ALB verification pending
+
+Client → Nginx → two Go API containers → PostgreSQL + Redis. GET /healthz checks liveness. GET /readyz and the existing /health check PostgreSQL and configured Redis. Terraform points ALB health checks at /readyz.
+
+From the repository root with Docker Compose and Python 3:
+
+```sh
+bash testing/infrastructure/recovery.sh --api-only
+```
+
+The drill sends 20 GET /readyz requests per second with no client retries, kills one API container after five seconds and measures the next ten seconds and final five seconds separately. It exits nonzero on any failure. Latencies include failed requests. These probes measure dependency readiness, not authenticated trip operations.
+
+At 6e2043d, the kill request at 2026-12-13 08:06:57 UTC produced two HTTP 504 responses while Nginx connected to the removed container.
+
+```text
+before requests=100 failed=0 p95_ms=50.13
+during requests=200 failed=2 p95_ms=3.88
+after requests=100 failed=0 p95_ms=3.88
+total=400 failed=2
+```
+
+At 5889e5a with a 50 ms local upstream connect timeout, the kill request at 2026-12-13 08:07:52 UTC produced the following single-run result. Earlier 300 ms trials varied from zero to two failures.
+
+```text
+before requests=100 failed=0 p95_ms=3.75
+during requests=200 failed=0 p95_ms=5.37
+after requests=100 failed=0 p95_ms=4.96
+total=400 failed=0
+```
