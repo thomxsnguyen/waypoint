@@ -12,6 +12,7 @@ type Turn = { speaker: "Waypoint" | "You"; text: string };
 const greeting =
   "Where would you like to go? Tell me what you have in mind, even if you only know the destination.";
 export default function Planner() {
+  const [intro, setIntro] = useState(true);
   const departure = useDepartureCity();
   const router = useRouter();
   const [turns, setTurns] = useState<Turn[]>([
@@ -101,6 +102,7 @@ export default function Planner() {
           // Restore the tab-local draft once after hydration, before writing to storage.
           // eslint-disable-next-line react-hooks/set-state-in-effect
           setTurns(saved.turns);
+          if (saved.turns.length > 1 || saved.draft) setIntro(false);
           setBrief(saved.brief);
           setReady(Boolean(saved.ready && saved.brief));
           setQuestion(saved.question || greeting);
@@ -112,6 +114,8 @@ export default function Planner() {
       /* Storage may be unavailable in private browsing. */
     }
     setRestored(true);
+    const timer = window.setTimeout(() => setIntro(false), 1900);
+    return () => window.clearTimeout(timer);
   }, []);
   useEffect(() => {
     if (!restored || busy) return;
@@ -144,90 +148,101 @@ export default function Planner() {
       <section className="travel-chat">
         <header>
           <p className="journal-label">Waypoint / AI travel planner</p>
-          <h1>
+          <h1 className={intro ? "planner-intro" : "planner-title-hidden"}>
             Tell me about
             <br />
             <em>your trip.</em>
           </h1>
         </header>
-        <div
-          className="travel-thread"
-          role="log"
-          aria-label="Planner conversation"
-        >
-          {turns.map((turn, i) => (
-            <div key={i} className="travel-message" data-speaker={turn.speaker}>
-              <small>{turn.speaker}</small>
-              <p>{turn.text}</p>
-            </div>
-          ))}
-          {busy && (
-            <p className="travel-thinking" role="status">
-              Waypoint is thinking
-              <span aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-            </p>
-          )}
-          <div ref={bottom} />
-        </div>
-        {error && <p role="alert">{error}</p>}
-        {ready && (
+        {!intro && (
           <>
-            <details>
-              <summary>Travel preferences (optional)</summary>
-              <label>
-                Budget, interests, pace, transportation, must-see stops or
-                reservations
-                <textarea
-                  maxLength={600}
-                  rows={3}
-                  value={preferences}
-                  onChange={(e) => setPreferences(e.target.value)}
-                />
-              </label>
-            </details>
-            <button disabled={busy} className="land-cta" onClick={plan}>
-              Plan My Trip ↗
-            </button>
+            <div
+              className="travel-thread"
+              role="log"
+              aria-label="Planner conversation"
+            >
+              {turns.map((turn, i) => (
+                <div
+                  key={i}
+                  className="travel-message"
+                  data-speaker={turn.speaker}
+                >
+                  <small>{turn.speaker}</small>
+                  <p>{turn.text}</p>
+                </div>
+              ))}
+              {busy && (
+                <p className="travel-thinking" role="status">
+                  Waypoint is thinking
+                  <span aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </p>
+              )}
+              <div ref={bottom} />
+            </div>
+            {error && <p role="alert">{error}</p>}
+            {ready && (
+              <>
+                <details>
+                  <summary>Travel preferences (optional)</summary>
+                  <label>
+                    Budget, interests, pace, transportation, must-see stops or
+                    reservations
+                    <textarea
+                      maxLength={600}
+                      rows={3}
+                      value={preferences}
+                      onChange={(e) => setPreferences(e.target.value)}
+                    />
+                  </label>
+                </details>
+                <button disabled={busy} className="land-cta" onClick={plan}>
+                  Plan My Trip ↗
+                </button>
+              </>
+            )}
+            {departure && !brief?.origin && (
+              <p className="departure-hint">
+                Suggested departure: <strong>{departure}</strong>. You can type
+                a different city.
+              </p>
+            )}
+            <form onSubmit={send} className="travel-composer">
+              <textarea
+                readOnly={busy}
+                rows={2}
+                maxLength={750}
+                aria-label="Message Waypoint"
+                placeholder={
+                  turns.length === 1
+                    ? "Kyoto for a week with my partner…"
+                    : "Your reply…"
+                }
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === "Enter" &&
+                    !e.shiftKey &&
+                    !e.nativeEvent.isComposing
+                  ) {
+                    e.preventDefault();
+                    e.currentTarget.form?.requestSubmit();
+                  }
+                }}
+              />
+              <button
+                disabled={busy || !draft.trim()}
+                aria-label="Send message"
+              >
+                Send ↑
+              </button>
+            </form>
           </>
         )}
-        {departure && !brief?.origin && (
-          <p className="departure-hint">
-            Suggested departure: <strong>{departure}</strong>. You can type a
-            different city.
-          </p>
-        )}
-        <form onSubmit={send} className="travel-composer">
-          <textarea
-            readOnly={busy}
-            rows={2}
-            maxLength={750}
-            aria-label="Message Waypoint"
-            placeholder={
-              turns.length === 1
-                ? "Kyoto for a week with my partner…"
-                : "Your reply…"
-            }
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (
-                e.key === "Enter" &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing
-              ) {
-                e.preventDefault();
-                e.currentTarget.form?.requestSubmit();
-              }
-            }}
-          />
-          <button disabled={busy || !draft.trim()} aria-label="Send message">
-            Send ↑
-          </button>
-        </form>
       </section>
     </main>
   );
