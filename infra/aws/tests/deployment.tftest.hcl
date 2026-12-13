@@ -23,7 +23,7 @@ run "independent_capacity_and_recovery" {
     error_message = "Only the HTTP API should receive ALB traffic."
   }
   assert {
-    condition     = aws_lb_listener.https.protocol == "HTTPS" && aws_lb_target_group.api.health_check[0].path == "/health"
+    condition     = aws_lb_listener.https.protocol == "HTTPS" && aws_lb_target_group.api.health_check[0].path == "/readyz"
     error_message = "The API requires TLS ingress and application health checks."
   }
   assert {

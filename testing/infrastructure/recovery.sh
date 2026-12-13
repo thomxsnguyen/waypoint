@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 scratch=$(mktemp -d)
 project="waypoint-drill-$(date +%s)-$$"
-# Synthetic credentials satisfy startup validation. This drill calls only /health.
+# Synthetic credentials satisfy startup validation. This drill calls only health endpoints.
 export POSTGRES_PASSWORD=drill CLERK_SECRET_KEY=sk_test_drill
 export AUTH_ISSUER=https://drill.example NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_drill
 export GOOGLE_ROUTES_SERVER_API_KEY= GOOGLE_MAPS_SERVER_API_KEY= ROUTE_CACHE_TTL=0
@@ -31,14 +31,16 @@ await_sql() {
   echo "Timed out after $seconds seconds waiting for $expected from $query" >&2
   return 1
 }
-"${compose[@]}" up -d --build --wait proxy worker
+services=(proxy)
+if [[ ${1:-} != --api-only ]]; then services+=(worker); fi
+"${compose[@]}" up -d --build --wait "${services[@]}"
 url="http://$("${compose[@]}" port proxy 8080)/health"
 curl --fail --silent --show-error "$url"
 replicas=$("${compose[@]}" ps -q api)
 [[ $(printf '%s\n' "$replicas" | wc -l) -eq 2 ]]
-docker stop "$(head -n 1 <<< "$replicas")" >/dev/null
-curl --fail --silent --show-error --retry-all-errors --retry 5 "$url"
-echo " API health passed after stopping one of two replicas."
+curl --fail --silent --show-error "${url}z"
+python3 testing/infrastructure/failover.py "${url%/health}/readyz" docker kill "$(head -n 1 <<< "$replicas")"
+if [[ ${1:-} == --api-only ]]; then exit 0; fi
 
 # A sequence increment survives rollback. It proves the first worker entered the
 # write, and lets the replacement worker complete without the injected delay.

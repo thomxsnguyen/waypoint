@@ -106,7 +106,10 @@ func (a *API) protected(fn endpoint) http.HandlerFunc {
 }
 func (a *API) Router() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", a.wrap(func(w http.ResponseWriter, r *http.Request) error {
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		write(w, 200, map[string]string{"status": "ok"})
+	})
+	ready := a.wrap(func(w http.ResponseWriter, r *http.Request) error {
 		if err := a.Store.Pool.Ping(r.Context()); err != nil {
 			return &domain.Error{Status: 503, Code: "DATABASE_UNAVAILABLE", Message: "Database unavailable."}
 		}
@@ -115,7 +118,9 @@ func (a *API) Router() http.Handler {
 		}
 		write(w, 200, map[string]string{"status": "ok"})
 		return nil
-	}))
+	})
+	mux.HandleFunc("GET /readyz", ready)
+	mux.HandleFunc("GET /health", ready)
 	mux.HandleFunc("POST /api/v1/trips/{trip}/jobs", a.protected(a.enqueueJob))
 	mux.HandleFunc("GET /api/v1/trips/{trip}/jobs", a.protected(a.listJobs))
 	mux.HandleFunc("GET /api/v1/trips", a.protected(a.listTrips))

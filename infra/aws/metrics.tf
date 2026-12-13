@@ -26,7 +26,7 @@ variable "alarm_topic_arns" {
 
 resource "aws_cloudwatch_metric_alarm" "no_healthy_api" {
   alarm_name          = "${var.name}-no-healthy-api"
-  alarm_description   = "All API targets are unhealthy or target health metrics have stopped. Inspect ECS service events and /health dependencies."
+  alarm_description   = "All API targets are unhealthy or target health metrics have stopped. Inspect ECS service events and /readyz dependencies."
   namespace           = "AWS/ApplicationELB"
   metric_name         = "HealthyHostCount"
   dimensions          = { LoadBalancer = aws_lb.main.arn_suffix, TargetGroup = aws_lb_target_group.api.arn_suffix }

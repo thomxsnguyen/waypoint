@@ -115,7 +115,7 @@ resource "aws_lb_target_group" "api" {
   protocol    = "HTTP"
   target_type = "ip"
   vpc_id      = var.vpc_id
-  health_check { path = "/health" }
+  health_check { path = "/readyz" }
 }
 resource "aws_lb_listener" "https" {
   load_balancer_arn = aws_lb.main.arn
