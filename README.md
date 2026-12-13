@@ -73,3 +73,18 @@ The API applies numbered migrations transactionally at startup, with a database 
 - [Project scope](docs/product/project-scope.md) and [MVP implementation guide](docs/engineering/mvp-implementation-plan.md)
 
 **Release status:** Local live Places lookup and walking, driving and transit smoke checks passed on December 1, 2026. The deployed signed-in journey and production operations checks remain open. See the [v2 validation record](docs/history/v2-release-validation.md) for evidence, limits, and remaining gates. Production release requires working Clerk/Google configuration, a deployment target, and a signed-in staging smoke test. Automated browser tests use external-service doubles and a real Go API/PostgreSQL database; they do not prove a live Clerk login or Google billing/key configuration.
+
+## Local proof runs
+
+### Day approval · 6ac1101
+
+Assistant preview → PostgreSQL pending row → authenticated confirmation → trip lock → conditional consumption + itinerary write → commit.
+
+With TEST_DATABASE_URL exported for disposable PostgreSQL 17, run from backend:
+
+```sh
+go test ./internal/httpapi -run '^TestApprovalProof$' -count=1 -v
+```
+
+Measured output: `race=map[204:1 409:49] replays=10 activities=1`.
+The assistant-plan JSON fields approval_id and idempotency_key select the stored preview. Pending previews expire after 30 minutes. A winning key replays the empty 204 response. Legacy direct visit submissions retain their original behavior.
