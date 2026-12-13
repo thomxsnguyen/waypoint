@@ -88,3 +88,24 @@ go test ./internal/httpapi -run '^TestApprovalProof$' -count=1 -v
 
 Measured output: `race=map[204:1 409:49] replays=10 activities=1`.
 The assistant-plan JSON fields approval_id and idempotency_key select the stored preview. Pending previews expire after 30 minutes. A winning key replays the empty 204 response. Legacy direct visit submissions retain their original behavior.
+
+### Shared Redis · 2a32910
+
+Alternating HTTP requests → two Go processes → shared Redis Lua counters + PostgreSQL. Authentication and place search use test doubles.
+
+From backend with TEST_DATABASE_URL and TEST_REDIS_URL exported, use a fresh isolated Redis 7 database per run (the global counter lives for 60 seconds).
+
+```sh
+go test ./internal/httpapi ./internal/routing -run '^TestRedis(Proof|MatrixAndSharedBudget)$' -count=1 -v
+```
+
+Local output for one user followed by ten users making 210 place searches each:
+
+```text
+replicas=[map[200:120 429:30] map[200:120 429:30]] accepted=240 rejected=60
+replicas=[map[200:1000 429:50] map[200:1000 429:50]] accepted=2000 rejected=100
+--- PASS: TestRedisProof (2.69s)
+--- PASS: TestRedisMatrixAndSharedBudget (0.01s)
+```
+
+The cache test uses two Redis clients and a synthetic route provider. Route caching is opt-in.
