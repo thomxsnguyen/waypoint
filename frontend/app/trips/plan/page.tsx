@@ -1,4 +1,6 @@
 "use client";
+import { dateLabel } from "@/lib/dates";
+import styles from "./plan.module.css";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -11,7 +13,13 @@ export default function GeneratePlan() {
     router = useRouter();
   const run = useRef(false);
   const mounted = useRef(false);
-  const [status, setStatus] = useState("Preparing your itinerary…");
+  const [destination, setDestination] = useState("");
+  const [progress, setProgress] = useState<{
+    day: number;
+    date: string;
+    total: number;
+    completed: number;
+  }>();
   const [error, setError] = useState("");
   const [tripId, setTripId] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -28,7 +36,9 @@ export default function GeneratePlan() {
           );
         const draft: PlanDraft = JSON.parse(raw);
         const b = draft.brief;
-        const description = `Traveling from ${b.origin} to ${b.destination}. Party of ${b.travelers}. Traveling with: ${b.companion}. ${draft.preferences?.trim() || ""}`.trim();
+        setDestination(b.destination);
+        const description =
+          `Traveling from ${b.origin} to ${b.destination}. Party of ${b.travelers}. Traveling with: ${b.companion}. ${draft.preferences?.trim() || ""}`.trim();
         if (!draft.tripId) {
           const trip = await api<Trip>(
             "/api/v1/trips",
@@ -47,16 +57,29 @@ export default function GeneratePlan() {
         if (!mounted.current) return;
         setTripId(draft.tripId);
         const days = await api<Day[]>(`/api/v1/trips/${draft.tripId}/days`);
+        let completed = days.filter((day) => day.activities.length > 0).length;
         for (const [i, day] of days.entries()) {
           if (!mounted.current) return;
           if (day.activities.length) continue;
-          setStatus(`Planning day ${i + 1} of ${days.length} · ${day.date}`);
+          setProgress({
+            day: i + 1,
+            date: day.date,
+            total: days.length,
+            completed,
+          });
           await api(
             `/api/v1/trips/${draft.tripId}/days/${day.id}/generate-plan`,
             json("POST", {}),
           );
+          completed++;
         }
         if (!mounted.current) return;
+        setProgress({
+          day: days.length,
+          date: "",
+          total: days.length,
+          completed,
+        });
         sessionStorage.removeItem(planKey);
         router.replace(`/trips/${draft.tripId}/itinerary`);
       } catch (e) {
@@ -70,16 +93,21 @@ export default function GeneratePlan() {
       mounted.current = false;
     };
   }, [api, router, attempt]);
+  const done = progress && progress.completed === progress.total;
   return (
-    <main className="container">
-      <section className="panel" style={{ padding: "clamp(2rem,6vw,5rem)" }}>
-        <h1>Your itinerary</h1>
+    <main className={styles.page}>
+      <section className={styles.content}>
+        <p className={styles.label}>{destination || "Waypoint"}</p>
+        <h1>
+          Your <span>itinerary</span>
+        </h1>
         {error ? (
           <>
             <p role="alert">{error}</p>
             <div className="actions">
               <button
                 onClick={() => {
+                  setProgress(undefined);
                   setError("");
                   setAttempt((n) => n + 1);
                 }}
@@ -92,7 +120,47 @@ export default function GeneratePlan() {
             </div>
           </>
         ) : (
-          <p role="status">{status}</p>
+          <>
+            <div
+              className={styles.track}
+              role="progressbar"
+              aria-label="Days planned"
+              aria-valuemax={progress?.total}
+              aria-valuenow={progress?.completed}
+            >
+              <div
+                className={styles.fill}
+                style={{
+                  width: progress?.total
+                    ? `${(progress.completed / progress.total) * 100}%`
+                    : "0%",
+                }}
+              />
+            </div>
+            <div role="status" aria-atomic="true">
+              <p key={progress?.date} className={styles.status}>
+                {done ? (
+                  "Opening your itinerary…"
+                ) : progress ? (
+                  <>
+                    <strong>
+                      Planning day {progress.day} of {progress.total}
+                    </strong>
+                    <span>
+                      {dateLabel(progress.date, {
+                        weekday: "short",
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
+                    </span>
+                  </>
+                ) : (
+                  "Preparing your itinerary…"
+                )}
+              </p>
+            </div>
+          </>
         )}
       </section>
     </main>
