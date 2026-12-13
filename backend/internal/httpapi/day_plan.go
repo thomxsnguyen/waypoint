@@ -28,13 +28,15 @@ func planClock(value string) string {
 
 func (a *API) applyDayPlan(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
-		Remove []domain.Activity    `json:"remove"`
-		Visits []store.PlannedVisit `json:"visits"`
+		Approval string               `json:"approval_id"`
+		Key      string               `json:"idempotency_key"`
+		Remove   []domain.Activity    `json:"remove"`
+		Visits   []store.PlannedVisit `json:"visits"`
 	}
 	if err := decode(w, r, &in); err != nil {
 		return err
 	}
-	if err := a.Store.ApplyDayChange(r.Context(), user(r), r.PathValue("day"), in.Visits, in.Remove); err != nil {
+	if err := a.Store.ApplyDayChange(r.Context(), user(r), r.PathValue("day"), in.Visits, in.Remove, in.Approval, in.Key); err != nil {
 		return err
 	}
 	w.WriteHeader(204)
@@ -215,6 +217,10 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 		w.WriteHeader(204)
 		return nil
 	}
-	write(w, 200, map[string]any{"action": "plan", "addition": mode == addVisit, "day_id": day.ID, "date": day.Date, "start": spec.Start, "end": spec.End, "visits": visits})
+	approval, previewErr := a.Store.Preview(r.Context(), trip.ID, day.ID, visits, nil)
+	if previewErr != nil {
+		return previewErr
+	}
+	write(w, 200, map[string]any{"approval_id": approval, "action": "plan", "addition": mode == addVisit, "day_id": day.ID, "date": day.Date, "start": spec.Start, "end": spec.End, "visits": visits})
 	return nil
 }

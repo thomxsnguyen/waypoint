@@ -210,7 +210,11 @@ When the last traveler request was to add a venue and the new request says "modi
 		place := matches[0]
 		visit := store.PlannedVisit{ProviderID: place.ProviderPlaceID, Name: place.Name, Start: start, Minutes: minutes}
 		finish := t.Hour()*60 + t.Minute() + minutes
-		write(w, 200, map[string]any{"action": "plan", "day_id": day.ID, "date": day.Date, "start": start, "end": fmt.Sprintf("%02d:%02d", finish/60, finish%60), "visits": []store.PlannedVisit{visit}, "remove": remove})
+		approval, previewErr := a.Store.Preview(r.Context(), trip.ID, day.ID, []store.PlannedVisit{visit}, remove)
+		if previewErr != nil {
+			return previewErr
+		}
+		write(w, 200, map[string]any{"approval_id": approval, "action": "plan", "day_id": day.ID, "date": day.Date, "start": start, "end": fmt.Sprintf("%02d:%02d", finish/60, finish%60), "visits": []store.PlannedVisit{visit}, "remove": remove})
 		return nil
 	}
 	if out.Action == "add" {

@@ -16,12 +16,27 @@ type PlannedVisit struct {
 
 // Append the entire proposal under the same trip lock as ordinary activity edits.
 func (s *Store) ApplyDayPlan(ctx context.Context, user, day string, visits []PlannedVisit) error {
-	return s.ApplyDayChange(ctx, user, day, visits, nil)
+	return s.ApplyDayChange(ctx, user, day, visits, nil, "", "")
 }
 
-func (s *Store) ApplyDayChange(ctx context.Context, user, day string, visits []PlannedVisit, remove []domain.Activity) error {
-	if len(visits) == 0 || len(visits) > 8 {
-		return domain.Invalid("A plan needs one to eight stops.")
+type proposal struct {
+	Day    string
+	Visits []PlannedVisit
+	Remove []domain.Activity
+}
+
+func (s *Store) Preview(ctx context.Context, trip, day string, visits []PlannedVisit, remove []domain.Activity) (string, error) {
+	var id string
+	err := s.Pool.QueryRow(ctx, `INSERT INTO optimization_approvals(trip_id,expires,payload)
+ VALUES($1,now()+interval '30 minutes',$2) RETURNING id`, trip, proposal{day, visits, remove}).Scan(&id)
+	return id, err
+}
+
+func (s *Store) ApplyDayChange(ctx context.Context, user, day string, visits []PlannedVisit, remove []domain.Activity, approval, key string) error {
+	if approval != "" || key != "" {
+		if validID(approval) != nil || len(key) == 0 || len(key) > 128 {
+			return domain.Invalid("Provide an approval and idempotency key.")
+		}
 	}
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
@@ -31,6 +46,33 @@ func (s *Store) ApplyDayChange(ctx context.Context, user, day string, visits []P
 	trip, _, err := lockParent(ctx, tx, user, day, false)
 	if err != nil {
 		return err
+	}
+	if approval != "" {
+		var plan proposal
+		var replay bool
+		err = tx.QueryRow(ctx, `SELECT payload, coalesce(status='consumed' AND idempotency_key=$3 AND response_status=204,false)
+ FROM optimization_approvals WHERE id=$1 AND trip_id=$2 FOR UPDATE`, approval, trip, key).Scan(&plan, &replay)
+		if err != nil {
+			return mapped(err)
+		}
+		if plan.Day != day {
+			return domain.Invalid("Approval belongs to another day.")
+		}
+		if replay {
+			return nil
+		}
+		result, err := tx.Exec(ctx, `UPDATE optimization_approvals SET status='consumed', consumed_at=clock_timestamp(), idempotency_key=$2,response_status=204
+ WHERE id=$1 AND status='pending' AND expires>clock_timestamp()`, approval, key)
+		if err != nil {
+			return err
+		}
+		if result.RowsAffected() != 1 {
+			return domain.Conflict("Preview expired or already saved.")
+		}
+		visits, remove = plan.Visits, plan.Remove
+	}
+	if len(visits) == 0 || len(visits) > 8 {
+		return domain.Invalid("A plan needs one to eight stops.")
 	}
 	for _, expected := range remove {
 		actual, err := scanActivity(tx.QueryRow(ctx, "SELECT "+activityCols+" FROM activities WHERE day_id=$1 AND id=$2", day, expected.ID))

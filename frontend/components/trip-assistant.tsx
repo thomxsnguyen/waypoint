@@ -13,6 +13,7 @@ type Intent = {
   minutes: number;
 };
 type DayPlan = {
+  approval_id?: string;
   addition?: boolean;
   remove?: Activity[];
   action: "plan";
@@ -213,7 +214,15 @@ export function TripAssistant({
       if (plan) {
         await api(
           `/api/v1/days/${plan.day_id}/assistant-plan`,
-          json("POST", { visits: plan.visits, remove: plan.remove }),
+          json(
+            "POST",
+            plan.approval_id
+              ? {
+                  approval_id: plan.approval_id,
+                  idempotency_key: plan.approval_id,
+                }
+              : { visits: plan.visits, remove: plan.remove },
+          ),
         );
         setPlan(null);
         setHistory(null);

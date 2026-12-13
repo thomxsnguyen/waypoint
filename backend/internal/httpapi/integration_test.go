@@ -292,3 +292,56 @@ func TestMigrationRollback(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestApprovalProof(t *testing.T) {
+	pool := database(t)
+	db := &store.Store{Pool: pool}
+	handler := (&API{Store: db, Auth: testAuth{}}).Router()
+	c := client{t, handler, "user-a"}
+	trip := decodeData[domain.Trip](t, c.call("POST", "/api/v1/trips", tripBody, 201))
+	day := decodeData[[]domain.Day](t, c.call("GET", "/api/v1/trips/"+trip.ID+"/days", "", 200))[0]
+	id, err := db.Preview(context.Background(), trip.ID, day.ID, []store.PlannedVisit{{ProviderID: "museum", Start: "09:00", Minutes: 60}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	apply := func(key string) int {
+		req := httptest.NewRequest("POST", "/api/v1/days/"+day.ID+"/assistant-plan", strings.NewReader(fmt.Sprintf(`{"approval_id":%q,"idempotency_key":%q}`, id, key)))
+		req.Header.Set("Authorization", "Bearer user-a")
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	type outcome struct {
+		key  string
+		code int
+	}
+	start := make(chan struct{})
+	results := make(chan outcome, 50)
+	for i := 0; i < 50; i++ {
+		go func() { key := uuid.NewString(); <-start; results <- outcome{key, apply(key)} }()
+	}
+	close(start)
+	winner := ""
+	counts := map[int]int{}
+	for i := 0; i < 50; i++ {
+		r := <-results
+		counts[r.code]++
+		if r.code == 204 {
+			winner = r.key
+		}
+	}
+	if counts[204] != 1 || counts[409] != 49 {
+		t.Fatal(counts)
+	}
+	for i := 0; i < 10; i++ {
+		if code := apply(winner); code != 204 {
+			t.Fatal(code)
+		}
+	}
+	var n int
+	if err := pool.QueryRow(context.Background(), "SELECT count(*) FROM activities WHERE day_id=$1", day.ID).Scan(&n); err != nil || n != 1 {
+		t.Fatal(n, err)
+	}
+	t.Logf("race=%v replays=10 activities=%d", counts, n)
+}

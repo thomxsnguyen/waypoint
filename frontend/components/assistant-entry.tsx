@@ -48,6 +48,7 @@ export function AssistantEntry({
   const [plans, setPlans] = useState<
     {
       day: Day;
+      approval_id?: string;
       visits: {
         provider_place_id: string;
         name: string;
@@ -86,6 +87,7 @@ export function AssistantEntry({
       for (const day of days.slice(0, 2)) {
         if (plans.some((p) => p.day.id === day.id)) continue;
         const result = await api<{
+          approval_id?: string;
           visits: {
             provider_place_id: string;
             name: string;
@@ -109,7 +111,12 @@ export function AssistantEntry({
           throw new Error("I couldn’t build that day yet. Try again.");
         setPlans((prev) => [
           ...prev,
-          { day, visits: result.visits, saved: false },
+          {
+            day,
+            approval_id: result.approval_id,
+            visits: result.visits,
+            saved: false,
+          },
         ]);
       }
     } catch (e) {
@@ -258,7 +265,15 @@ export function AssistantEntry({
                     try {
                       await api(
                         `/api/v1/days/${p.day.id}/assistant-plan`,
-                        json("POST", { visits: p.visits }),
+                        json(
+                          "POST",
+                          p.approval_id
+                            ? {
+                                approval_id: p.approval_id,
+                                idempotency_key: p.approval_id,
+                              }
+                            : { visits: p.visits },
+                        ),
                       );
                       setPlans((prev) =>
                         prev.map((item) =>
