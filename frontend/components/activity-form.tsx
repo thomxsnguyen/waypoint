@@ -1,14 +1,15 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import type { Activity, ActivityInput, Day, SavedPlace } from "@/lib/types";
-import { json, useAPI } from "@/lib/api";
+import { APIError, json, useAPI } from "@/lib/api";
 import { ErrorMessage } from "./ui";
 export function ActivityForm({
-  activity,
+  activity: initial,
   initialPlaceId,
   dayId,
   days,
   places,
+  onConflict,
   onSaved,
 }: {
   activity?: Activity;
@@ -16,9 +17,52 @@ export function ActivityForm({
   dayId: string;
   days?: Day[];
   places: SavedPlace[];
+  onConflict?: () => void;
   onSaved: () => void;
 }) {
   const api = useAPI();
+  // Live data can advance while the traveler types. Keep the exact revision
+  // that seeded the form until the traveler explicitly reviews a conflict.
+  const [{ activity, draft }, setSnapshot] = useState({
+    activity: initial,
+    draft: initial,
+  });
+  const [conflict, setConflict] = useState(false);
+  const latestDay =
+    conflict && activity
+      ? days?.find((d) => d.activities.some((a) => a.id === activity.id))
+      : undefined;
+  const latest = latestDay?.activities.find((a) => a.id === activity?.id);
+  function review(form: HTMLFormElement) {
+    if (!activity || !latest) return;
+    const fields = new FormData(form);
+    const start = String(fields.get("start_time")) || null;
+    const minutes = Number(fields.get("duration_minutes") || 60);
+    const nextDay = fields.get("day_id");
+    const name = String(fields.get("name") ?? "");
+    const notes = String(fields.get("notes") ?? "");
+    // Carry forward only the user's changes. For conflicting fields the
+    // traveler reviews their own value before explicitly saving again.
+    setSnapshot({
+      activity: latest,
+      draft: {
+        ...latest,
+        name: name === activity.name ? latest.name : name,
+        notes: notes === activity.notes ? latest.notes : notes,
+        duration_minutes:
+          minutes === activity.duration_minutes
+            ? latest.duration_minutes
+            : minutes,
+        start_time: start === activity.start_time ? latest.start_time : start,
+        day_id:
+          nextDay && nextDay !== activity.day_id
+            ? String(nextDay)
+            : latest.day_id,
+      },
+    });
+    setConflict(false);
+    setError("");
+  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -42,7 +86,11 @@ export function ActivityForm({
       duration_minutes: Number(form.get("duration_minutes") || 60),
       notes: String(form.get("notes")),
     };
-    if (activity && form.get("day_id") && form.get("day_id") !== dayId)
+    if (
+      activity &&
+      form.get("day_id") &&
+      form.get("day_id") !== activity.day_id
+    )
       body.day_id = String(form.get("day_id"));
     if (!activity)
       body.saved_place_id = String(form.get("saved_place_id") ?? "");
@@ -54,6 +102,7 @@ export function ActivityForm({
         activity
           ? json("PATCH", {
               ...body,
+              revision: activity.revision,
               expected: {
                 name: activity.name,
                 start_time: activity.start_time,
@@ -66,24 +115,55 @@ export function ActivityForm({
       );
       onSaved();
     } catch (e) {
-      setError((e as Error).message);
+      if (
+        activity &&
+        e instanceof APIError &&
+        (e.status === 409 || e.status === 404)
+      ) {
+        setConflict(true);
+        onConflict?.();
+      }
+      setError(
+        e instanceof APIError && e.status === 404
+          ? "This activity was removed or your access changed. Your draft is still here."
+          : (e as Error).message,
+      );
     } finally {
       setBusy(false);
     }
   }
   return (
     <form
+      key={activity?.revision}
       className="activity-form"
       onSubmit={submit}
       onChange={() => setDirty(true)}
     >
       <ErrorMessage message={error} />
+      {latest && latest.revision !== activity?.revision && (
+        <section className="conflict-review" aria-label="Latest saved version">
+          <strong>Latest saved version</strong>
+          <p>
+            {latest.name || "Saved place"} · {latestDay?.date} ·{" "}
+            {latest.start_time || "Any time"} · {latest.duration_minutes} min
+          </p>
+          {latest.notes && <p>{latest.notes}</p>}
+          <p>We kept your draft below. Review both versions before saving.</p>
+          <button
+            type="button"
+            className="secondary small"
+            onClick={(event) => review(event.currentTarget.form!)}
+          >
+            Combine with my edits
+          </button>
+        </section>
+      )}
       <label>
         Name the activity
         <input
           name="name"
           maxLength={200}
-          defaultValue={activity?.name}
+          defaultValue={draft?.name}
           placeholder={
             places.find(
               (p) => p.id === (activity?.saved_place_id || initialPlaceId),
@@ -112,7 +192,11 @@ export function ActivityForm({
       {activity && days && days.length > 1 && (
         <label>
           Itinerary day
-          <select aria-label="Itinerary day" name="day_id" defaultValue={dayId}>
+          <select
+            aria-label="Itinerary day"
+            name="day_id"
+            defaultValue={draft?.day_id || dayId}
+          >
             {days.map((d, i) => (
               <option key={d.id} value={d.id}>
                 Day {i + 1} · {d.date}
@@ -127,7 +211,7 @@ export function ActivityForm({
           <input
             name="start_time"
             type="time"
-            defaultValue={activity?.start_time || ""}
+            defaultValue={draft?.start_time || ""}
           />
         </label>
         <label>
@@ -138,7 +222,7 @@ export function ActivityForm({
             min={1}
             max={1440}
             placeholder="60 min by default"
-            defaultValue={activity?.duration_minutes}
+            defaultValue={draft?.duration_minutes}
           />
         </label>
       </div>
@@ -148,11 +232,16 @@ export function ActivityForm({
           name="notes"
           rows={2}
           maxLength={5000}
-          defaultValue={activity?.notes}
+          defaultValue={draft?.notes}
           placeholder="Add a reminder…"
         />
       </label>
-      <button disabled={busy}>
+      <button
+        disabled={
+          busy ||
+          (conflict && !!latest && latest.revision !== activity?.revision)
+        }
+      >
         {busy ? "Saving…" : activity ? "Save activity" : "Add activity"}
       </button>
     </form>

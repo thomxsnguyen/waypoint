@@ -64,7 +64,7 @@ export default function Dashboard() {
           places.reload();
         }}
       />
-      <Bookings key={trip.id} trip={trip} />
+      {trip.role === "owner" && <Bookings key={trip.id} trip={trip} />}
       <div className="section-heading">
         <div>
           <p className="eyebrow">One day at a time</p>

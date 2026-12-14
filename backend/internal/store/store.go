@@ -482,7 +482,11 @@ func lockParent(ctx context.Context, tx pgx.Tx, user, id string, op itineraryOpe
 	}
 	if err == nil && (op == changeStop || op == reorderDay) {
 		if (shared && expected == nil) || (expected != nil && *expected != current) {
-			err = domain.Conflict("The itinerary changed. Review the latest schedule before saving.")
+			if op == changeStop {
+				err = domain.Conflict("This stop changed. Review the current schedule and try again.")
+			} else {
+				err = domain.Conflict("The itinerary changed. Review the latest schedule before saving.")
+			}
 		}
 	}
 	return

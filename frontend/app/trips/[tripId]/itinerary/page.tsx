@@ -16,15 +16,20 @@ import { crossesMidnight, dateLabel, durationLabel } from "@/lib/dates";
 import { DayBookings, dayReservations } from "@/components/day-bookings";
 import type { Activity, Day, Organizer, SavedPlace } from "@/lib/types";
 export default function Itinerary() {
-  const { trip, dayMenu } = useTrip();
+  const { trip, dayMenu, revision } = useTrip();
+  const owner = trip.role === "owner";
+  const editable = owner || trip.role === "editor";
   const api = useAPI();
   const days = useResource<Day[]>(
     `/api/v1/trips/${trip.id}/days`,
-    `${trip.start_date}:${trip.end_date}`,
+    `${trip.start_date}:${trip.end_date}:${revision}`,
   );
-  const places = useResource<SavedPlace[]>(`/api/v1/trips/${trip.id}/places`);
+  const places = useResource<SavedPlace[]>(
+    `/api/v1/trips/${trip.id}/places`,
+    String(revision),
+  );
   const organizer = useResource<Organizer>(
-    `/api/v1/trips/${trip.id}/organizer`,
+    owner ? `/api/v1/trips/${trip.id}/organizer` : null,
   );
   const params = useSearchParams();
   const dayId = params.get("day") || "";
@@ -123,17 +128,20 @@ export default function Itinerary() {
     }
   }
   function move(index: number, direction: number) {
-    if (!day) return;
+    if (!day || !editable) return;
     const ids = day.activities.map((a) => a.id);
     const [moved] = ids.splice(index, 1);
     ids.splice(index + direction, 0, moved);
-    void mutate(`/api/v1/days/${day.id}/order`, "PUT", { activity_ids: ids });
+    void mutate(`/api/v1/days/${day.id}/order`, "PUT", {
+      activity_ids: ids,
+      revision: day.revision,
+    });
   }
   return (
     <>
       <section id="discover" aria-label="Discover and save places">
         <DiscoverPlaces
-          key={params.get("places")}
+          key={trip.role + ":" + params.get("places")}
           initialPanel={
             params.get("places") === "saved"
               ? "saved"
@@ -260,13 +268,15 @@ export default function Itinerary() {
                           : "activities"}
                       </p>
                     </div>
-                    <button
-                      className="small"
-                      disabled={busy}
-                      onClick={() => setEditing({})}
-                    >
-                      ＋ Add activity
-                    </button>
+                    {editable && (
+                      <button
+                        className="small"
+                        disabled={busy}
+                        onClick={() => setEditing({})}
+                      >
+                        ＋ Add activity
+                      </button>
+                    )}
                   </div>
                   <DayBookings tripId={trip.id} events={bookings} />
                   <ErrorMessage
@@ -284,26 +294,32 @@ export default function Itinerary() {
                       <h3>
                         {bookings.length
                           ? "No extra activities planned."
-                          : "A fresh day, all yours."}
+                          : editable
+                            ? "A fresh day, all yours."
+                            : "No activities planned yet."}
                       </h3>
-                      <p>
-                        Add an activity or let Waypoint plan around timed
-                        bookings.
-                      </p>
-                      <button
-                        className="small"
-                        disabled={
-                          busy ||
-                          !!planning ||
-                          organizer.loading ||
-                          !!organizer.error
-                        }
-                        onClick={() => void planDay()}
-                      >
-                        {planning === day.id
-                          ? "Planning your day…"
-                          : "Plan this day"}
-                      </button>
+                      {owner && (
+                        <>
+                          <p>
+                            Add an activity or let Waypoint plan around timed
+                            bookings.
+                          </p>
+                          <button
+                            className="small"
+                            disabled={
+                              busy ||
+                              !!planning ||
+                              organizer.loading ||
+                              !!organizer.error
+                            }
+                            onClick={() => void planDay()}
+                          >
+                            {planning === day.id
+                              ? "Planning your day…"
+                              : "Plan this day"}
+                          </button>
+                        </>
+                      )}
                       {!places.data?.length && (
                         <Link className="text-link" href="#discover">
                           Discover places →
@@ -317,7 +333,7 @@ export default function Itinerary() {
                         return (
                           <li
                             key={activity.id}
-                            draggable={!busy}
+                            draggable={editable && !busy}
                             onDragStart={(e) =>
                               e.dataTransfer.setData(
                                 "application/x-waypoint-stop",
@@ -380,8 +396,7 @@ export default function Itinerary() {
                                 </div>
                               ) : activity.saved_place_id ? (
                                 <p className="muted">
-                                  Place details are unavailable. You can still
-                                  edit this activity.
+                                  Place details are unavailable.
                                 </p>
                               ) : null}
                               {activity.notes && (
@@ -396,48 +411,50 @@ export default function Itinerary() {
                                   this day.
                                 </p>
                               )}
-                              <div className="activity-actions">
-                                <div className="actions">
-                                  <button
-                                    className="small quiet"
-                                    onClick={() => setEditing({ activity })}
-                                  >
-                                    Edit
-                                  </button>
-                                  <button
-                                    className="small quiet danger"
-                                    disabled={busy}
-                                    onClick={() =>
-                                      mutate(
-                                        `/api/v1/activities/${activity.id}`,
-                                        "DELETE",
-                                      )
-                                    }
-                                  >
-                                    Remove
-                                  </button>
+                              {editable && (
+                                <div className="activity-actions">
+                                  <div className="actions">
+                                    <button
+                                      className="small quiet"
+                                      onClick={() => setEditing({ activity })}
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      className="small quiet danger"
+                                      disabled={busy}
+                                      onClick={() =>
+                                        mutate(
+                                          `/api/v1/activities/${activity.id}?revision=${activity.revision}`,
+                                          "DELETE",
+                                        )
+                                      }
+                                    >
+                                      Remove
+                                    </button>
+                                  </div>
+                                  <div className="actions">
+                                    <button
+                                      className="icon-button"
+                                      aria-label={`Move activity ${i + 1} up`}
+                                      disabled={i === 0 || busy}
+                                      onClick={() => move(i, -1)}
+                                    >
+                                      ↑
+                                    </button>
+                                    <button
+                                      className="icon-button"
+                                      aria-label={`Move activity ${i + 1} down`}
+                                      disabled={
+                                        i === day.activities.length - 1 || busy
+                                      }
+                                      onClick={() => move(i, 1)}
+                                    >
+                                      ↓
+                                    </button>
+                                  </div>
                                 </div>
-                                <div className="actions">
-                                  <button
-                                    className="icon-button"
-                                    aria-label={`Move activity ${i + 1} up`}
-                                    disabled={i === 0 || busy}
-                                    onClick={() => move(i, -1)}
-                                  >
-                                    ↑
-                                  </button>
-                                  <button
-                                    className="icon-button"
-                                    aria-label={`Move activity ${i + 1} down`}
-                                    disabled={
-                                      i === day.activities.length - 1 || busy
-                                    }
-                                    onClick={() => move(i, 1)}
-                                  >
-                                    ↓
-                                  </button>
-                                </div>
-                              </div>
+                              )}
                             </div>
                           </li>
                         );
@@ -458,7 +475,7 @@ export default function Itinerary() {
           )
         )}
       </section>
-      {day && (
+      {owner && day && (
         <TripAssistant
           key={day.id}
           tripId={trip.id}
@@ -473,13 +490,14 @@ export default function Itinerary() {
           }}
         />
       )}
-      {editing && day && (
+      {editable && editing && day && (
         <Modal
           title={editing.activity ? "Edit activity" : "Add to your day"}
           onClose={() => setEditing(null)}
         >
           <ActivityForm
             activity={editing.activity}
+            onConflict={days.reload}
             dayId={day.id}
             days={days.data || []}
             places={places.data || []}

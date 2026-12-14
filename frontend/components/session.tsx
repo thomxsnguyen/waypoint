@@ -11,7 +11,7 @@ import { AssistantEntry } from "./assistant-entry";
 import { Header } from "./workspace-header";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { APIContext, APIError, request } from "@/lib/api";
+import { TokenContext, APIContext, APIError, request } from "@/lib/api";
 
 export function AppSession({ children }: { children: ReactNode }) {
   const key = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
@@ -96,7 +96,7 @@ function Authenticated({ children }: { children: ReactNode }) {
         </main>
       ) : (
         <APIContext.Provider key={userId} value={api}>
-          {children}
+          <TokenContext.Provider value={getToken}>{children}</TokenContext.Provider>
         </APIContext.Provider>
       )}
       {isLoaded && (!isSignedIn || expired) && <AssistantEntry />}

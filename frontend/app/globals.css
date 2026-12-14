@@ -381,6 +381,31 @@ button.small {
   font-size: 12px;
   color: var(--muted);
 }
+.conflict-review {
+  padding: 1rem;
+  background: var(--pale);
+  border-radius: .875rem;
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+.conflict-review p {
+  margin: .35rem 0 .7rem;
+}
+.trip-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.trip-access {
+  color: var(--green);
+  background: var(--pale);
+  padding: .45rem .85rem;
+  font-size: .875rem;
+  font-weight: 650;
+  border-radius: 2rem;
+}
 .container.trip-shell {
   max-width: 1580px;
   padding: 1.25rem clamp(1rem, 3vw, 3rem) 4rem;

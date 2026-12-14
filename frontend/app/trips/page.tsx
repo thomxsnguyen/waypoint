@@ -129,6 +129,15 @@ export default function Trips() {
                     </span>
                   </div>
                   <h2>{trip.name}</h2>
+                  {trip.shared && (
+                    <span className="badge">
+                      {trip.role === "owner"
+                        ? "Shared by you"
+                        : trip.role === "editor"
+                          ? "Shared with you · Editor"
+                          : "Shared with you · Viewer"}
+                    </span>
+                  )}
                   <p className="muted">
                     {dateLabel(trip.start_date)} – {dateLabel(trip.end_date)} ·{" "}
                     {tripLength(trip.start_date, trip.end_date)} days
@@ -167,7 +176,10 @@ export default function Trips() {
           </button>
         </div>
       )}
-      <AssistantEntry trips={data || []} refresh={reload} />
+      <AssistantEntry
+        trips={visible.filter((trip) => !trip.role || trip.role === "owner")}
+        refresh={reload}
+      />
     </main>
   );
 }

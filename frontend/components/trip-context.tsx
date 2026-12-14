@@ -7,6 +7,8 @@ import { json, useAPI, useResource } from "@/lib/api";
 import type { Trip } from "@/lib/types";
 import { ErrorMessage, Modal } from "./ui";
 import { AssistantEntry } from "./assistant-entry";
+import { TripShare } from "./trip-share";
+import { useTripLive } from "@/lib/trip-live";
 import { TripForm } from "./trip-form";
 const Context = createContext<{
   trip: Trip;
@@ -24,9 +26,12 @@ export function TripLayout({ children }: { children: ReactNode }) {
   const {
     data: trip,
     error,
+    status,
     loading,
     reload,
   } = useResource<Trip>(`/api/v1/trips/${tripId}`);
+  useTripLive(trip, reload);
+  const owner = trip?.role === "owner";
   const [dayMenu, setDayMenu] = useState<HTMLDivElement | null>(null);
   const [revision, setRevision] = useState(0);
   const [edit, setEdit] = useState(false);
@@ -37,6 +42,9 @@ export function TripLayout({ children }: { children: ReactNode }) {
   const api = useAPI();
   const router = useRouter();
   const pathname = usePathname();
+  const privatePage = /^\/trips\/[^/]+\/(organizer|jobs|bookings)(?:\/|$)/.test(
+    pathname,
+  );
   async function deleteTrip() {
     setDeleting(true);
     try {
@@ -53,13 +61,36 @@ export function TripLayout({ children }: { children: ReactNode }) {
         <Link className="back-link" href="/trips">
           ← All trips
         </Link>
+        {trip && owner && <TripShare trip={trip} />}
+        {trip && !owner && (
+          <span className="trip-access">
+            {trip.role === "editor" ? "Can edit" : "View only"}
+          </span>
+        )}
       </div>
-      <ErrorMessage message={error} retry={reload} />
+      {status === 404 ? (
+        <section className="empty panel">
+          <h1>Trip unavailable</h1>
+          <p>This trip was removed or you no longer have access.</p>
+          <Link className="button" href="/trips">
+            My trips
+          </Link>
+        </section>
+      ) : (
+        <ErrorMessage message={error} retry={reload} />
+      )}
       {loading ? (
         <p role="status">Loading trip…</p>
       ) : (
         trip && (
-          <Context.Provider value={{ trip, reload, revision, dayMenu }}>
+          <Context.Provider
+            value={{
+              trip,
+              reload,
+              revision: revision + (trip.live_revision ?? 0),
+              dayMenu,
+            }}
+          >
             <div className="trip-workspace" data-collapsed={!sidebarOpen}>
               <div className="rail-anchor">
                 <button
@@ -79,7 +110,7 @@ export function TripLayout({ children }: { children: ReactNode }) {
                       {[
                         ["", "Overview"],
                         ["/itinerary", "Trip planner"],
-                        ["/organizer", "Organizer"],
+                        ...(owner ? [["/organizer", "Organizer"]] : []),
                       ].map(([suffix, label]) => (
                         <Link
                           key={suffix}
@@ -95,33 +126,49 @@ export function TripLayout({ children }: { children: ReactNode }) {
                       ))}
                     </nav>
                     <div ref={setDayMenu} />
-                    <div className="actions">
-                      <button
-                        className="secondary small"
-                        onClick={() => setEdit(true)}
-                      >
-                        Edit trip
-                      </button>
-                      <button
-                        className="quiet danger small"
-                        onClick={() => setRemove(true)}
-                      >
-                        Delete trip
-                      </button>
-                    </div>
+                    {owner && (
+                      <div className="actions">
+                        <button
+                          className="secondary small"
+                          onClick={() => setEdit(true)}
+                        >
+                          Edit trip
+                        </button>
+                        <button
+                          className="quiet danger small"
+                          onClick={() => setRemove(true)}
+                        >
+                          Delete trip
+                        </button>
+                      </div>
+                    )}
                   </aside>
                 </div>
               </div>
-              <div className="trip-content">{children}</div>
+              <div className="trip-content">
+                {privatePage && !owner ? (
+                  <section className="empty panel">
+                    <h2>Private to the trip owner</h2>
+                    <Link
+                      className="text-link"
+                      href={`/trips/${tripId}/itinerary`}
+                    >
+                      Go to the shared itinerary →
+                    </Link>
+                  </section>
+                ) : (
+                  children
+                )}
+              </div>
             </div>
-            {!pathname.endsWith("/itinerary") && (
+            {owner && !pathname.endsWith("/itinerary") && (
               <AssistantEntry
                 key={trip.id}
                 trip={trip}
                 refresh={() => setRevision((r) => r + 1)}
               />
             )}
-            {edit && (
+            {owner && edit && (
               <Modal title="Edit trip" onClose={() => setEdit(false)}>
                 <TripForm
                   trip={trip}
@@ -133,7 +180,7 @@ export function TripLayout({ children }: { children: ReactNode }) {
                 />
               </Modal>
             )}
-            {remove && (
+            {owner && remove && (
               <Modal title="Delete this trip?" onClose={() => setRemove(false)}>
                 <p>
                   This permanently removes “{trip.name}”, its saved places, and

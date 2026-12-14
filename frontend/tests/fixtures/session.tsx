@@ -2,7 +2,7 @@
 // Development-only test adapter selected by next.config.ts, never a production login.
 import { Header } from "@/components/workspace-header";
 import { useCallback, useSyncExternalStore, type ReactNode } from "react";
-import { APIContext, request } from "@/lib/api";
+import { TokenContext, APIContext, request } from "@/lib/api";
 const subscribe = (cb: () => void) => {
   window.addEventListener("e2e-session", cb);
   return () => window.removeEventListener("e2e-session", cb);
@@ -15,6 +15,7 @@ function change(user: string) {
 }
 export function AppSession({ children }: { children: ReactNode }) {
   const user = useSyncExternalStore(subscribe, snapshot, empty);
+  const getToken = useCallback(async () => user, [user]);
   const api = useCallback(
     <T,>(path: string, options?: RequestInit) =>
       request<T>(user, path, options),
@@ -33,7 +34,9 @@ export function AppSession({ children }: { children: ReactNode }) {
       />
       {user ? (
         <APIContext.Provider key={user} value={api}>
-          {children}
+          <TokenContext.Provider value={getToken}>
+            {children}
+          </TokenContext.Provider>
         </APIContext.Provider>
       ) : (
         <main className="container">

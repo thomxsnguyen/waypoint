@@ -23,6 +23,7 @@ export function DiscoverPlaces({
   onScheduled: (id: string) => void;
 }) {
   const { trip } = useTrip();
+  const editable = trip.role === "editor" || trip.role === "owner";
   const api = useAPI();
   const dayIndex = days.data?.findIndex((d) => d.id === dayId) ?? -1;
   const day = days.data?.[dayIndex];
@@ -339,48 +340,50 @@ export function DiscoverPlaces({
                         collapsible
                       />
                     </div>
-                    <div className="place-actions">
-                      {day && (
+                    {editable && (
+                      <div className="place-actions">
+                        {day && (
+                          <button
+                            className="small"
+                            disabled={Boolean(busy) || Boolean(onDay)}
+                            onClick={() => void addToDay(place)}
+                          >
+                            {onDay
+                              ? `✓ On Day ${dayIndex + 1}`
+                              : busy === "add:" + place.provider_place_id
+                                ? "Adding…"
+                                : `＋ Add to Day ${dayIndex + 1}`}
+                          </button>
+                        )}
                         <button
-                          className="small"
-                          disabled={Boolean(busy) || Boolean(onDay)}
-                          onClick={() => void addToDay(place)}
+                          className="small secondary"
+                          disabled={Boolean(busy) || Boolean(savedPlace)}
+                          onClick={() =>
+                            mutate(
+                              place.provider_place_id,
+                              `/api/v1/trips/${trip.id}/places`,
+                              "POST",
+                              { provider_place_id: place.provider_place_id },
+                            )
+                          }
                         >
-                          {onDay
-                            ? `✓ On Day ${dayIndex + 1}`
-                            : busy === "add:" + place.provider_place_id
-                              ? "Adding…"
-                              : `＋ Add to Day ${dayIndex + 1}`}
+                          {savedPlace
+                            ? "✓ Saved"
+                            : busy === place.provider_place_id
+                              ? "Saving…"
+                              : "＋ Save to trip"}
                         </button>
-                      )}
-                      <button
-                        className="small secondary"
-                        disabled={Boolean(busy) || Boolean(savedPlace)}
-                        onClick={() =>
-                          mutate(
-                            place.provider_place_id,
-                            `/api/v1/trips/${trip.id}/places`,
-                            "POST",
-                            { provider_place_id: place.provider_place_id },
-                          )
-                        }
-                      >
-                        {savedPlace
-                          ? "✓ Saved"
-                          : busy === place.provider_place_id
-                            ? "Saving…"
-                            : "＋ Save to trip"}
-                      </button>
-                      {savedPlace && (
-                        <button
-                          className="small quiet"
-                          disabled={Boolean(busy)}
-                          onClick={() => setScheduling(savedPlace)}
-                        >
-                          Add to itinerary
-                        </button>
-                      )}
-                    </div>
+                        {savedPlace && (
+                          <button
+                            className="small quiet"
+                            disabled={Boolean(busy)}
+                            onClick={() => setScheduling(savedPlace)}
+                          >
+                            Add to itinerary
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </article>
                 );
               })}
@@ -424,30 +427,36 @@ export function DiscoverPlaces({
                 </p>
               )}
               {place.notes && <p className="note">{place.notes}</p>}
-              <div className="actions">
-                <button
-                  className="small secondary"
-                  onClick={() => setScheduling(place)}
-                >
-                  Schedule
-                </button>
-                <button
-                  className="small quiet"
-                  onClick={() => setEditing(place)}
-                >
-                  Edit notes
-                </button>
-                <button
-                  className="small quiet danger"
-                  disabled={Boolean(busy)}
-                  onClick={() => {
-                    setError("");
-                    setRemoving(place);
-                  }}
-                >
-                  Remove
-                </button>
-              </div>
+              {editable && (
+                <div className="actions">
+                  <button
+                    className="small secondary"
+                    onClick={() => setScheduling(place)}
+                  >
+                    Schedule
+                  </button>
+                  {trip.role === "owner" && (
+                    <>
+                      <button
+                        className="small quiet"
+                        onClick={() => setEditing(place)}
+                      >
+                        Edit notes
+                      </button>
+                      <button
+                        className="small quiet danger"
+                        disabled={Boolean(busy)}
+                        onClick={() => {
+                          setError("");
+                          setRemoving(place);
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
             </article>
           ))
         )}

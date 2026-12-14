@@ -1,4 +1,7 @@
 export type Trip = {
+  role?: "owner" | "editor" | "viewer";
+  shared?: boolean;
+  live_revision?: number;
   id: string;
   name: string;
   destination: string;
@@ -7,7 +10,7 @@ export type Trip = {
   timezone: string;
   description: string;
 };
-export type TripInput = Omit<Trip, "id">;
+export type TripInput = Omit<Trip, "id" | "role" | "shared" | "live_revision">;
 export type Place = {
   photo?: { name: string; authors: { name: string; url: string }[] };
   rating?: number;
@@ -29,6 +32,7 @@ export type SavedPlace = {
   unavailable: boolean;
 };
 export type Activity = {
+  revision: number;
   id: string;
   day_id: string;
   name: string;
@@ -38,7 +42,12 @@ export type Activity = {
   notes: string;
   position: number;
 };
-export type Day = { id: string; date: string; activities: Activity[] };
+export type Day = {
+  revision: number;
+  id: string;
+  date: string;
+  activities: Activity[];
+};
 export type ActivityInput = Pick<
   Activity,
   "name" | "saved_place_id" | "start_time" | "duration_minutes" | "notes"

@@ -125,7 +125,7 @@ export default function OrganizerPage() {
 function TripPicker({ trip }: { trip: Trip }) {
   const router = useRouter();
   const { data } = useResource<Trip[]>("/api/v1/trips?offset=0");
-  const others = data?.filter((t) => t.id !== trip.id) ?? [];
+  const others = data?.filter((t) => t.id !== trip.id && t.role === "owner") ?? [];
   return (
     <div className={styles.picker}>
       <Icon name="trip" />

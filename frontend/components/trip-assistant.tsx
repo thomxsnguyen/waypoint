@@ -57,6 +57,7 @@ type StopSnapshot = Pick<
   "day_id" | "name" | "notes" | "start_time" | "duration_minutes"
 >;
 type Proposal = {
+  revision: number;
   before: StopSnapshot;
   id: string;
   patch: { start_time?: string; duration_minutes?: number };
@@ -85,6 +86,7 @@ export function TripAssistant({
   const [turns, setTurns] = useState<Turn[]>([]);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [history, setHistory] = useState<{
+    revision: number;
     id: string;
     before: StopSnapshot;
     after: StopSnapshot;
@@ -196,6 +198,7 @@ export function TripAssistant({
         }
         reply([names[index], ...changes].join("\n"));
         setProposal({
+          revision: target.revision,
           id: target.id,
           patch,
           before: {
@@ -261,15 +264,17 @@ export function TripAssistant({
         return;
       }
       if (!proposal) return;
-      await api(
+      const saved = await api<Activity>(
         `/api/v1/activities/${proposal.id}`,
         json("PATCH", {
           ...proposal.patch,
+          revision: proposal.revision,
           respect_reservations: true,
           expected: proposal.before,
         }),
       );
       setHistory({
+        revision: saved.revision,
         id: proposal.id,
         before: proposal.before,
         after: { ...proposal.before, ...proposal.patch },
@@ -290,16 +295,17 @@ export function TripAssistant({
     const { before, after, undone, id } = history;
     const timing = undone ? after : before;
     try {
-      await api(
+      const saved = await api<Activity>(
         "/api/v1/activities/" + id,
         json("PATCH", {
+          revision: history.revision,
           start_time: timing.start_time,
           duration_minutes: timing.duration_minutes,
           respect_reservations: true,
           expected: undone ? before : after,
         }),
       );
-      setHistory({ ...history, undone: !undone });
+      setHistory({ ...history, revision: saved.revision, undone: !undone });
       reply(undone ? "Edit restored." : "Previous timing restored.");
       reload();
     } catch (error) {
