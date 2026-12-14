@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures/test";
+import { login } from "./fixtures/traveler";
 
 test("legacy jobs links return to the trip overview", async ({
   page,
@@ -17,9 +18,7 @@ test("legacy jobs links return to the trip overview", async ({
   });
   expect(created.status()).toBe(201);
   const { data: trip } = await created.json();
-  await page.goto("/trips");
-  await page.getByRole("button", { name: "Sign in as traveler A" }).click();
-  await page.goto(`/trips/${trip.id}/jobs`);
+  await login(page, `/trips/${trip.id}/jobs`);
   await expect(page).toHaveURL(`/trips/${trip.id}`);
   await expect(page.getByRole("link", { name: "Overview" })).toBeVisible();
   await expect(page.getByText("Background planning")).toHaveCount(0);
