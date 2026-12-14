@@ -35,6 +35,18 @@ func plannerChat(t *testing.T) func(plannerTurn, string) plannerTurn {
 		}
 		b := input.Brief
 		switch input.Message {
+		case "Mammoth":
+			b.Destination, b.Timezone = "Denver, CO", "America/Denver"
+		case "Mammoth Lakes from Seattle for 4 days":
+			b.Destination, b.Timezone = "Mammoth", ""
+		case "Mammoth, Arizona":
+			b.Destination, b.Timezone = "Mammoth, Arizona", "America/Phoenix"
+		case "New York City":
+			b.Destination, b.Timezone = "New York", "America/New_York"
+		case "NYC":
+			b.Destination, b.Timezone = "", ""
+		case "Montréal":
+			b.Destination, b.Timezone = "Montréal", ""
 		case "Kyoto":
 			b.Destination = "Kyoto"
 			b.Travelers, b.Companion = 2, "Partner" // neither was provided
@@ -75,6 +87,37 @@ func plannerChat(t *testing.T) func(plannerTurn, string) plannerTurn {
 			"brief": turn.Brief, "question": turn.Question, "message": message, "today": "2026-12-13",
 		})
 		return decodeData[plannerTurn](t, c.call("POST", "/api/v1/planner-chat", string(input), http.StatusOK))
+	}
+}
+
+func TestPlannerDestinationChoice(t *testing.T) {
+	ask := plannerChat(t)
+	const opening = "Where would you like to go? A city, a country, or even a rough idea is enough."
+	for _, tt := range []struct {
+		answer, choice, zone string
+		want, wantZone       string
+	}{
+		{"Mammoth", "", "", "Mammoth Lakes", "America/Los_Angeles"},
+		{"Mammoth", "Mammoth", "", "Mammoth", ""},
+		{"Mammoth, Arizona", "", "", "Mammoth, Arizona", "America/Phoenix"},
+		{"New York City", "New York City", "America/New_York", "New York City", "America/New_York"},
+		{"NYC", "NYC", "", "NYC", ""},
+		{"Montréal", "Montréal", "America/Toronto", "Montréal", "America/Toronto"},
+	} {
+		turn := ask(plannerTurn{Question: opening, Brief: intakeBrief{Destination: tt.choice, Timezone: tt.zone}}, tt.answer)
+		if turn.Brief.Destination != tt.want || turn.Brief.Timezone != tt.wantZone || !strings.HasPrefix(turn.Question, "Where will you be traveling from") {
+			t.Errorf("answer %q, chosen %q: got %+v, want %q in %q and departure question", tt.answer, tt.choice, turn, tt.want, tt.wantZone)
+		}
+		if tt.choice == "Mammoth" {
+			next := ask(turn, "From Los Angeles")
+			if next.Brief.Destination != tt.choice || !strings.HasPrefix(next.Question, "When would") {
+				t.Errorf("lost chosen spelling on next question: %+v", next)
+			}
+		}
+	}
+	turn := ask(plannerTurn{Question: opening, Brief: intakeBrief{Destination: "Mammoth Lakes"}}, "Mammoth Lakes from Seattle for 4 days")
+	if turn.Brief.Destination != "Mammoth Lakes" || turn.Brief.Timezone != "America/Los_Angeles" || turn.Brief.Origin != "Seattle" || turn.Brief.Days != 4 || !strings.HasPrefix(turn.Question, "When would") {
+		t.Errorf("confirmed choice and other details: %+v", turn)
 	}
 }
 

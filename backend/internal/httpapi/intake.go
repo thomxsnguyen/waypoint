@@ -23,6 +23,8 @@ type intakeBrief struct {
 	Timezone    string `json:"timezone"`
 }
 
+const destinationQuestion = "Where would you like to go?"
+
 var namedTrip = regexp.MustCompile(`(?i)\bplan\s+(?:a\s+|an\s+)?([\p{L}][\p{L} .'-]{0,70}?)\s+trip\b`)
 
 var tripToCity = regexp.MustCompile(`(?i)\btrip\s+to\s+([\p{L}][\p{L} .'-]*?)(?:\s+(?:this|next|from|for|in|on|with|starting|tomorrow|today|during|departing)\b|[,!?;.]|$)`)
@@ -90,15 +92,26 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 	if json.Unmarshal([]byte(raw), &b) != nil {
 		return domain.Invalid("I couldn’t read that answer. Could you rephrase it?")
 	}
-	if city := explicitDestination(in.Message); city != "" {
+	message := strings.ToLower(strings.TrimSpace(in.Message))
+	// On the opening turn, a populated destination is the traveler's explicit
+	// spelling choice. Keep it even when the model shortens or replaces it.
+	if in.Brief.Destination != "" && strings.HasPrefix(in.Question, destinationQuestion) {
+		if !strings.EqualFold(b.Destination, in.Brief.Destination) {
+			b.Timezone = in.Brief.Timezone
+		}
+		b.Destination = in.Brief.Destination
+	} else if in.Brief.Destination == "" && (message == "mammoth" || message == "mammoth lakes") {
+		b.Destination = "Mammoth Lakes"
+	} else if city := explicitDestination(in.Message); city != "" {
 		b.Destination = city
-	} else if b.Destination == "" || b.Destination != in.Brief.Destination && !strings.Contains(strings.ToLower(in.Message), strings.ToLower(b.Destination)) {
+	} else if b.Destination == "" || b.Destination != in.Brief.Destination && !strings.Contains(message, strings.ToLower(b.Destination)) {
 		b.Destination = in.Brief.Destination
 		b.Timezone = in.Brief.Timezone
 	}
-	if strings.EqualFold(b.Destination, "mammoth") || strings.EqualFold(b.Destination, "mammoth lakes") {
-		b.Destination = "Mammoth Lakes"
+	if strings.EqualFold(b.Destination, "Mammoth Lakes") {
 		b.Timezone = "America/Los_Angeles"
+	} else if b.Destination == in.Brief.Destination && b.Timezone == "" {
+		b.Timezone = in.Brief.Timezone
 	}
 	if match := fromCity.FindStringSubmatch(in.Message); match != nil {
 		b.Origin = strings.TrimSpace(match[1])
@@ -107,7 +120,6 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 	}
 	question := strings.ToLower(in.Question)
 	askingDays := strings.Contains(question, "how many days")
-	message := strings.ToLower(strings.TrimSpace(in.Message))
 	number, isNumber := intakeCount(message)
 	// A single start date gives no duration. Mask hyphens inside dates before
 	// checking for a range, so 2027-04-10 cannot look like a pair of dates.
@@ -173,7 +185,7 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 	q := ""
 	switch {
 	case b.Destination == "":
-		q = "Where would you like to go?"
+		q = destinationQuestion
 	case b.Origin == "":
 		q = fmt.Sprintf("Where will you be traveling from for your trip to %s?", b.Destination)
 	case se != nil:
