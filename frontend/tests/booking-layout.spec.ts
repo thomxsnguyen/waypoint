@@ -42,6 +42,18 @@ test("booking details keep the stay and actions readable at narrow widths", asyn
   });
   expect(result.ok()).toBeTruthy();
   const { data: saved } = await result.json();
+  await page.reload();
+  const overview = page.getByRole("region", { name: "Your bookings" });
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 950 });
+    await expect(overview).toContainText("Airbnb · Nov 20, 2026 at 3:00 PM");
+    await expect(overview).toContainText(
+      "Check-out · Nov 22, 2026 at 11:00 AM",
+    );
+    expect(
+      await overview.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+  }
   await page.goto(base + "/bookings/" + saved.reservations[0].id);
   const card = page.getByRole("article");
   await expect(card.getByRole("heading")).toHaveText(
@@ -115,6 +127,7 @@ test("Overview removes only the confirmed booking and respects newer Organizer c
   });
   const dialog = page.getByRole("dialog", { name: "Remove booking?" });
   const confirm = dialog.getByRole("button", { name: "Remove booking" });
+  await expect(panel).not.toContainText("Check-out");
   await remove.click();
   await dialog.getByRole("button", { name: "Keep booking" }).click();
   expect((await read(page, url)).reservations).toHaveLength(2);

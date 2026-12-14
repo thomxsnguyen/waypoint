@@ -104,7 +104,9 @@ export function Bookings({ trip }: { trip: Trip }) {
                 (a.date || "9999").localeCompare(b.date || "9999"),
               )
               .map((r, i) => {
-                const { stay, dates } = bookingSchedule(r);
+                const { stay, dates, startTime, endDate, endTime } =
+                  bookingSchedule(r);
+                const checkout = endDate ? dateLabel(endDate) : dates.endLabel;
                 const title =
                   stay && r.source_hash && r.date ? dates.title : r.name;
                 return (
@@ -122,11 +124,24 @@ export function Bookings({ trip }: { trip: Trip }) {
                             ·{" "}
                             <time dateTime={r.date}>
                               {dateLabel(r.date)}
+                              {stay && startTime && ` at ${startTime}`}
                               {r.inferred && " (estimated year)"}
                             </time>
                           </>
                         )}
                       </div>
+                      {stay && (checkout || endTime) && (
+                        <div>
+                          Check-out ·{" "}
+                          {endDate ? (
+                            <time dateTime={endDate}>{checkout}</time>
+                          ) : (
+                            checkout
+                          )}
+                          {checkout && endTime && " at "}
+                          {endTime}
+                        </div>
+                      )}
                     </div>
                     <div className="actions">
                       {r.id && (
