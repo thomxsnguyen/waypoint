@@ -385,6 +385,14 @@ button.small {
   max-width: 1580px;
   padding: 1.25rem clamp(1rem, 3vw, 3rem) 4rem;
 }
+.trip-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.trip-workspace:has(> .trip-rail[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
 .trip-workspace {
   display: grid;
   grid-template-columns: clamp(15rem, 19vw, 18rem) minmax(0, 1fr);
@@ -471,6 +479,7 @@ button.small {
   .trip-rail .day-tab.active {background: #dae7dd;}
 }
 @media print {
+  .trip-toolbar, .trip-rail .actions {display: none;}
   .trip-workspace {display: block;}
   .trip-rail {position: static; max-height: none;}
   .day-menu {display: none;}

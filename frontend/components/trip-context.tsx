@@ -32,6 +32,7 @@ export function TripLayout({ children }: { children: ReactNode }) {
   const [dayMenu, setDayMenu] = useState<HTMLDivElement | null>(null);
   const [revision, setRevision] = useState(0);
   const [edit, setEdit] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [remove, setRemove] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -50,9 +51,22 @@ export function TripLayout({ children }: { children: ReactNode }) {
   }
   return (
     <main className="container trip-shell">
-      <Link className="back-link" href="/trips">
-        ← All trips
-      </Link>
+      <div className="trip-toolbar">
+        <Link className="back-link" href="/trips">
+          ← All trips
+        </Link>
+        {trip && !loading && (
+          <button
+            type="button"
+            className="secondary small"
+            aria-controls="trip-sidebar"
+            aria-expanded={sidebarOpen}
+            onClick={() => setSidebarOpen((open) => !open)}
+          >
+            {sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+          </button>
+        )}
+      </div>
       <ErrorMessage message={error} retry={reload} />
       {loading ? (
         <p role="status">Loading trip…</p>
@@ -60,7 +74,7 @@ export function TripLayout({ children }: { children: ReactNode }) {
         trip && (
           <Context.Provider value={{ trip, reload, revision, dayMenu }}>
             <div className="trip-workspace">
-              <aside className="trip-rail">
+              <aside id="trip-sidebar" className="trip-rail" hidden={!sidebarOpen}>
                 <div className="trip-heading">
                   <h1>{trip.name}</h1>
                   <p>
