@@ -41,6 +41,15 @@ export function DiscoverPlaces({
     find_loc: destination,
   });
   const [results, setResults] = useState<Place[] | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [rating, setRating] = useState(0);
+  const [reviews, setReviews] = useState(0);
+  const filterCount = Number(rating > 0) + Number(reviews > 0);
+  const matches = results?.filter(
+    (place) =>
+      (place.rating ?? 0) >= rating &&
+      (place.user_rating_count ?? 0) >= reviews,
+  );
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
   const [error, setError] = useState("");
@@ -121,11 +130,25 @@ export function DiscoverPlaces({
         <button
           type="button"
           className="secondary small"
-          aria-expanded={panel === "saved"}
-          aria-controls="planner-saved"
-          onClick={() => setPanel(panel === "saved" ? null : "saved")}
+          aria-expanded={filtersOpen}
+          aria-controls="place-filters"
+          onClick={() => setFiltersOpen((open) => !open)}
         >
-          Saved places ({saved.data?.length ?? 0})
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <path d="M3 7h4m6 0h8M3 17h9m6 0h3" />
+            <circle cx="10" cy="7" r="3" />
+            <circle cx="15" cy="17" r="3" />
+          </svg>
+          Filters{filterCount > 0 && ` (${filterCount})`}
         </button>
       </div>
       <div role="search" aria-label="Trip places" className="planner-search">
@@ -155,30 +178,6 @@ export function DiscoverPlaces({
             }}
           />
         </div>
-        <select
-          aria-label="Explore by category"
-          value=""
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setPanel("search");
-            setResults(null);
-          }}
-        >
-          <option value="" disabled>
-            Explore by category
-          </option>
-          {[
-            "Restaurants",
-            "Attractions",
-            "Cafes",
-            "Outdoor activities",
-            "Shopping",
-            "Entertainment",
-            "Accommodations",
-          ].map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
         {destinations.length > 1 && (
           <select
             aria-label="Search destination"
@@ -194,6 +193,47 @@ export function DiscoverPlaces({
             ))}
           </select>
         )}
+      </div>
+      <div id="place-filters" hidden={!filtersOpen}>
+        <label>
+          Minimum rating
+          <select
+            value={rating}
+            onChange={(e) => setRating(Number(e.target.value))}
+          >
+            <option value={0}>Any rating</option>
+            {[3, 4, 4.5].map((value) => (
+              <option key={value} value={value}>
+                {value}+ stars
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Review count
+          <select
+            value={reviews}
+            onChange={(e) => setReviews(Number(e.target.value))}
+          >
+            <option value={0}>Any number</option>
+            {[10, 50, 100, 500].map((value) => (
+              <option key={value} value={value}>
+                {value}+ reviews
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className="quiet small"
+          disabled={!filterCount}
+          onClick={() => {
+            setRating(0);
+            setReviews(0);
+          }}
+        >
+          Clear filters
+        </button>
       </div>
       <ErrorMessage message={error || saved.error} retry={saved.reload} />
       {notice && (
@@ -229,9 +269,13 @@ export function DiscoverPlaces({
               <h3>No places found</h3>
               <p>Try a more specific name or a different search.</p>
             </div>
-          ) : results === null ? null : (
+          ) : !matches ? null : matches.length === 0 ? (
+            <p role="status">
+              No places match your filters. Try a lower rating or fewer reviews.
+            </p>
+          ) : (
             <div className="place-list">
-              {results.map((place) => {
+              {matches.map((place) => {
                 const savedPlace = saved.data?.find(
                   (p) => p.provider_place_id === place.provider_place_id,
                 );
@@ -290,6 +334,13 @@ export function DiscoverPlaces({
         aria-label="Saved places"
         hidden={panel !== "saved"}
       >
+        <button
+          type="button"
+          className="small quiet"
+          onClick={() => setPanel(null)}
+        >
+          Close saved places
+        </button>
         {saved.loading ? (
           <p role="status">Loading saved places…</p>
         ) : saved.data?.length === 0 ? (

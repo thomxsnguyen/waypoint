@@ -1214,6 +1214,19 @@ footer a {
   color: white;
   background: var(--green);
 }
+#place-filters:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .75rem;
+  padding-top: 1rem;
+}
+#place-filters label {
+  margin: 0;
+  font-size: .85rem;
+  flex: 1 1 9rem;
+}
+#place-filters select {border-radius: .65rem;}
 .planner-search {
   flex-wrap: wrap;
   gap: .25rem;
@@ -1299,7 +1312,7 @@ footer a {
 }
 @media (prefers-reduced-motion: no-preference) {
   .planner-search {transition: box-shadow 200ms, border-color 200ms;}
-  .planner-results, #planner-saved:not([hidden]), .planner-results .place-card {
+  #place-filters:not([hidden]), .planner-results, #planner-saved:not([hidden]), .planner-results .place-card {
     animation: discovery-arrive 320ms cubic-bezier(.22,1,.36,1) backwards;
   }
   .planner-results .place-card:nth-child(2) {animation-delay: 45ms;}

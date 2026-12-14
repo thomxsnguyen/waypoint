@@ -22,3 +22,11 @@ export async function openTrip(
   const { data: trip } = await created.json();
   await page.goto(`/trips/${trip.id}`);
 }
+
+export async function openSavedPlaces(page: Page) {
+  const url = new URL(page.url());
+  url.searchParams.set("places", "saved");
+  url.hash = "discover";
+  if (url.href === page.url()) await page.reload();
+  else await page.goto(url.href);
+}

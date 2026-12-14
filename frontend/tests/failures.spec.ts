@@ -1,3 +1,4 @@
+import { openSavedPlaces } from "./fixtures/trip";
 import { test, expect } from "@playwright/test";
 import { mapsScript } from "./fixtures/maps";
 
@@ -63,7 +64,7 @@ test("provider outages preserve editable activities and date changes refresh day
   await page.getByLabel("End date").fill("2026-11-02");
   await page.getByRole("button", { name: "Save trip", exact: true }).click();
   await expect(page.getByRole("button", { name: /Day 2/ })).toBeVisible();
-  await page.getByRole("button", { name: /^Saved places/ }).click();
+  await openSavedPlaces(page);
   await expect(page.getByText("Keep this reminder")).toBeVisible();
   await page.getByRole("button", { name: "Edit notes" }).click();
   await page
@@ -94,7 +95,7 @@ test("provider outages preserve editable activities and date changes refresh day
   await expect(
     page.getByRole("heading", { name: "A fresh day, all yours." }),
   ).toBeVisible();
-  await page.getByRole("button", { name: /^Saved places/ }).click();
+  await openSavedPlaces(page);
   await expect(
     page.getByRole("searchbox", { name: "Search places" }),
   ).toBeVisible();

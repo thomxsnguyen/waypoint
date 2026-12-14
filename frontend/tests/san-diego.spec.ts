@@ -20,12 +20,18 @@ test("schedule five San Diego venues directly from discovery", async ({
   });
   await page.getByRole("link", { name: "Trip planner" }).click();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(
-    page.getByRole("button", { name: /^Saved places/ }),
-  ).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: "Filters" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
   await expect(
     page.getByRole("region", { name: "Place search results" }),
   ).toHaveCount(0);
+  await page.getByRole("button", { name: "Filters" }).click();
+  await page.getByLabel("Minimum rating").selectOption("4");
+  await expect(page.getByRole("button", { name: "Filters (1)" })).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   const names = [
     "Balboa Park",
     "San Diego Zoo",

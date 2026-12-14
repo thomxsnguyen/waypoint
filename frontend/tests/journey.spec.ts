@@ -1,4 +1,4 @@
-import { openTrip } from "./fixtures/trip";
+import { openTrip, openSavedPlaces } from "./fixtures/trip";
 import { test, expect } from "@playwright/test";
 import { mapsScript } from "./fixtures/maps";
 test.beforeEach(async ({ page }) => {
@@ -100,8 +100,7 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await expect(
     page.getByRole("button", { name: "✓ Saved", exact: true }),
   ).toHaveCount(2);
-  await page.reload();
-  await page.getByRole("button", { name: /^Saved places/ }).click();
+  await openSavedPlaces(page);
   await expect(
     page.getByRole("heading", { name: "Tokyo National Museum", exact: true }),
   ).toBeVisible();
@@ -176,7 +175,7 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
     "Remove activities",
   );
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.getByRole("button", { name: /^Saved places/ }).click();
+  await openSavedPlaces(page);
   await page
     .locator(".saved-card")
     .filter({ hasText: "Tokyo National Museum" })
