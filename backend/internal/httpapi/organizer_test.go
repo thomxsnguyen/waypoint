@@ -4,11 +4,49 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"waypoint/internal/domain"
 	"waypoint/internal/store"
 )
+
+func TestPrivateFlightImport(t *testing.T) {
+	_, owner, editor, id := sharedItinerary(t)
+	base := "/api/v1/trips/" + id
+	path := base + "/organizer"
+	const body = `{
+		"revision":0, "expenses":[], "packing":[], "destinations":[],
+		"reservations":[{
+			"kind":"Flight", "name":"Tokyo flights", "date":"2026-10-30", "reference":"TESTPNR",
+			"source_hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+			"details":{"segments":[
+				{"origin":"LAX", "destination":"NRT", "airline":"Example Air", "flight_number":"EX 123",
+				 "departure_date":"2026-10-30", "departure_time":"10:30", "arrival_date":"2026-10-31",
+				 "arrival_time":"15:45", "cabin":"Economy", "seat":"24A"},
+				{"origin":"NRT", "destination":"LAX", "departure_date":"2026-11-02"}
+			]}
+		}]
+	}`
+	owner.call("PUT", path, strings.Replace(body, "LAX", "LA", 1), 400)
+	owner.call("PUT", path, body, 200)
+	editor.call("GET", path, "", 404)
+	if strings.Contains(string(editor.call("GET", base, "", 200)), "TESTPNR") {
+		t.Fatal("shared trip exposed flight reference")
+	}
+	var want domain.Organizer
+	if err := json.Unmarshal([]byte(body), &want); err != nil {
+		t.Fatal(err)
+	}
+	saved := decodeData[domain.Organizer](t, owner.call("GET", path, "", 200))
+	if len(saved.Reservations) != 1 || saved.Reservations[0].ID == "" {
+		t.Fatal("missing flight booking")
+	}
+	want.Reservations[0].ID = saved.Reservations[0].ID
+	if !reflect.DeepEqual(saved.Reservations, want.Reservations) {
+		t.Fatal("flight booking changed during save")
+	}
+}
 
 func TestTripOrganizer(t *testing.T) {
 	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -14,14 +14,15 @@ type Expense struct {
 	Cents    int64  `json:"cents"`
 }
 type BookingDetails struct {
-	Provider      string `json:"provider,omitempty"`
-	Checkout      string `json:"checkout,omitempty"`
-	ArrivalTime   string `json:"arrival_time,omitempty"`
-	DepartureTime string `json:"departure_time,omitempty"`
-	Address       string `json:"address,omitempty"`
-	Guests        string `json:"guests,omitempty"`
-	Total         string `json:"total,omitempty"`
-	URL           string `json:"url,omitempty"`
+	Segments      []FlightSegment `json:"segments,omitempty"`
+	Provider      string          `json:"provider,omitempty"`
+	Checkout      string          `json:"checkout,omitempty"`
+	ArrivalTime   string          `json:"arrival_time,omitempty"`
+	DepartureTime string          `json:"departure_time,omitempty"`
+	Address       string          `json:"address,omitempty"`
+	Guests        string          `json:"guests,omitempty"`
+	Total         string          `json:"total,omitempty"`
+	URL           string          `json:"url,omitempty"`
 }
 type Reservation struct {
 	Details    *BookingDetails `json:"details,omitempty"`
@@ -70,6 +71,14 @@ func (o Organizer) Validate() error {
 			return Invalid("Check the reservation name, type, date and reference.")
 		}
 		if d := r.Details; d != nil {
+			if len(d.Segments) > 24 || (len(d.Segments) > 0 && r.Kind != "Flight") {
+				return Invalid("Only flight bookings can have segments, up to 24 per booking.")
+			}
+			for _, segment := range d.Segments {
+				if err := segment.validate(); err != nil {
+					return err
+				}
+			}
 			if d.Provider != "" && !label(d.Provider) {
 				return Invalid("Check the booking provider name.")
 			}

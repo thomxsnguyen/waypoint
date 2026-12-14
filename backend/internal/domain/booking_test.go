@@ -36,6 +36,53 @@ func TestOptionalImportedBookingDate(t *testing.T) {
 	}
 }
 
+func TestFlightSegments(t *testing.T) {
+	d := &BookingDetails{}
+	o := Organizer{
+		Expenses: []Expense{}, Packing: []PackingItem{}, Destinations: []string{},
+		Reservations: []Reservation{{Name: "Tokyo to Honolulu", Kind: "Flight", Date: "2027-01-05", Details: d}},
+	}
+	leg := FlightSegment{Origin: "HND", Destination: "HNL"}
+	d.Segments = []FlightSegment{
+		leg,
+		{Origin: "AKL", Destination: "HNL", DepartureDate: "2027-01-05", ArrivalDate: "2027-01-04", DepartureTime: "00:45"},
+	}
+	if err := o.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for _, invalid := range []FlightSegment{
+		{Destination: "HNL"},
+		{Origin: "HND", Destination: "hnl"},
+		{Origin: "HND", Destination: "HNL", ArrivalDate: "2027-02-29"},
+		{Origin: "HND", Destination: "HNL", DepartureTime: "9:15"},
+		{Origin: "HND", Destination: "HNL", ArrivalTime: "24:00"},
+		{Origin: "HND", Destination: "HNL", Airline: strings.Repeat("旅", 201)},
+		{Origin: "HND", Destination: "HNL", FlightNumber: strings.Repeat("X", 17)},
+		{Origin: "HND", Destination: "HNL", Cabin: "   "},
+		{Origin: "HND", Destination: "HNL", Seat: "4A\n7A"},
+	} {
+		d.Segments = []FlightSegment{leg, invalid}
+		if o.Validate() == nil {
+			t.Errorf("invalid segment accepted: %+v", invalid)
+		}
+	}
+	d.Segments = make([]FlightSegment, 25)
+	for i := range d.Segments {
+		d.Segments[i] = leg
+	}
+	if o.Validate() == nil {
+		t.Fatal("accepted more than 24 segments")
+	}
+	d.Segments = d.Segments[:24]
+	if err := o.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	o.Reservations[0].Kind = "Hotel"
+	if o.Validate() == nil {
+		t.Fatal("accepted segments on a hotel booking")
+	}
+}
+
 func TestOptionalBookingProvider(t *testing.T) {
 	d := &BookingDetails{}
 	o := Organizer{
