@@ -11,7 +11,7 @@ import { TripAssistant } from "@/components/trip-assistant";
 import { DayMap } from "@/components/day-map";
 import { ErrorMessage, Modal } from "@/components/ui";
 import { GoogleAttribution, PlaceInfo } from "@/components/place-info";
-import { json, useAPI, useResource } from "@/lib/api";
+import { json, useAPI, useResource, useOrganizerUpdates } from "@/lib/api";
 import { crossesMidnight, dateLabel, durationLabel } from "@/lib/dates";
 import { DayBookings, dayReservations } from "@/components/day-bookings";
 import type { Activity, Day, Organizer, SavedPlace } from "@/lib/types";
@@ -28,9 +28,9 @@ export default function Itinerary() {
     `/api/v1/trips/${trip.id}/places`,
     String(trip.places_revision),
   );
-  const organizer = useResource<Organizer>(
-    owner ? `/api/v1/trips/${trip.id}/organizer` : null,
-  );
+  const organizerPath = owner ? `/api/v1/trips/${trip.id}/organizer` : null;
+  const organizer = useResource<Organizer>(organizerPath);
+  useOrganizerUpdates(organizerPath, organizer.reload);
   const params = useSearchParams();
   const dayId = params.get("day") || "";
   function setDayId(id: string) {

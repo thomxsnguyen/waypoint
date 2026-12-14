@@ -51,7 +51,33 @@ export async function request<T>(
     throw new Error(
       "Waypoint received an incomplete response. Refresh to check your latest changes.",
     );
+  // Notify read-only views in other tabs. Never broadcast booking data,
+  // and never turn a successful write into a failure if storage is blocked.
+  if (options.method === "PUT" && path.endsWith("/organizer")) {
+    const channel = organizerChannel(path);
+    channel?.postMessage("reload");
+    channel?.close();
+  }
   return body.data as T;
+}
+
+function organizerChannel(path: string) {
+  try {
+    return new BroadcastChannel("waypoint:" + path);
+  } catch {
+    return null;
+  }
+}
+
+// Editors retain their draft and use the server revision check on save.
+export function useOrganizerUpdates(path: string | null, reload: () => void) {
+  useEffect(() => {
+    if (!path) return;
+    const channel = organizerChannel(path);
+    if (!channel) return;
+    channel.onmessage = reload;
+    return () => channel.close();
+  }, [path, reload]);
 }
 export function useResource<T>(path: string | null, refreshKey = "") {
   const api = useAPI();
