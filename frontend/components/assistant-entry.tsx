@@ -40,8 +40,9 @@ export function AssistantEntry({
     end_date: string;
     timezone: string;
   };
-  const [pending, setPending] = useState<DraftTrip | null>(null);
+  const [pending, setPending] = useState<(DraftTrip & { requestId: string }) | null>(null);
   const [created, setCreated] = useState<Trip | null>(null);
+  const [planningInterrupted, setPlanningInterrupted] = useState(false);
   const [brief, setBrief] = useState("");
   const log = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
@@ -70,6 +71,7 @@ export function AssistantEntry({
         target = await api<Trip>(
           "/api/v1/trips",
           json("POST", {
+            request_id: pending.requestId,
             name: pending.destination + " trip",
             destination: pending.destination,
             start_date: pending.start_date,
@@ -119,7 +121,9 @@ export function AssistantEntry({
           },
         ]);
       }
+      setPlanningInterrupted(false);
     } catch (e) {
+      setPlanningInterrupted(true);
       setHistory((h) => [...h, "Continue planning", (e as Error).message]);
     } finally {
       setBusy(false);
@@ -162,7 +166,8 @@ export function AssistantEntry({
           );
           setCreated(null);
           setPlans([]);
-          setPending(result);
+          setPlanningInterrupted(false);
+          setPending({ ...result, requestId: crypto.randomUUID() });
           response = `Proposed trip to ${result.destination} for ${result.start_date} through ${result.end_date} (${result.timezone}). Shall I create it and suggest stops for the first two days? You can also change the dates.`;
         } else {
           setPending(null);
@@ -232,7 +237,7 @@ export function AssistantEntry({
                 {line}
               </p>
             ))}
-            {(pending || (created && !plans.length)) && (
+            {(pending || (created && planningInterrupted)) && (
               <button disabled={busy} onClick={continuePlanning}>
                 {pending ? "Create trip and plan" : "Continue planning"}
               </button>

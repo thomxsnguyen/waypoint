@@ -40,9 +40,14 @@ export default function GeneratePlan() {
         const description =
           `Traveling from ${b.origin} to ${b.destination}. Party of ${b.travelers}. Traveling with: ${b.companion}. ${draft.preferences?.trim() || ""}`.trim();
         if (!draft.tripId) {
+          if (!draft.requestId) {
+            draft.requestId = crypto.randomUUID();
+            sessionStorage.setItem(planKey, JSON.stringify(draft));
+          }
           const trip = await api<Trip>(
             "/api/v1/trips",
             json("POST", {
+              request_id: draft.requestId,
               name: b.destination + " trip",
               destination: b.destination,
               start_date: b.start,

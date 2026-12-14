@@ -345,3 +345,54 @@ func TestApprovalProof(t *testing.T) {
 	}
 	t.Logf("race=%v replays=10 activities=%d", counts, n)
 }
+
+func TestRetryTripCreation(t *testing.T) {
+	pool := database(t)
+	api := &API{Store: &store.Store{Pool: pool}, Auth: testAuth{}}
+	handler := api.Router()
+	path := "/api/v1/trips"
+	a, b := client{t, handler, "user-a"}, client{t, handler, "user-b"}
+	body := strings.TrimSuffix(tripBody, "}") + `,"request_id":"` + uuid.NewString() + `"}`
+	const count = 12
+	replies := make(chan *httptest.ResponseRecorder, count)
+	var wg sync.WaitGroup
+	wg.Add(count)
+	for i := 0; i < count; i++ {
+		go func() {
+			defer wg.Done()
+			req := httptest.NewRequest("POST", path, strings.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer user-a")
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			replies <- rec
+		}()
+	}
+	wg.Wait()
+	var first string
+	for i := 0; i < count; i++ {
+		rec := <-replies
+		if rec.Code != 201 {
+			t.Fatal(rec.Code, rec.Body.String())
+		}
+		if i == 0 {
+			first = rec.Body.String()
+		}
+		if first != rec.Body.String() {
+			t.Fatal("response changed on retry")
+		}
+	}
+	trips := decodeData[[]domain.Trip](t, a.call("GET", path, "", 200))
+	if len(trips) != 1 {
+		t.Fatalf("got %d trips", len(trips))
+	}
+	days := decodeData[[]domain.Day](t, a.call("GET", path+"/"+trips[0].ID+"/days", "", 200))
+	if len(days) != 3 {
+		t.Fatalf("got %d days", len(days))
+	}
+	a.call("POST", path, strings.Replace(body, "Autumn", "Winter", 1), 409)
+	other := decodeData[domain.Trip](t, b.call("POST", path, body, 201))
+	if other.ID == trips[0].ID {
+		t.Fatal("request id crossed accounts")
+	}
+}

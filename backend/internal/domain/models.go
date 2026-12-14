@@ -26,6 +26,7 @@ type Trip struct {
 	Description string `json:"description"`
 }
 type TripInput struct {
+	RequestID   string `json:"request_id,omitempty"`
 	Name        string `json:"name"`
 	Destination string `json:"destination"`
 	StartDate   string `json:"start_date"`

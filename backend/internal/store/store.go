@@ -38,9 +38,14 @@ func (s *Store) User(ctx context.Context, subject string) (string, error) {
 const tripCols = `id::text,name,destination,start_date::text,end_date::text,timezone,description`
 
 func scanTrip(row pgx.Row) (domain.Trip, error) {
+	t, err := readTrip(row)
+	return t, mapped(err)
+}
+
+func readTrip(row pgx.Row) (domain.Trip, error) {
 	var t domain.Trip
 	err := row.Scan(&t.ID, &t.Name, &t.Destination, &t.StartDate, &t.EndDate, &t.Timezone, &t.Description)
-	return t, mapped(err)
+	return t, err
 }
 
 type TripSummary struct {
@@ -110,7 +115,31 @@ func (s *Store) CreateTrip(ctx context.Context, user string, in domain.TripInput
 		return domain.Trip{}, err
 	}
 	defer tx.Rollback(ctx)
-	t, err := scanTrip(tx.QueryRow(ctx, `INSERT INTO trips(user_id,name,destination,start_date,end_date,timezone,description) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING `+tripCols, user, in.Name, in.Destination, in.StartDate, in.EndDate, in.Timezone, in.Description))
+	// A retried planner submission must resolve to the same trip even if the
+	// first response was lost. Include the authenticated user in the derived UUID
+	// so clients never control or collide with another account's primary key.
+	id := uuid.New()
+	if in.RequestID != "" {
+		key, err := uuid.Parse(in.RequestID)
+		if err != nil || key == uuid.Nil {
+			return domain.Trip{}, domain.Invalid("Invalid trip request ID.")
+		}
+		id = uuid.NewSHA1(key, []byte("waypoint:trip:"+user))
+	}
+	t, err := readTrip(tx.QueryRow(ctx, `INSERT INTO trips(id,user_id,name,destination,start_date,end_date,timezone,description)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(id) DO NOTHING RETURNING `+tripCols, id, user, in.Name, in.Destination, in.StartDate, in.EndDate, in.Timezone, in.Description))
+	if errors.Is(err, pgx.ErrNoRows) && in.RequestID != "" {
+		// A concurrent insert has committed. Never rebuild its days or
+		// overwrite changes made since the original request.
+		existing, lookupErr := scanTrip(tx.QueryRow(ctx, `SELECT `+tripCols+` FROM trips WHERE id=$1 AND user_id=$2`, id, user))
+		if lookupErr != nil {
+			return existing, lookupErr
+		}
+		if existing.Name != in.Name || existing.Destination != in.Destination || existing.StartDate != in.StartDate || existing.EndDate != in.EndDate || existing.Timezone != in.Timezone || existing.Description != in.Description {
+			return domain.Trip{}, domain.Conflict("This trip has changed. Review it in My trips before continuing.")
+		}
+		return existing, nil
+	}
 	if err != nil {
 		return t, err
 	}
