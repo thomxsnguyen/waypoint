@@ -1,11 +1,13 @@
 "use client";
-import { useState, type ReactNode, type FormEvent } from "react";
+import { Suspense, useState, type ReactNode, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookingAddress, Icon } from "@/components/booking-ui";
+import { BookingAddress, Icon, bookingSchedule } from "@/components/booking-ui";
+import { PlanOpenDays } from "@/components/plan-open-days";
+import { GmailImport } from "@/components/bookings";
 import { AirbnbLogo } from "@/components/booking-logos";
+import { BookingTimes, timingError } from "@/components/booking-times";
 import { dateLabel } from "@/lib/dates";
-import { stayDates } from "@/lib/booking-details";
 import styles from "./organizer.module.css";
 import { useTrip } from "@/components/trip-context";
 import { ErrorMessage, Modal } from "@/components/ui";
@@ -45,6 +47,30 @@ function Field({
         required={!optional}
       />
     </label>
+  );
+}
+function ReservationFields({ trip }: { trip: Trip }) {
+  const [kind, setKind] = useState(kinds[0]);
+  return (
+    <>
+      <label>
+        Type
+        <select
+          name="kind"
+          value={kind}
+          onChange={(e) => setKind(e.target.value)}
+        >
+          {kinds.map((k) => (
+            <option key={k}>{k}</option>
+          ))}
+        </select>
+      </label>
+      <Field label="Reservation name" />
+      <Field label="Date" type="date" />
+      <BookingTimes trip={trip} kind={kind} key={kind} />
+      <Field label="Address" optional />
+      <Field label="Confirmation reference" optional />
+    </>
   );
 }
 function EntryForm({
@@ -135,11 +161,13 @@ function Reservation({
   booking: Organizer["reservations"][number];
   remove: () => void;
 }) {
-  const stay = booking.kind === "Airbnb" || booking.kind === "Hotel";
-  const dates = stayDates(booking);
+  const schedule = bookingSchedule(booking);
+  const { dates, stay } = schedule;
   const details = booking.details;
   const start = booking.date ? dateLabel(booking.date) : dates.startLabel;
-  const end = stay && (dates.end ? dateLabel(dates.end) : dates.endLabel);
+  const end = schedule.endDate
+    ? dateLabel(schedule.endDate)
+    : stay && dates.endLabel;
   return (
     <article className={styles.reservation}>
       <div className={styles.row}>
@@ -166,20 +194,18 @@ function Reservation({
         <div className={styles.when}>
           {start && (
             <div>
-              <small>{stay ? "Check-in" : "Date"}</small>
+              <small>{schedule.startLabel}</small>
               <strong>{start}</strong>
-              {details?.arrival_time && <span>{details.arrival_time}</span>}
+              {schedule.startTime && <span>{schedule.startTime}</span>}
             </div>
           )}
           {end && (
             <>
               <Icon name="arrow" />
               <div>
-                <small>Check-out</small>
+                <small>{schedule.endLabel}</small>
                 <strong>{end}</strong>
-                {details?.departure_time && (
-                  <span>{details.departure_time}</span>
-                )}
+                {schedule.endTime && <span>{schedule.endTime}</span>}
               </div>
             </>
           )}
@@ -284,45 +310,58 @@ function Workspace({ trip }: { trip: Trip }) {
       </div>
       {!entry && <ErrorMessage message={error || resource.error} />}
       <fieldset className={styles.grid} disabled={busy}>
+        <Suspense fallback={null}>
+          <PlanOpenDays trip={trip} />
+        </Suspense>
         <section
           className={styles.panel}
           aria-labelledby="reservations-heading"
         >
-          <div className={styles.row}>
-            <h3 id="reservations-heading">Reservations</h3>
-            <button
-              className={styles.primary}
-              onClick={() => setEntry("reservation")}
+          <h3 id="reservations-heading">Reservations</h3>
+          <div className={`bookings ${styles.importer}`}>
+            <GmailImport
+              trip={trip}
+              organizer={o}
+              onSaved={setSaved}
+              onSaving={setBusy}
+              reload={resource.reload}
+              heading={
+                <button
+                  className={styles.primary}
+                  onClick={() => setEntry("reservation")}
+                >
+                  <Icon name="plus" />
+                  Add reservation
+                </button>
+              }
             >
-              <Icon name="plus" />
-              Add reservation
-            </button>
+              {reservations.length ? (
+                reservations.map((r) => (
+                  <Reservation
+                    key={r.id}
+                    tripId={id}
+                    booking={r}
+                    remove={() =>
+                      save({
+                        reservations: o.reservations.filter(
+                          (item) => item !== r,
+                        ),
+                      })
+                    }
+                  />
+                ))
+              ) : (
+                <div className={styles.empty}>
+                  <Icon name="calendar" />
+                  <strong>No reservations yet</strong>
+                  <p>
+                    Keep stays, flights and tickets together for{" "}
+                    {trip.destination}.
+                  </p>
+                </div>
+              )}
+            </GmailImport>
           </div>
-          {reservations.length ? (
-            reservations.map((r) => (
-              <Reservation
-                key={r.id}
-                tripId={id}
-                booking={r}
-                remove={() =>
-                  save({
-                    reservations: o.reservations.filter((item) => item !== r),
-                  })
-                }
-              />
-            ))
-          ) : (
-            <div className={styles.empty}>
-              <Icon name="calendar" />
-              <strong>No reservations yet</strong>
-              <p>
-                Keep stays, flights and tickets together for {trip.destination}.
-              </p>
-              <Link className={styles.view} href={`/trips/${id}#bookings`}>
-                Import from Gmail <Icon name="next" />
-              </Link>
-            </div>
-          )}
         </section>
         <section className={styles.panel} aria-labelledby="budget-heading">
           <div className={styles.row}>
@@ -447,16 +486,31 @@ function Workspace({ trip }: { trip: Trip }) {
               <EntryForm
                 action="Save reservation"
                 submit={async (f) => {
-                  const address = value(f, "Address");
+                  const kind = value(f, "kind");
+                  const date = value(f, "Date");
+                  const details = {
+                    address: value(f, "Address") || undefined,
+                    checkout: value(f, "checkout") || undefined,
+                    arrival_time: value(f, "arrival_time") || undefined,
+                    departure_time: value(f, "departure_time") || undefined,
+                  };
+                  const issue = timingError(kind, date, details);
+                  if (issue) {
+                    setError(issue);
+                    return false;
+                  }
+                  if (details.checkout === date) details.checkout = undefined;
                   const ok = await save({
                     reservations: [
                       ...o.reservations,
                       {
-                        kind: value(f, "kind"),
+                        kind,
                         name: value(f, "Reservation name"),
-                        date: value(f, "Date"),
+                        date,
                         reference: value(f, "Confirmation reference"),
-                        ...(address ? { details: { address } } : {}),
+                        details: Object.values(details).some(Boolean)
+                          ? details
+                          : undefined,
                       },
                     ],
                   });
@@ -464,18 +518,7 @@ function Workspace({ trip }: { trip: Trip }) {
                   return ok;
                 }}
               >
-                <label>
-                  Type
-                  <select name="kind">
-                    {kinds.map((k) => (
-                      <option key={k}>{k}</option>
-                    ))}
-                  </select>
-                </label>
-                <Field label="Reservation name" />
-                <Field label="Date" type="date" />
-                <Field label="Address" optional />
-                <Field label="Confirmation reference" optional />
+                <ReservationFields trip={trip} />
               </EntryForm>
             ) : (
               <EntryForm

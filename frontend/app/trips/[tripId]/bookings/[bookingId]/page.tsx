@@ -7,12 +7,12 @@ import { useTrip } from "@/components/trip-context";
 import { ErrorMessage } from "@/components/ui";
 import Script from "next/script";
 import { authorize, clientId, discover, sameBooking } from "@/lib/gmail";
-import { officialBooking, stayDates } from "@/lib/booking-details";
+import { officialBooking } from "@/lib/booking-details";
 import { useAPI, json, useResource } from "@/lib/api";
 import { dateLabel, tripTimeZoneLabel } from "@/lib/dates";
 import type { Organizer } from "@/lib/types";
 import { AirbnbLogo, GmailLogo } from "@/components/booking-logos";
-import { BookingAddress, Icon } from "@/components/booking-ui";
+import { BookingAddress, Icon, bookingSchedule } from "@/components/booking-ui";
 import styles from "./booking.module.css";
 
 function BookingDate({
@@ -176,7 +176,7 @@ export default function BookingDetails() {
       setWorking(false);
     }
   }
-  const dates = booking && stayDates(booking);
+  const schedule = booking && bookingSchedule(booking);
   const details = booking?.details;
   const official = officialBooking(details?.url);
   const gmail =
@@ -186,7 +186,7 @@ export default function BookingDetails() {
         booking.reference ||
           'subject:"' + booking.name.replaceAll('"', "") + '"',
       );
-  const stay = booking?.kind === "Airbnb" || booking?.kind === "Hotel";
+  const stay = schedule?.stay;
   const provider =
     official ||
     (booking?.kind === "Airbnb" ? "https://www.airbnb.com/trips" : undefined);
@@ -201,7 +201,7 @@ export default function BookingDetails() {
       {data && !booking && (
         <p role="status">This booking is no longer available.</p>
       )}
-      {booking && dates && (
+      {booking && schedule && (
         <article className={styles.card}>
           <div className={styles.source}>
             <strong>
@@ -210,31 +210,36 @@ export default function BookingDetails() {
             </strong>
             <span>{trip.name}</span>
           </div>
-          <h2>{stay ? dates.title : booking.name}</h2>
+          <h2>{stay ? schedule.dates.title : booking.name}</h2>
           <BookingAddress address={details?.address} />
           <div className={styles.schedule}>
             <dl className={styles.dates}>
               <BookingDate
-                label={stay ? "Check-in date" : "Booking date"}
+                label={
+                  schedule.startLabel === "Date"
+                    ? "Booking date"
+                    : `${schedule.startLabel} date`
+                }
                 date={booking.date}
-                fallback={dates.startLabel}
-                time={details?.arrival_time}
+                fallback={schedule.dates.startLabel}
+                time={schedule.startTime}
                 inferred={booking.inferred}
               />
-              {stay && (
+              {(stay || schedule.endDate) && (
                 <BookingDate
-                  label="Check-out date"
-                  date={dates.end}
-                  fallback={dates.endLabel}
-                  time={details?.departure_time}
+                  label={`${schedule.endLabel} date`}
+                  date={schedule.endDate}
+                  fallback={schedule.dates.endLabel}
+                  time={schedule.endTime}
                 />
               )}
             </dl>
             <div className={styles.facts}>
-              {stay && dates.nights && dates.nights > 0 ? (
+              {stay && schedule.dates.nights && schedule.dates.nights > 0 ? (
                 <span>
                   <Icon name="moon" />
-                  {dates.nights} {dates.nights === 1 ? "night" : "nights"}
+                  {schedule.dates.nights}{" "}
+                  {schedule.dates.nights === 1 ? "night" : "nights"}
                 </span>
               ) : null}
               {details?.guests && (

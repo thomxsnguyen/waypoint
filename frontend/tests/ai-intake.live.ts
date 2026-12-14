@@ -84,17 +84,28 @@ try {
         { timeout: 60000 },
       );
       await input.press("Enter");
-      await expect(
-        page.getByText("Preparing your next question"),
-      ).toBeVisible();
-      const feedbackMS = Date.now() - start;
+      // A direct answer can resolve before the browser paints a loading state.
+      // In that case record no spinner measurement, and still require the
+      // rendered reply and saved draft to match below.
+      const feedbackMS = await Promise.race([
+        page
+          .getByText("Preparing your next question")
+          .waitFor({ state: "visible", timeout: 5000 })
+          .then(() => Date.now() - start),
+        result.then(() => null),
+      ]);
+      if (feedbackMS === null)
+        expect(
+          Date.now() - start,
+          "reply without a loading indicator",
+        ).toBeLessThan(200);
       const response = await result;
       const data = await response.json();
       if (response.ok()) {
         const expected = data.data.ready
           ? "Ready to build your itinerary, or would you like to change anything?"
           : data.data.question === "Where would you like to go?"
-            ? "Which city or region did you mean?"
+            ? /^(Which trip sounds like you|Which city or region did you mean)\?$/
             : data.data.question;
         await expect(heading).toHaveText(expected);
         await expect
@@ -167,7 +178,7 @@ try {
     } else if (isolated && name === "solo") {
       await expect(
         page.getByText(
-          /from Los Angeles to Tokyo.*2027-04-10 through 2027-04-14.*1 · Solo/,
+          "Los Angeles to Tokyo · 2027-04-10 through 2027-04-14 (5 days). Travelers: 1 · Solo.",
         ),
       ).toBeVisible();
     } else if (isolated) {

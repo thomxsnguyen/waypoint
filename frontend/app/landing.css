@@ -762,3 +762,55 @@
 .journal h1 em, .travel-chat h1 em {font: inherit;}
 .delay-demo {display: flex; align-items: center; gap: .6rem; padding: .75rem 0;}
 .delay-demo input {width: auto; margin: 0;}
+
+.travel-chat .planner-link {
+  display: block;
+  color: #215840;
+  background: transparent;
+  border: 0;
+  min-height: 44px;
+  margin-inline: auto;
+  padding: .55rem .85rem;
+  font-size: .94rem;
+  white-space: normal;
+  border-radius: 2rem;
+}
+.travel-chat .planner-link:hover {background: #e3ece4;}
+.travel-chat > .planner-link, .planner-choices, .idea-list {margin-bottom: .7rem;}
+.idea-grid {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem;}
+.idea-grid button, .planner-replies button {
+  white-space: normal;
+  min-height: 44px;
+  background: #fffefa;
+  color: #215840;
+  border: 1px solid #c8d7cd;
+  border-radius: 1rem;
+  padding: .85rem;
+}
+.idea-grid button {flex-direction: column;gap:.2rem;}
+.idea-grid button:hover, .planner-replies button:hover {background: #e5eee7; color: #194632;}
+.idea-grid small, .idea-list p {color: var(--muted);font-weight:400;}
+.idea-list p {text-align: center;font-size:.875rem;}
+.planner-shortcuts, .planner-replies, .plan-actions, .suggested-date {
+  display: flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:.5rem;
+}
+.planner-shortcuts .planner-link, .plan-actions .planner-link {margin:0;}
+.planner-replies button {padding: .55rem 1rem;border-radius: 2rem;}
+.planner-shortcuts {margin-top:.6rem;gap:0;}
+.planner-shortcuts .planner-link:first-child {color:var(--muted);font-weight:500;}
+.suggested-date input {width:auto; max-width:100%; margin:0; border-radius:.7rem;}
+.budget-summary {text-align:center; color: #215840; font-weight:600;}
+.review-options {max-width: 32rem;margin:auto;text-align:center;}
+.review-options summary {font-size:.95rem; color:var(--muted);}
+.review-options label {text-align:left; font-size:.9rem;}
+.plan-actions {margin-block:1rem;}
+.plan-actions .land-cta {margin:0;}
+@media (max-width:520px) {
+  .idea-grid {grid-template-columns:1fr;gap:.375rem;}
+  .idea-grid button {flex-direction:row;justify-content:space-between;gap:.5rem;padding:.65rem .8rem;}
+  .idea-grid small {text-align:right;}
+}

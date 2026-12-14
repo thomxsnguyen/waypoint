@@ -137,7 +137,7 @@ test("B · undecided traveler keeps a stated budget and one week when switching 
     await expect.poll(() => answers.length).toBe(index + 1);
     const title =
       questions[index] === destination
-        ? "Which city or region did you mean?"
+        ? "Which trip sounds like you?"
         : questions[index] || /Ready to build/;
     await expect(page.getByRole("heading", { level: 2 })).toHaveText(title);
     if (index < messages.length - 1) await expect(plan).toBeHidden();

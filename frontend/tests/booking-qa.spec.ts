@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures/test";
 import { openTrip } from "./fixtures/trip";
-import { login } from "./fixtures/traveler";
+import { login, read } from "./fixtures/traveler";
 
 const groupTrip = {
   name: "Vegas weekend for six",
@@ -57,11 +57,12 @@ test("group C and fixed bookings D | six friends save confirmations in date orde
   await expect(page.getByRole("combobox", { name: "Switch trip" })).toHaveValue(
     new URL(page.url()).pathname.split("/")[2],
   );
-  await page.getByRole("link", { name: "Import from Gmail" }).click();
-  await expect(
-    page.getByRole("region", { name: "Your bookings" }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: "Organizer" }).click();
+  await mockMailbox(page, []);
+  const current = page.url();
+  await button(page, "Import from Gmail").click();
+  await expect(button(page, "Connect Gmail")).toBeEnabled();
+  await expect(page).toHaveURL(current);
+  await button(page, "Close").click();
   await draft(page, "Other", "Skip this", "2027-03-12");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -412,7 +413,7 @@ type Confirmation = {
   body?: string;
 };
 
-async function mailbox(
+async function mockMailbox(
   page: Page,
   messages: Confirmation[],
   denyFirst = false,
@@ -455,6 +456,14 @@ async function mailbox(
       },
     });
   });
+}
+
+async function mailbox(
+  page: Page,
+  messages: Confirmation[],
+  denyFirst = false,
+) {
+  await mockMailbox(page, messages, denyFirst);
   await openTrip(page, groupTrip);
   const card = page.getByRole("region", { name: "Your bookings" });
   await card.getByRole("button", { name: "Import from Gmail" }).click();
@@ -696,4 +705,163 @@ test("Gmail D | unavailable identity script offers recovery without saving", asy
   await expect(card.getByRole("link", { name: /View details/ })).toHaveCount(0);
   await card.getByRole("link", { name: /Manage reservations/ }).click();
   await expect(page.getByText("No reservations yet")).toBeVisible();
+});
+
+test("direct Gmail import reviews only selected bookings on the current organizer", async ({
+  page,
+}) => {
+  await mockMailbox(page, [
+    {
+      subject: "Hotel confirmed",
+      snippet: "Mar 13, 2027 Confirmation code: STAY134",
+      body: "Check-in: Mar 13, 2027 at 3:00 PM. Check-out: Mar 15, 2027 at 11:00 AM.",
+    },
+    {
+      subject: "Flight confirmed",
+      snippet: "Mar 12, 2027 Confirmation code: VEGAS12",
+    },
+  ]);
+  await organizer(page);
+  await draft(page, "Restaurant", "Dinner", "2027-03-12");
+  await saveDraft(page);
+  const url = page.url();
+  const path = new URL(url).pathname;
+  await page.setViewportSize({ width: 320, height: 720 });
+  await button(page, "Import from Gmail").click();
+  await button(page, "Connect Gmail").click();
+  await expect(page.getByRole("checkbox")).toHaveCount(2);
+  await expect(button(page, "Import selected (0)")).toBeDisabled();
+  await expect(page).toHaveURL(url);
+  await page.getByRole("checkbox", { name: /Hotel confirmed/ }).check();
+  await page.getByText("Edit details").click();
+  await expect(page.getByLabel("Booking name")).toHaveValue("Hotel confirmed");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  expect((await read(page, path)).reservations).toHaveLength(1);
+  await button(page, "Import selected (1)").click();
+  await expect(reservations(page)).toHaveText([/Dinner/, /Hotel confirmed/]);
+  await expect(reservations(page).last()).toContainText("3:00 PM");
+  await expect(reservations(page).last()).toContainText("11:00 AM");
+  await expect(page).toHaveURL(url);
+  await button(page, "Import from Gmail").click();
+  await expect(page.getByRole("checkbox")).toHaveCount(1);
+  await expect(
+    page.getByRole("checkbox", { name: /Flight confirmed/ }),
+  ).not.toBeChecked();
+  await button(page, "Close").click();
+  await page.reload();
+  await expect(reservations(page)).toHaveText([/Dinner/, /Hotel confirmed/]);
+  await page.getByLabel("Budget (USD)").fill("123");
+  await button(page, "Set budget").click();
+  await expect(page.getByText("$123.00", { exact: true })).toBeVisible();
+  expect((await read(page, path)).reservations).toHaveLength(2);
+});
+
+test("optional booking times use the trip clock and reject an ambiguous overnight flight", async ({
+  page,
+}) => {
+  await organizer(page);
+  const path = new URL(page.url()).pathname;
+  const form = await draft(page, "Flight", "Red-eye", "2027-03-12");
+  await form.getByText("Departure and arrival").click();
+  await expect(form).toContainText("Pacific Time");
+  await form.getByLabel("Departure time").fill("22:30");
+  await form.getByLabel("Arrival time").fill("08:15");
+  await button(page, "Save reservation").click();
+  await expect(form.getByRole("alert")).toContainText("overnight flight");
+  await form.getByLabel("Arrival date").fill("2027-03-11");
+  await button(page, "Save reservation").click();
+  await expect(form.getByRole("alert")).toContainText("on or after departure");
+  expect((await read(page, path)).reservations).toHaveLength(0);
+  await form.getByLabel("Arrival date").fill("2027-03-13");
+  await saveDraft(page);
+  const stay = await draft(page, "Airbnb", "House", "2027-03-13");
+  await stay.getByText("Check-in and check-out").click();
+  await stay.getByLabel("Check-in time").fill("15:00");
+  await stay.getByLabel("Check-out time").fill("11:00");
+  await button(page, "Save reservation").click();
+  await expect(stay.getByRole("alert")).toContainText(
+    "check-out date after check-in",
+  );
+  await stay.getByLabel("Check-out date").fill("2027-03-15");
+  await saveDraft(page);
+  const dinner = await draft(page, "Restaurant", "Dinner", "2027-03-14");
+  await dinner.getByText("Start and end times").click();
+  await dinner.getByLabel("Start time").fill("19:00");
+  await dinner.getByLabel("End time").fill("18:30");
+  await button(page, "Save reservation").click();
+  await expect(dinner.getByRole("alert")).toContainText("after the start");
+  await dinner.getByLabel("End time").fill("20:30");
+  await saveDraft(page);
+  await page.reload();
+  await expect(reservations(page)).toHaveText([
+    /Departure.*22:30.*Arrival.*08:15/,
+    /Check-in.*15:00.*Check-out.*11:00/,
+    /Start.*19:00.*End.*20:30/,
+  ]);
+  expect((await read(page, path)).reservations).toMatchObject([
+    {
+      date: "2027-03-12",
+      details: {
+        departure_time: "22:30",
+        arrival_time: "08:15",
+        checkout: "2027-03-13",
+      },
+    },
+    {
+      date: "2027-03-13",
+      details: {
+        arrival_time: "15:00",
+        departure_time: "11:00",
+        checkout: "2027-03-15",
+      },
+    },
+    {
+      date: "2027-03-14",
+      details: { arrival_time: "19:00", departure_time: "20:30" },
+    },
+  ]);
+  await reservations(page)
+    .first()
+    .getByRole("link", { name: /View details/ })
+    .click();
+  await expect(page).toHaveURL(/\/bookings\/[^/]+$/);
+  await expect(page.getByRole("article")).toContainText(
+    /Departure date.*Mar 12, 2027.*22:30.*Arrival date.*Mar 13, 2027.*08:15/,
+  );
+});
+
+test("Gmail flight times are optional, explicitly reviewed in the trip zone and validated before saving", async ({
+  page,
+}) => {
+  const card = await mailbox(page, [
+    {
+      subject: "Flight confirmed",
+      snippet: "Mar 12, 2027 Confirmation code: VEGAS12",
+    },
+  ]);
+  await card.getByRole("checkbox").check();
+  await card.getByText("Edit details").click();
+  await card.getByText("Departure and arrival").click();
+  await expect(card).toContainText("Pacific Time");
+  await expect(card.getByLabel("Departure time")).toHaveValue("");
+  await card.getByLabel("Departure time").fill("22:30");
+  await card.getByLabel("Arrival time").fill("08:15");
+  await button(page, "Import selected (1)").click();
+  await expect(card.getByRole("status")).toContainText("overnight flight");
+  await card.getByLabel("Arrival date").fill("2027-03-13");
+  await button(page, "Import selected (1)").click();
+  await expect(card.getByText("Saved to your trip.")).toBeVisible();
+  const path = new URL(page.url()).pathname + "/organizer";
+  expect((await read(page, path)).reservations).toMatchObject([
+    {
+      date: "2027-03-12",
+      details: {
+        departure_time: "22:30",
+        arrival_time: "08:15",
+        checkout: "2027-03-13",
+      },
+    },
+  ]);
 });

@@ -1,3 +1,33 @@
+import { stayDates } from "@/lib/booking-details";
+import type { Organizer } from "@/lib/types";
+
+// Stays start at arrival. Flights start at departure and can arrive a day later.
+export function bookingSchedule(booking: Organizer["reservations"][number]) {
+  const stay = booking.kind === "Hotel" || booking.kind === "Airbnb";
+  const flight = booking.kind === "Flight";
+  const dates = stayDates(booking);
+  const details = booking.details;
+  const startTime = flight ? details?.departure_time : details?.arrival_time;
+  const endTime = flight ? details?.arrival_time : details?.departure_time;
+  return {
+    stay,
+    dates,
+    startTime,
+    endTime,
+    startLabel: stay
+      ? "Check-in"
+      : flight
+        ? "Departure"
+        : endTime
+          ? "Start"
+          : "Date",
+    endLabel: stay ? "Check-out" : flight ? "Arrival" : "End",
+    endDate: stay
+      ? dates.end
+      : details?.checkout || (endTime ? booking.date : undefined),
+  };
+}
+
 const paths = {
   plus: "M5 12h14M12 5v14",
   calendar:

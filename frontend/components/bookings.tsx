@@ -1,7 +1,7 @@
 "use client";
 import Script from "next/script";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   authorize,
   clientId,
@@ -12,6 +12,8 @@ import {
 } from "@/lib/gmail";
 import { APIError, json, useAPI, useResource } from "@/lib/api";
 import { dateLabel } from "@/lib/dates";
+import { BookingTimes, timingError } from "@/components/booking-times";
+import { GmailLogo } from "@/components/booking-logos";
 import { providerNames } from "@/lib/stay-providers";
 import type { Trip, Organizer } from "@/lib/types";
 
@@ -37,13 +39,80 @@ function mergeBooking(rows: ReviewRow[], candidate: Booking) {
 
 export function Bookings({ trip }: { trip: Trip }) {
   const path = `/api/v1/trips/${trip.id}/organizer`;
-  const api = useAPI();
   const resource = useResource<Organizer>(path);
   const [saved, setSaved] = useState<Organizer>();
   const organizer =
     saved && saved.revision >= (resource.data?.revision ?? 0)
       ? saved
       : resource.data;
+  return (
+    <section
+      id="bookings"
+      className="bookings panel"
+      aria-label="Your bookings"
+    >
+      <GmailImport
+        trip={trip}
+        organizer={organizer}
+        onSaved={setSaved}
+        reload={resource.reload}
+        error={resource.error}
+        heading={<h2>Your bookings</h2>}
+      >
+        {organizer &&
+          (!organizer.reservations.length ? (
+            <p>
+              Keep stays, flights and tickets together for {trip.destination}.
+            </p>
+          ) : (
+            [...organizer.reservations]
+              .sort((a, b) =>
+                (a.date || "9999").localeCompare(b.date || "9999"),
+              )
+              .map((r, i) => (
+                <div className="booking-row" key={r.id ?? i}>
+                  <span>{r.details?.provider || r.kind}</span>
+                  <strong>{r.name}</strong>
+                  {r.date && (
+                    <time dateTime={r.date}>
+                      {dateLabel(r.date)}
+                      {r.inferred && " (estimated year)"}
+                    </time>
+                  )}
+                  {r.id && (
+                    <Link href={`/trips/${trip.id}/bookings/${r.id}`}>
+                      View details →
+                    </Link>
+                  )}
+                </div>
+              ))
+          ))}
+      </GmailImport>
+      <Link href={`/trips/${trip.id}/organizer`}>Manage reservations →</Link>
+    </section>
+  );
+}
+
+export function GmailImport({
+  trip,
+  organizer,
+  onSaved,
+  reload,
+  error,
+  heading,
+  children,
+  onSaving,
+}: {
+  trip: Trip;
+  organizer: Organizer | null;
+  onSaved: (organizer: Organizer) => void;
+  reload: () => void;
+  onSaving?: (saving: boolean) => void;
+  error?: string;
+  heading: ReactNode;
+  children?: ReactNode;
+}) {
+  const api = useAPI();
   const [open, setOpen] = useState(false);
   const [connected, setConnected] = useState(false);
   const [ready, setReady] = useState(false);
@@ -149,6 +218,7 @@ export function Bookings({ trip }: { trip: Trip }) {
   async function save() {
     if (!organizer || !selected.length) return;
     setBusy("Saving bookings…");
+    onSaving?.(true);
     try {
       const additions = selected.map(
         ({ name, kind, date, reference, source_hash, inferred, details }) => ({
@@ -161,6 +231,16 @@ export function Bookings({ trip }: { trip: Trip }) {
           source_hash,
         }),
       );
+      for (const booking of additions) {
+        if (booking.kind !== "Flight") continue;
+        const issue = timingError(booking.kind, booking.date, booking.details);
+        if (issue) {
+          setNotice(`${booking.name}. ${issue}`);
+          return;
+        }
+        if (booking.details?.checkout === booking.date)
+          booking.details = { ...booking.details, checkout: undefined };
+      }
       if (
         additions.some((booking, i) =>
           [...organizer.reservations, ...additions.slice(0, i)].some(
@@ -174,33 +254,30 @@ export function Bookings({ trip }: { trip: Trip }) {
         return;
       }
       const result = await api<Organizer>(
-        path,
+        `/api/v1/trips/${trip.id}/organizer`,
         json("PUT", {
           ...organizer,
           reservations: [...organizer.reservations, ...additions],
         }),
       );
-      setSaved(result);
+      onSaved(result);
       setRows([]);
       setOpen(false);
       setNotice("Saved to your trip.");
     } catch (e) {
-      if (e instanceof APIError && e.status === 409) resource.reload();
+      if (e instanceof APIError && e.status === 409) reload();
       setNotice((e as Error).message);
     } finally {
+      onSaving?.(false);
       setBusy("");
     }
   }
   return (
-    <section
-      id="bookings"
-      className="bookings panel"
-      aria-label="Your bookings"
-    >
+    <>
       <div className="booking-heading">
-        <h2>Your bookings</h2>
+        {heading}
         <button
-          className="small"
+          className="small secondary"
           disabled={!!busy}
           aria-expanded={open}
           onClick={() => {
@@ -214,6 +291,7 @@ export function Bookings({ trip }: { trip: Trip }) {
             setNotice("");
           }}
         >
+          {!open && <GmailLogo />}
           {open ? "Close" : "Import from Gmail"}
         </button>
       </div>
@@ -298,8 +376,8 @@ export function Bookings({ trip }: { trip: Trip }) {
           )}
         </div>
       )}
-      {(busy || notice || resource.error) && (
-        <p role="status">{busy || notice || resource.error}</p>
+      {(busy || notice || error) && (
+        <p role="status">{busy || notice || error}</p>
       )}
       {pending.length > 0 && (
         <form
@@ -347,7 +425,20 @@ export function Bookings({ trip }: { trip: Trip }) {
                         Type
                         <select
                           value={row.kind}
-                          onChange={(e) => update({ kind: e.target.value })}
+                          onChange={(e) => {
+                            const kind = e.target.value;
+                            if (kind === "Flight" || row.kind === "Flight") {
+                              update({
+                                kind,
+                                details: {
+                                  ...row.details,
+                                  arrival_time: undefined,
+                                  departure_time: undefined,
+                                  checkout: undefined,
+                                },
+                              });
+                            } else update({ kind });
+                          }}
                         >
                           {kinds.map((k) => (
                             <option key={k}>{k}</option>
@@ -375,6 +466,14 @@ export function Bookings({ trip }: { trip: Trip }) {
                         />
                       </label>
                     </div>
+                    {row.kind === "Flight" && (
+                      <BookingTimes
+                        trip={trip}
+                        kind={row.kind}
+                        details={row.details}
+                        onChange={(details) => update({ details })}
+                      />
+                    )}
                   </details>
                 )}
               </fieldset>
@@ -385,34 +484,7 @@ export function Bookings({ trip }: { trip: Trip }) {
           </button>
         </form>
       )}
-      {organizer &&
-        !open &&
-        (!organizer.reservations.length ? (
-          <p>
-            Keep stays, flights and tickets together for {trip.destination}.
-          </p>
-        ) : (
-          [...organizer.reservations]
-            .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"))
-            .map((r, i) => (
-              <div className="booking-row" key={r.id ?? i}>
-                <span>{r.details?.provider || r.kind}</span>
-                <strong>{r.name}</strong>
-                {r.date && (
-                  <time dateTime={r.date}>
-                    {dateLabel(r.date)}
-                    {r.inferred && " (estimated year)"}
-                  </time>
-                )}
-                {r.id && (
-                  <Link href={`/trips/${trip.id}/bookings/${r.id}`}>
-                    View details →
-                  </Link>
-                )}
-              </div>
-            ))
-        ))}
-      <Link href={`/trips/${trip.id}/organizer`}>Manage reservations →</Link>
-    </section>
+      {!open && children}
+    </>
   );
 }

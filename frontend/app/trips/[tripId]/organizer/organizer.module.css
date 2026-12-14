@@ -265,6 +265,34 @@
   font-weight: 400;
   line-height: 1.35;
 }
+.grid > :global(.plan-bookings) {
+  grid-column: 1 / -1;
+}
+.organizer .importer {
+  padding: 0;
+  margin: 1rem 0 0;
+}
+.importer > :global(.booking-heading) {
+  justify-content: flex-start;
+  gap: 0.6rem;
+}
+.organizer .importer :global(.secondary):hover:not(:disabled) {
+  background: var(--pale);
+}
+.organizer .importer > form {
+  display: block;
+}
+.organizer .importer input[type="checkbox"] {
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+.importer :global(.gmail-search) input {
+  flex-basis: 100%;
+}
+.expenses > .row {
+  justify-content: flex-start;
+}
 .expenses {
   border-top: 1px solid #e3e8e3;
   margin-top: 1.4rem;
@@ -305,9 +333,6 @@
   width: 32px;
   height: 32px;
   color: var(--green);
-}
-.empty .view {
-  margin: 0.6rem 0 0;
 }
 .suggestions {
   margin-top: 1.35rem;
@@ -352,7 +377,7 @@
   }
 }
 @container (max-width:21rem) {
-  .panel > .row:first-child .primary {
+  .importer > :global(.booking-heading) button {
     width: 100%;
   }
   .when {

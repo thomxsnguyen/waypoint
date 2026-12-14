@@ -127,10 +127,7 @@ export function knownDestination(message: string, names: Map<string, string>) {
   return names.get(normalize(message));
 }
 
-export function suggestDestination(
-  message: string,
-  names: Map<string, string>,
-) {
+function destinationSpan(message: string) {
   // Only replace the destination span. Dates, origins and other details
   // stay exactly as the traveler typed them.
   const match = message.match(
@@ -138,8 +135,67 @@ export function suggestDestination(
   );
   if (!match) return;
   const original = match[2].trim();
+  return { original, start: match[1]?.length ?? 0 };
+}
+
+export function destinationInRequest(
+  message: string,
+  names: Map<string, string>,
+) {
+  const explicit = message.match(/^plan (.+?) for me[.!?]*$/i)?.[1];
+  const span = destinationSpan(message);
+  const place = knownDestination(explicit ?? span?.original ?? message, names);
+  if (!place || !span) return place;
+  // Keep a supplied region with the city. Paris, Texas must not be
+  // resolved by using the featured timezone for Paris, France.
+  const tail = message.slice(span.start + span.original.length);
+  const region = tail
+    .match(
+      /^\s*,\s*([\p{L}][\p{L} ’'-]*?)(?=\s+(?:for|with|from|on|in|next|this|starting|tomorrow|today|during|departing|solo|trip)\b|[,!?.;\n]|$)/iu,
+    )?.[1]
+    .trim();
+  if (
+    region &&
+    (/^[A-Z]{2,3}$/.test(region) || knownDestination(region, names))
+  )
+    return place + ", " + region;
+  return place;
+}
+
+export async function destinationZone(destination: string) {
+  if (Object.hasOwn(cities, destination)) return cities[destination];
+  const featured = Object.entries(cities).find(
+    ([city]) => city.split(",")[0] === destination,
+  );
+  if (featured) return featured[1];
+  const places = await travelCities().catch(() => []);
+  // A city name shared across zones needs clarification, not a guess.
+  const zones = new Set(
+    places.filter(([name]) => name === destination).map(([, , zone]) => zone),
+  );
+  if (zones.size === 1) return [...zones][0];
+  if (typeof Intl.DisplayNames === "function") {
+    const countries = new Intl.DisplayNames(["en"], { type: "region" });
+    const code = [...new Set(places.map(([, c]) => c))].find(
+      (c) => /^[A-Z]{2}$/.test(c) && countries.of(c) === destination,
+    );
+    if (code) {
+      const countryZones = new Set(
+        places.filter(([, c]) => c === code).map(([, , zone]) => zone),
+      );
+      if (countryZones.size === 1) return [...countryZones][0];
+    }
+  }
+}
+
+export function suggestDestination(
+  message: string,
+  names: Map<string, string>,
+) {
+  const span = destinationSpan(message);
+  if (!span) return;
+  const { original, start } = span;
   const key = normalize(original);
-  const start = match[1]?.length ?? 0;
   const tail = message.slice(start + original.length);
   // Respect a qualifier the traveler already supplied, e.g. Mammoth, Arizona.
   if (shortNames.has(key) && /^\s*,\s*\p{L}/u.test(tail)) return;

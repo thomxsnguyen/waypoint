@@ -37,9 +37,15 @@ export default function GeneratePlan() {
         const draft: PlanDraft = JSON.parse(raw);
         const b = draft.brief;
         setDestination(b.destination);
-        const description =
-          `Traveling from ${b.origin} to ${b.destination}. Party of ${b.travelers}. Traveling with: ${b.companion}. ${draft.preferences?.trim() || ""}`.trim();
         if (!draft.tripId) {
+          const description = [
+            b.origin && `Traveling from ${b.origin} to ${b.destination}.`,
+            `Party of ${b.travelers}.`,
+            b.companion && `Traveling with: ${b.companion}.`,
+            draft.preferences?.trim(),
+          ]
+            .filter(Boolean)
+            .join(" ");
           if (!draft.requestId) {
             draft.requestId = crypto.randomUUID();
             sessionStorage.setItem(planKey, JSON.stringify(draft));
@@ -48,6 +54,7 @@ export default function GeneratePlan() {
             "/api/v1/trips",
             json("POST", {
               request_id: draft.requestId,
+              budget_cents: draft.budgetCents,
               name: b.destination + " trip",
               destination: b.destination,
               start_date: b.start,
@@ -61,6 +68,11 @@ export default function GeneratePlan() {
         }
         if (!mounted.current) return;
         setTripId(draft.tripId);
+        if (draft.bookingsFirst) {
+          sessionStorage.removeItem(planKey);
+          router.replace(`/trips/${draft.tripId}/organizer?planning=1`);
+          return;
+        }
         const days = await api<Day[]>(`/api/v1/trips/${draft.tripId}/days`);
         let completed = days.filter((day) => day.activities.length > 0).length;
         for (const [i, day] of days.entries()) {

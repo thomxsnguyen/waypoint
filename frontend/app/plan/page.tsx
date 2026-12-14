@@ -6,12 +6,20 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   featuredNames,
+  destinationInRequest,
+  destinationZone,
   knownDestination,
   loadDestinations,
   suggestDestination,
 } from "@/lib/destination-spelling";
 import { json, request } from "@/lib/api";
-import { cities, planKey, type PlanBrief } from "@/lib/landing-plan";
+import {
+  PlannerChoices,
+  travelPreferences,
+  plannedUSD,
+  wantsIdeas,
+} from "./choices";
+import { planKey, type PlanBrief } from "@/lib/landing-plan";
 import "../landing.css";
 
 type Brief = PlanBrief & { days: number };
@@ -22,12 +30,27 @@ const greeting = `${openingQuestion} ${openingHint}`;
 const reviewQuestion =
   "Ready to build your itinerary, or would you like to change anything?";
 
-function PlannerQuestion({ text }: { text: string }) {
+function summary(brief: Brief) {
+  const where = brief.origin
+    ? `${brief.origin} to ${brief.destination}`
+    : brief.destination;
+  return `${where} · ${brief.start} through ${brief.end} (${brief.days} ${brief.days === 1 ? "day" : "days"}). Travelers: ${brief.travelers}${brief.companion ? " · " + brief.companion : ""}.`;
+}
+
+function PlannerQuestion({
+  text,
+  previous,
+}: {
+  text: string;
+  previous?: string;
+}) {
   if (text === openingQuestion) {
+    if (previous && wantsIdeas(previous))
+      return <h2>Which trip sounds like you?</h2>;
     return (
       <>
         <h2>Which city or region did you mean?</h2>
-        <p>Still deciding? Start with a country like Japan. You can change it later.</p>
+        <p>Here are a few ideas to get you started.</p>
       </>
     );
   }
@@ -111,19 +134,17 @@ export default function Planner() {
         setCorrection(match);
         return;
       }
-      // Only accept a place in the local directory. "Plan everything for me"
-      // should still lead to a destination question.
-      const place =
-        message.match(/^plan (.+?) for me[.!?]*$/i)?.[1] ??
-        message.match(/\bgo to (.+?)(?= for | from | with |[.!?]|$)/i)?.[1] ??
-        message;
-      void answer(message, knownDestination(place, names));
+      void answer(message, destinationInRequest(message, names));
       return;
     }
     void answer(message);
   }
 
-  async function answer(message: string, confirmedDestination?: string) {
+  async function answer(
+    message: string,
+    confirmedDestination?: string,
+    action?: "skip" | "defaults",
+  ) {
     if (busy) return;
     clearLocation();
     setCorrection(undefined);
@@ -131,7 +152,7 @@ export default function Planner() {
     setBusy(true);
     setError("");
     setDraft("");
-    setTurns((t) => [...t, { speaker: "You", text: message }]);
+    setTurns((t) => [...t, { speaker: "You", text: action || message }]);
     try {
       const d = new Date();
       const today = [
@@ -141,15 +162,19 @@ export default function Planner() {
       ].join("-");
       // Preserve an explicit choice even if the model tries to "fix" a
       // spelling the traveler chose to keep.
-      const timezone = Object.entries(cities).find(
-        ([city]) => city.split(",")[0] === confirmedDestination,
-      )?.[1];
+      const timezone = confirmedDestination
+        ? await destinationZone(confirmedDestination)
+        : undefined;
+      const origin =
+        askingOrigin &&
+        !action &&
+        (location?.status === "found" && message === location.city
+          ? message
+          : knownDestination(message, names));
       const current = confirmedDestination
         ? { ...brief, destination: confirmedDestination, timezone }
-        : askingOrigin &&
-            location?.status === "found" &&
-            message === location.city
-          ? { ...brief, origin: message }
+        : origin
+          ? { ...brief, origin }
           : brief;
       const result = await request<{
         brief: Brief;
@@ -159,6 +184,7 @@ export default function Planner() {
         null,
         "/api/v1/planner-chat",
         json("POST", {
+          action,
           brief: current,
           question,
           message,
@@ -169,11 +195,8 @@ export default function Planner() {
       setQuestion(result.question);
       setReady(result.ready);
       const b = result.brief;
-      const budget = message.match(
-        /\b(?:i have|(?:my |our )?budget(?: is| of)?)\s+([$€£][\d,]+(?:\.\d{1,2})?)\b/i,
-      )?.[1];
-      if (budget && !preferences) setPreferences(`Trip budget ${budget}`);
-      if (result.question === openingQuestion) {
+      if (message) setPreferences((old) => travelPreferences(old, message));
+      if (result.question === openingQuestion && !wantsIdeas(message)) {
         setDraft(message);
       }
       setTurns((t) => [
@@ -181,13 +204,13 @@ export default function Planner() {
         {
           speaker: "Waypoint",
           text: result.ready
-            ? `Your trip from ${b.origin} to ${b.destination} is set for ${b.start} through ${b.end} (${b.days} days). Travelers: ${b.travelers} · ${b.companion}. ${reviewQuestion}`
+            ? `${summary(b)} ${reviewQuestion}`
             : result.question,
         },
       ]);
     } catch (e) {
       setError((e as Error).message);
-      setDraft(message);
+      setDraft(action ? draft : message);
       setTurns((t) => t.slice(0, -1));
     } finally {
       setBusy(false);
@@ -240,9 +263,13 @@ export default function Planner() {
       /* The conversation remains usable in memory. */
     }
   }, [restored, busy, turns, brief, ready, question, draft, preferences]);
-  function plan() {
+  const budgetCents = plannedUSD(preferences);
+  function plan(bookingsFirst: boolean) {
     try {
-      sessionStorage.setItem(planKey, JSON.stringify({ brief, preferences }));
+      sessionStorage.setItem(
+        planKey,
+        JSON.stringify({ brief, preferences, budgetCents, bookingsFirst }),
+      );
       sessionStorage.removeItem(conversationKey);
       router.push("/trips/plan");
     } catch {
@@ -295,7 +322,13 @@ export default function Planner() {
                               key={suggestion}
                               ref={i === 0 ? suggestionButton : undefined}
                               autoFocus={i === 0}
-                              onClick={() => void answer(corrected, suggestion)}
+                              onClick={() =>
+                                void answer(
+                                  corrected,
+                                  destinationInRequest(corrected, names) ??
+                                    suggestion,
+                                )
+                              }
                             >
                               {correction.choices.length === 1 ? "Use " : ""}
                               {suggestion}
@@ -312,7 +345,14 @@ export default function Planner() {
                       </div>
                     </>
                   ) : (
-                    <PlannerQuestion text={turns[turns.length - 1].text} />
+                    <PlannerQuestion
+                      previous={turns.at(-2)?.text}
+                      text={
+                        ready && brief
+                          ? `${summary(brief)} ${reviewQuestion}`
+                          : turns[turns.length - 1].text
+                      }
+                    />
                   )}
                 </div>
               )}
@@ -328,9 +368,40 @@ export default function Planner() {
               )}
             </div>
             {error && <p role="alert">{error}</p>}
-            {ready && (
+            {ready && brief && !busy && (
               <>
-                <details>
+                {brief.suggested_start && (
+                  <label className="suggested-date">
+                    Suggested start
+                    <input
+                      type="date"
+                      value={brief.start}
+                      onChange={(event) => {
+                        const start = event.target.value;
+                        if (!start || start.length !== 10) return;
+                        const end = new Date(start + "T00:00:00Z");
+                        end.setUTCDate(end.getUTCDate() + brief.days - 1);
+                        setBrief({
+                          ...brief,
+                          start,
+                          end: end.toISOString().slice(0, 10),
+                        });
+                      }}
+                    />
+                  </label>
+                )}
+                {budgetCents && (
+                  <p className="budget-summary">
+                    Trip budget ·{" "}
+                    {(budgetCents / 100).toLocaleString("en-US", {
+                      style: "currency",
+                      currency: "USD",
+                      minimumFractionDigits: 0,
+                    })}{" "}
+                    USD in Organizer
+                  </p>
+                )}
+                <details className="review-options">
                   <summary>Travel preferences (optional)</summary>
                   <label>
                     Budget, interests, pace, transportation, must-see stops or
@@ -343,11 +414,27 @@ export default function Planner() {
                     />
                   </label>
                 </details>
-                <button disabled={busy} className="land-cta" onClick={plan}>
-                  Plan My Trip ↗
-                </button>
+                <div className="plan-actions">
+                  <button className="land-cta" onClick={() => plan(false)}>
+                    Plan My Trip ↗
+                  </button>
+                  <button className="planner-link" onClick={() => plan(true)}>
+                    Add bookings first
+                  </button>
+                </div>
               </>
             )}
+            {!busy &&
+              !correction &&
+              !ready &&
+              (askingDestination || brief?.destination) && (
+                <PlannerChoices
+                  question={question}
+                  answer={answer}
+                  destinationPrompt={askingDestination}
+                  previous={turns.at(-2)?.text ?? ""}
+                />
+              )}
             {!busy && !correction && (askingDestination || askingOrigin) && (
               <div className="location-choice">
                 <button
@@ -404,7 +491,9 @@ export default function Planner() {
                 placeholder={
                   turns.length === 1
                     ? "Kyoto for a week with my partner…"
-                    : "Your reply…"
+                    : ready
+                      ? "Anything you’d like to change?"
+                      : "Your reply…"
                 }
                 value={draft}
                 onChange={(e) => {
