@@ -3,6 +3,53 @@ import type { FlightSegment } from "./types";
 import { pricelineFlight } from "./priceline-flight";
 import airportNames from "./airport-names.json";
 
+const airlines = new Map([
+  ["delta.com", "DL"],
+  ["united.com", "UA"],
+  ["aa.com", "AA"],
+  ["southwest.com", "WN"],
+  ["alaskaair.com", "AS"],
+  ["jetblue.com", "B6"],
+  ["spirit.com", "NK"],
+  ["airpremia.com", "YP"],
+  ["flyairseoul.com", "RS"],
+  ["koreanair.com", "KE"],
+  ["aircanada.com", "AC"],
+  ["airfrance.com", "AF"],
+  ["ana.co.jp", "NH"],
+  ["flyasiana.com", "OZ"],
+  ["britishairways.com", "BA"],
+  ["cathaypacific.com", "CX"],
+  ["hawaiianairlines.com", "HA"],
+  ["jal.co.jp", "JL"],
+  ["lufthansa.com", "LH"],
+  ["singaporeair.com", "SQ"],
+]);
+
+export const airlineDomains = Array.from(airlines.keys());
+
+export function airlineSender(sender: string) {
+  const host = sender
+    .trim()
+    .match(/@([a-z0-9.-]+)>?$/i)?.[1]
+    .toLowerCase();
+  if (!host) return;
+  for (const [domain, code] of airlines) {
+    if (host === domain || host.endsWith("." + domain)) return carriers[code];
+  }
+}
+
+// Gmail matches separate words anywhere in the email. Searching for Air
+// Seoul as a phrase avoids other airlines merely flying to Seoul.
+export function airlineQuery(keyword: string) {
+  const term = keyword.trim().replace(/\s+/g, " ").toLowerCase();
+  for (const [domain, code] of airlines) {
+    const name = carriers[code];
+    if (term === name.toLowerCase() || term === domain)
+      return `{from:${domain} "${name}"${code === "RS" ? ' "에어서울"' : ""}}`;
+  }
+}
+
 type Itinerary = {
   provider: string;
   reference?: string;

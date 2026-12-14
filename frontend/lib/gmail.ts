@@ -1,7 +1,12 @@
 import { airportCodes } from "./airport-search";
 import { flightTitle, sharesFlight } from "./flight-bookings";
 import { extractFlight } from "./flight-details";
-import { providerItinerary } from "./flight-providers";
+import {
+  airlineDomains,
+  airlineQuery,
+  airlineSender,
+  providerItinerary,
+} from "./flight-providers";
 import { getGmail } from "./gmail-reader";
 import { extractDetails, monthIndex } from "./booking-details";
 import { providerQuery, staySender } from "./stay-providers";
@@ -317,18 +322,7 @@ const flights = [
   '"e-ticket"',
   '"record locator"',
   "PNR",
-  ...[
-    "delta.com",
-    "united.com",
-    "aa.com",
-    "southwest.com",
-    "alaskaair.com",
-    "jetblue.com",
-    "spirit.com",
-    "airpremia.com",
-    "flyairseoul.com",
-    "koreanair.com",
-  ].map((domain) => "from:" + domain),
+  ...airlineDomains.map((domain) => "from:" + domain),
 ];
 const travel = [
   ...stays,
@@ -367,6 +361,11 @@ const travel = [
 // which also match newsletters, job alerts and unrelated shopping mail.
 const flightSignals = [
   "subject:itinerary",
+  'subject:"flight booking"',
+  'subject:"flight receipt"',
+  'subject:"flight ticket"',
+  'subject:"flight booked"',
+  'subject:"flight details"',
   "subject:confirmation",
   "subject:confirmed",
   "subject:reservation",
@@ -432,7 +431,8 @@ async function bookingQuery({
   // An explicit confirmation code can locate a generic receipt even if
   // Gmail categorized it as a promotion. Still validate the email locally.
   if (isBookingCode(keyword)) return '"' + keyword + '"';
-  const provider = flightsOnly ? undefined : providerQuery(keyword);
+  const provider =
+    (flightsOnly && airlineQuery(keyword)) || providerQuery(keyword);
   const terms = flightsOnly ? flights : staysOnly ? stays : travel;
   const locations = places?.length
     ? [...places, ...(await airportCodes(places))]
@@ -442,12 +442,10 @@ async function bookingQuery({
     ...(locations.length
       ? ["{" + locations.map((name) => '"' + name + '"').join(" ") + "}"]
       : []),
-    ...(provider
-      ? [provider]
-      : [
-          ...words.map((word) => '"' + word + '"'),
-          ...(!places?.length ? ["{" + terms.join(" ") + "}"] : []),
-        ]),
+    ...(provider ? [provider] : words.map((word) => '"' + word + '"')),
+    ...(!places?.length && (!provider || flightsOnly)
+      ? ["{" + terms.join(" ") + "}"]
+      : []),
     flightsOnly
       ? "{" + flightSignals.join(" ") + "}"
       : "{" +
@@ -545,10 +543,22 @@ export function sameBooking(a: Booking, b: Booking) {
   // Codes can be reused by unrelated hotels. Preserve cross-provider
   // confirmations of the same stay unless their known dates disagree.
   const dated = a.date && b.date && !a.inferred && !b.inferred;
-  if (left && right)
+  if (left && right) {
+    if (left !== right) return false;
+    if (!differentProviders || !dated || a.date === b.date) return true;
+    // An agency can send the outbound and an airline the return. Require
+    // a shared airport before grouping different providers on different days.
     return (
-      left === right && !(differentProviders && dated && a.date !== b.date)
+      a.kind === "Flight" &&
+      !!a.details?.segments?.some((leg) =>
+        b.details?.segments?.some(
+          (other) =>
+            leg.destination === other.origin ||
+            leg.origin === other.destination,
+        ),
+      )
     );
+  }
   if (
     a.kind === "Flight" &&
     (a.details?.segments?.length || b.details?.segments?.length)
@@ -711,10 +721,17 @@ async function parseBooking(
   const subject =
     name.replace(/^(?:(?:re|fw|fwd):\s*)+/i, "").slice(0, 120) ||
     name.slice(0, 120);
-  const agency = itinerary?.provider ?? staySender(header(msg, "from"))?.name;
+  if (kind === "Flight") {
+    const from = header(msg, "from");
+    const agency =
+      itinerary?.provider ?? airlineSender(from) ?? staySender(from)?.name;
+    if (agency) details.provider = agency;
+  }
   if (kind === "Flight" && (segments.length || itinerary)) {
     return {
-      name: segments.length ? flightTitle(segments) : agency + " e-ticket",
+      name: segments.length
+        ? flightTitle(segments)
+        : details.provider + " e-ticket",
       originalSubject: subject,
       kind,
       date: segments[0]?.departure_date ?? "",
@@ -723,7 +740,7 @@ async function parseBooking(
         : flight.reference || reference,
       source_hash,
       details: {
-        provider: agency,
+        ...(details.provider && { provider: details.provider }),
         segments: segments.length ? segments : undefined,
       },
     };

@@ -11,9 +11,18 @@ function airportTime(date?: string, time?: string) {
     .join(" · ");
 }
 
-export function FlightSummary({ segments }: { segments: FlightSegment[] }) {
+export function FlightSummary({
+  segments,
+  provider,
+}: {
+  segments: FlightSegment[];
+  provider?: string;
+}) {
   return (
     <span className={styles.summary}>
+      {provider && provider !== segments[0]?.airline && (
+        <span>Booked through {provider}</span>
+      )}
       {segments.map((leg, i) => (
         <span className={styles.leg} key={i}>
           <span>

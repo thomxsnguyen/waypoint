@@ -134,6 +134,7 @@ test("only reviewed Gmail bookings persist and repeat imports skip saved message
     card.getByRole("checkbox", { name: /Hotel in Paris/ }),
   ).toBeVisible();
   await expect(card.getByText(/Mar 2, 2028/)).toBeVisible();
+  await expect(card.locator('[data-booking-logo="Airbnb"] svg')).toBeVisible();
   await card.getByRole("checkbox", { name: "Airbnb confirmed" }).check();
   await card.getByText("Edit details").click();
   await expect(card.getByLabel("Date", { exact: true })).toHaveValue(

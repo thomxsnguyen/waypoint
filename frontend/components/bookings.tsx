@@ -137,7 +137,10 @@ export function Bookings({ trip }: { trip: Trip }) {
                     <div className="booking-summary">
                       <strong>{title}</strong>
                       {segments && segments.length ? (
-                        <FlightSummary segments={segments} />
+                        <FlightSummary
+                          segments={segments}
+                          provider={r.details?.provider}
+                        />
                       ) : (
                         <div>
                           {r.details?.provider || r.kind}
@@ -644,7 +647,8 @@ export function GmailImport({
           }}
         >
           {pending.map((row) => {
-            const segments = row.kind === "Flight" && row.details?.segments;
+            const segments =
+              row.kind === "Flight" ? row.details?.segments : undefined;
             const update = (patch: Partial<typeof row>) =>
               setRows((old) =>
                 old.map((r) =>
@@ -664,7 +668,10 @@ export function GmailImport({
                   <small>
                     {segments && segments.length ? (
                       <>
-                        <FlightSummary segments={segments} />
+                        <FlightSummary
+                          segments={segments}
+                          provider={row.details?.provider}
+                        />
                         {duringTrip(segments, trip.start_date, trip.end_date)
                           ? "Matches trip dates"
                           : segments.every(
@@ -673,6 +680,8 @@ export function GmailImport({
                             ? "Outside trip dates"
                             : null}
                       </>
+                    ) : row.kind === "Flight" && !row.date ? (
+                      "Schedule unavailable. Check the original ticket before importing."
                     ) : (
                       <>
                         {row.details?.provider || row.kind}
@@ -682,6 +691,22 @@ export function GmailImport({
                     )}
                   </small>
                 </label>
+                {row.kind === "Flight" &&
+                  !segments?.length &&
+                  !row.date &&
+                  row.reference && (
+                    <a
+                      className="text-link"
+                      href={
+                        "https://mail.google.com/mail/u/0/#search/" +
+                        encodeURIComponent(row.reference)
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Find ticket in Gmail ↗
+                    </a>
+                  )}
                 {row.selected && (
                   <details className="booking-edit">
                     <summary>Edit details</summary>

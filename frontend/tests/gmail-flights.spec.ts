@@ -4,6 +4,7 @@ import { sameBooking, type Booking } from "../lib/gmail";
 import { dayReservations } from "../components/day-bookings";
 import { manageFlight, mergeFlight } from "../lib/flight-bookings";
 import { airportCodes } from "../lib/airport-search";
+import { airlineSender } from "../lib/flight-providers";
 
 const outbound = {
   subject: "Your flight itinerary",
@@ -241,6 +242,43 @@ test("airport lookup normalizes international cities and supports multi-city tri
   ).toEqual(expect.arrayContaining(["YUL", "LAX", "JFK", "LGA", "NRT", "HND"]));
 });
 
+test("direct airline senders and agency receipts can describe the same round trip", () => {
+  expect(airlineSender("Tickets <confirmation@notify.delta.com>")).toBe(
+    "Delta Air Lines",
+  );
+  expect(
+    airlineSender("delta.com <test@delta.com.example.org>"),
+  ).toBeUndefined();
+  const ticket: Booking = {
+    kind: "Flight",
+    name: "Outbound",
+    reference: "ZX90Q1",
+    date: "2027-01-05",
+    details: {
+      provider: "Trip.com",
+      segments: [{ origin: "LAX", destination: "SEA" }],
+    },
+  };
+  const back: Booking = {
+    ...ticket,
+    date: "2027-01-09",
+    details: {
+      provider: "Delta Air Lines",
+      segments: [{ origin: "SEA", destination: "LAX" }],
+    },
+  };
+  expect(sameBooking(ticket, back)).toBe(true);
+  expect(
+    sameBooking(ticket, {
+      ...back,
+      details: {
+        ...back.details,
+        segments: [{ origin: "DEN", destination: "PHX" }],
+      },
+    }),
+  ).toBe(false);
+});
+
 test("separate references or routes survive even when subject and date agree", () => {
   const segment = {
     origin: "LAX",
@@ -314,4 +352,187 @@ test("the day view shows each leg on its airport date, including connections", (
   ]);
   expect(dayReservations("2027-01-07", [booking])).toEqual([]);
   expect(manageFlight(segments)).toBeUndefined();
+});
+
+test("airline and agency cards keep separate tickets, group itinerary copies and show local times", async ({
+  page,
+}) => {
+  const premia = {
+    subject: "Air Premia - Passenger Itinerary Email",
+    body: `<p>Itinerary Booking No. Status XY93PQ Confirmed</p>
+      <p>Itinerary 1 From To Aircraft · Flight</p>
+      <p>SFO San Francisco Wed, 6 Jan 2027, 12:40 San Francisco International Airport · Terminal 1</p>
+      <p>ICN Seoul Thu, 7 Jan 2027, 16:15 Incheon International Airport · Terminal 1</p>
+      <p>B787-9 · YP900 Fare Class · Carry-on Check-in Counter Hours Duration Economy Standard(O)
+      Wed, 6 Jan 2027, 08:15 ~ 09:30</p>
+      <p>Itinerary 2 From To Aircraft · Flight</p>
+      <p>ICN Seoul Mon, 11 Jan 2027, 16:00 Incheon International Airport · Terminal 1</p>
+      <p>SFO San Francisco Mon, 11 Jan 2027, 10:00 San Francisco International Airport · Terminal 1</p>
+      <p>B787-9 · YP901 Fare Class · Carry-on Check-in Counter Hours Duration Economy Standard(O)
+      Mon, 11 Jan 2027, 12:30 ~ 13:30</p>`,
+  };
+  const summary = {
+    subject: "Itinerary",
+    body: `Trip.com Booking Details
+      Korean Air · KE900（Economy） Departing：12:30, January 6, 2027, Los Angeles International Airport T1
+      Arrival：14:20, January 7, 2027, Incheon International Airport T2
+      Passenger Name Synthetic traveler 2000-01-01`,
+  };
+  const { card, writes } = await inbox(page, [
+    premia,
+    {
+      subject: "Travel Reservation Center Trip ID # 555444",
+      body: `Thank you for choosing Chase Travel. Airline confirmation: PB55MF
+      Depart : Wed, Jan 06, 2027 (arrive Thu, Jan 07, 2027)
+      12:40 pm SFO 04:15 pm ICN Next day arrival 10h 35m Air Premia YP 900 Fare: Economy Standard
+      Return : Tue, Jan 12, 2027 04:00 pm ICN 10:00 am SFO Air Premia YP 901 Fare: Economy Standard`,
+    },
+    summary,
+    {
+      ...summary,
+      body: summary.body
+        .replace("12:30", "12:30 PM")
+        .replace("14:20", "2:20 PM"),
+    },
+    {
+      subject: "Flight Booking Confirmed",
+      body: `Trip.com Airline Booking Reference (PNR): A98BCD
+      Los Angeles to Seoul | January 6, 2027 * All times are local.
+      12:30 LAX Los Angeles International Airport T1 Korean Air KE900 | Economy | Boeing 747 | Meal
+      14:20 ICN Incheon International Airport T2 View policies`,
+    },
+    {
+      ...premia,
+      subject: "Air Premia - Your flight is approaching",
+      body: premia.body.replace("XY93PQ", "NO1234"),
+    },
+    {
+      subject: "Your hotel reservation",
+      body: "Airport Hotel. Check-in: Jan 6, 2027. Check-out: Jan 8, 2027. Booking reference: HOTEL55",
+    },
+  ]);
+  await card.getByLabel("Booking search").selectOption("flights");
+  await card.getByText("Connect Gmail").click();
+  await expect(card.getByRole("status")).toContainText(
+    "7 emails checked · 3 new bookings",
+  );
+  const byProvider = (provider: string) =>
+    card
+      .locator("label.gmail-match")
+      .filter({ has: page.locator(`[data-booking-logo="${provider}"]`) });
+  const direct = byProvider("Air Premia");
+  const agency = byProvider("Chase Travel");
+  const tripCom = byProvider("Trip.com");
+  for (const entry of [direct, agency, tripCom]) {
+    await expect(entry).toHaveCount(1);
+    await expect(entry.locator("img")).toBeVisible();
+    await expect
+      .poll(() =>
+        entry
+          .locator("img")
+          .evaluate((img) => (img as HTMLImageElement).naturalWidth),
+      )
+      .toBeGreaterThan(0);
+  }
+  await expect(direct).toContainText("YP900");
+  await expect(direct).toContainText("YP901");
+  await expect(direct).not.toContainText("08:15");
+  await expect(agency).toContainText("Booked through Chase Travel");
+  await expect(agency).toContainText("Jan 12, 2027");
+  await expect(tripCom).toContainText("KE900");
+  await expect(tripCom).toContainText("Jan 7, 2027");
+  await expect(card).not.toContainText("Synthetic traveler");
+  await direct.getByRole("checkbox").check();
+  await tripCom.getByRole("checkbox").check();
+  await card.getByText("Import selected (2)").click();
+  await expect(card).toContainText("Saved to your trip.");
+  expect(writes).toHaveLength(1);
+  const saved = JSON.parse(writes[0]).reservations;
+  expect(saved).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        reference: "XY93PQ",
+        details: expect.objectContaining({
+          provider: "Air Premia",
+          segments: [
+            expect.objectContaining({
+              flight_number: "YP900",
+              departure_time: "12:40",
+              arrival_time: "16:15",
+              arrival_date: "2027-01-07",
+            }),
+            expect.objectContaining({
+              flight_number: "YP901",
+              departure_time: "16:00",
+              arrival_time: "10:00",
+              arrival_date: "2027-01-11",
+            }),
+          ],
+        }),
+      }),
+      expect.objectContaining({
+        reference: "A98BCD",
+        details: expect.objectContaining({
+          provider: "Trip.com",
+          segments: [
+            expect.objectContaining({
+              origin: "LAX",
+              destination: "ICN",
+              departure_time: "12:30",
+              arrival_time: "14:20",
+              arrival_date: "2027-01-07",
+            }),
+          ],
+        }),
+      }),
+    ]),
+  );
+  await page.reload();
+  const logo = '[data-booking-logo="Trip.com"] img';
+  await expect(card.locator(logo)).toBeVisible();
+  await card
+    .locator(".booking-row")
+    .filter({ has: page.locator(logo) })
+    .getByText("View details")
+    .click();
+  await expect(page.getByRole("article").locator(logo)).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Flight itinerary" }).getByRole("listitem"),
+  ).toHaveCount(1);
+});
+
+test("Air Seoul search uses a phrase and groups passenger tickets without using purchase dates", async ({
+  page,
+}) => {
+  const ticket = {
+    subject: "전자항공권 여정안내서 (Sample Traveler)",
+    body: "에어서울 항공편 예매가 완료되었습니다. 예매번호 AB12PQ [AB12PQ] 구매일자 2026.10.11",
+  };
+  const { card, queries, writes } = await inbox(page, [
+    ticket,
+    { ...ticket, subject: "Fwd: 전자항공권 여정안내서 (Other Traveler)" },
+    { ...ticket, subject: "[AIR SEOUL] Flight Cancellation" },
+  ]);
+  await card.getByLabel("Booking search").selectOption("flights");
+  await card.getByLabel("Search Gmail").fill("Air Seoul");
+  await card.getByText("Connect Gmail").click();
+  await expect(card.getByRole("status")).toContainText(
+    "3 emails checked · 1 new booking",
+  );
+  expect(queries[0]).toContain('"Air Seoul"');
+  expect(queries[0]).not.toContain('"Air" "Seoul"');
+  expect(queries[0]).toContain("subject:전자항공권");
+  await expect(
+    card.locator('[data-booking-logo="Air Seoul"] img'),
+  ).toBeVisible();
+  await expect(card).toContainText("Schedule unavailable");
+  await expect(card).not.toContainText("Traveler");
+  await expect(
+    card.getByRole("link", { name: /Find ticket in Gmail/ }),
+  ).toHaveAttribute("href", "https://mail.google.com/mail/u/0/#search/AB12PQ");
+  await card.getByRole("checkbox").check();
+  await card.getByText("Edit details").click();
+  await expect(card.getByLabel("Confirmation reference")).toHaveValue("AB12PQ");
+  await expect(card.getByLabel("Date", { exact: true })).toHaveValue("");
+  expect(writes).toHaveLength(0);
 });
