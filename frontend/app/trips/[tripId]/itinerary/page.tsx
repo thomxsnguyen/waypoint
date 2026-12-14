@@ -31,7 +31,7 @@ export default function Itinerary() {
   }
   const [selected, setSelected] = useState<string | null>(null);
   const [mapOpen, setMapOpen] = useState(true);
-  const [editing, setEditing] = useState<Activity | "new" | null>(null);
+  const [editing, setEditing] = useState<{ activity?: Activity } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -190,7 +190,7 @@ export default function Itinerary() {
                     <button
                       className="small"
                       disabled={busy}
-                      onClick={() => setEditing("new")}
+                      onClick={() => setEditing({})}
                     >
                       ＋ Add activity
                     </button>
@@ -299,7 +299,7 @@ export default function Itinerary() {
                                 <div className="actions">
                                   <button
                                     className="small quiet"
-                                    onClick={() => setEditing(activity)}
+                                    onClick={() => setEditing({ activity })}
                                   >
                                     Edit
                                   </button>
@@ -374,16 +374,17 @@ export default function Itinerary() {
       )}
       {editing && day && (
         <Modal
-          title={editing === "new" ? "Add to your day" : "Edit activity"}
+          title={editing.activity ? "Edit activity" : "Add to your day"}
           onClose={() => setEditing(null)}
         >
           <ActivityForm
-            activity={editing === "new" ? undefined : editing}
+            activity={editing.activity}
             dayId={day.id}
             days={days.data || []}
             places={places.data || []}
             onSaved={() => {
-              setEditing(null);
+              // A slow save may finish after the traveler opened a new draft.
+              setEditing((current) => (current === editing ? null : current));
               days.reload();
               setNotice("Changes saved.");
             }}

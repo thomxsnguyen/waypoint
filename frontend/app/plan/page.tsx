@@ -11,7 +11,7 @@ import {
   suggestDestination,
 } from "@/lib/destination-spelling";
 import { json, request } from "@/lib/api";
-import { planKey, type PlanBrief } from "@/lib/landing-plan";
+import { cities, planKey, type PlanBrief } from "@/lib/landing-plan";
 import "../landing.css";
 
 type Brief = PlanBrief & { days: number };
@@ -27,7 +27,7 @@ function PlannerQuestion({ text }: { text: string }) {
     return (
       <>
         <h2>Which city or region did you mean?</h2>
-        <p>Try adding a state or country, or name a nearby city.</p>
+        <p>Still deciding? Start with a country like Japan. You can change it later.</p>
       </>
     );
   }
@@ -111,7 +111,13 @@ export default function Planner() {
         setCorrection(match);
         return;
       }
-      void answer(message, knownDestination(message, names));
+      // Only accept a place in the local directory. "Plan everything for me"
+      // should still lead to a destination question.
+      const place =
+        message.match(/^plan (.+?) for me[.!?]*$/i)?.[1] ??
+        message.match(/\bgo to (.+?)(?= for | from | with |[.!?]|$)/i)?.[1] ??
+        message;
+      void answer(message, knownDestination(place, names));
       return;
     }
     void answer(message);
@@ -135,8 +141,11 @@ export default function Planner() {
       ].join("-");
       // Preserve an explicit choice even if the model tries to "fix" a
       // spelling the traveler chose to keep.
+      const timezone = Object.entries(cities).find(
+        ([city]) => city.split(",")[0] === confirmedDestination,
+      )?.[1];
       const current = confirmedDestination
-        ? { ...brief, destination: confirmedDestination }
+        ? { ...brief, destination: confirmedDestination, timezone }
         : askingOrigin &&
             location?.status === "found" &&
             message === location.city
@@ -160,6 +169,10 @@ export default function Planner() {
       setQuestion(result.question);
       setReady(result.ready);
       const b = result.brief;
+      const budget = message.match(
+        /\b(?:i have|(?:my |our )?budget(?: is| of)?)\s+([$€£][\d,]+(?:\.\d{1,2})?)\b/i,
+      )?.[1];
+      if (budget && !preferences) setPreferences(`Trip budget ${budget}`);
       if (result.question === openingQuestion) {
         setDraft(message);
       }

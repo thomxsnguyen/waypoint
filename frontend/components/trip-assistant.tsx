@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChatHeader, ChatSend } from "./chat-controls";
 import { dateLabel, durationLabel } from "@/lib/dates";
 import { waypointHelp } from "@/lib/waypoint-help";
-import { json, useAPI } from "@/lib/api";
+import { APIError, json, useAPI } from "@/lib/api";
 import type { Activity, Day, SavedPlace } from "@/lib/types";
 
 type Intent = {
@@ -52,9 +52,12 @@ function PlanPreview({ plan, replacements }: Preview) {
   );
 }
 
-type Timing = Pick<Activity, "start_time" | "duration_minutes">;
+type StopSnapshot = Pick<
+  Activity,
+  "day_id" | "name" | "notes" | "start_time" | "duration_minutes"
+>;
 type Proposal = {
-  before: Timing;
+  before: StopSnapshot;
   id: string;
   patch: { start_time?: string; duration_minutes?: number };
 };
@@ -83,8 +86,8 @@ export function TripAssistant({
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [history, setHistory] = useState<{
     id: string;
-    before: Timing;
-    after: Timing;
+    before: StopSnapshot;
+    after: StopSnapshot;
     undone: boolean;
   } | null>(null);
   const [plan, setPlan] = useState<DayPlan | null>(null);
@@ -196,6 +199,9 @@ export function TripAssistant({
           id: target.id,
           patch,
           before: {
+            day_id: target.day_id,
+            name: target.name,
+            notes: target.notes,
             start_time: target.start_time,
             duration_minutes: target.duration_minutes,
           },
@@ -221,6 +227,15 @@ export function TripAssistant({
     } finally {
       setBusy(false);
     }
+  }
+  function changeFailed(error: unknown) {
+    if (error instanceof APIError && (error.status === 409 || error.status === 404)) {
+      setProposal(null);
+      setPlan(null);
+      setHistory(null);
+      reload();
+    }
+    reply((error as Error).message);
   }
   async function apply() {
     if ((!proposal && !plan) || busy) return;
@@ -260,7 +275,7 @@ export function TripAssistant({
       reply("Saved to your itinerary.");
       reload();
     } catch (error) {
-      reply((error as Error).message);
+      changeFailed(error);
     } finally {
       setBusy(false);
     }
@@ -269,11 +284,13 @@ export function TripAssistant({
     if (!history || busy) return;
     setBusy(true);
     const { before, after, undone, id } = history;
+    const timing = undone ? after : before;
     try {
       await api(
         "/api/v1/activities/" + id,
         json("PATCH", {
-          ...(undone ? after : before),
+          start_time: timing.start_time,
+          duration_minutes: timing.duration_minutes,
           expected: undone ? before : after,
         }),
       );
@@ -281,7 +298,7 @@ export function TripAssistant({
       reply(undone ? "Edit restored." : "Previous timing restored.");
       reload();
     } catch (error) {
-      reply((error as Error).message);
+      changeFailed(error);
     } finally {
       setBusy(false);
     }

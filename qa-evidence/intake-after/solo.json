@@ -1,0 +1,94 @@
+[
+  {
+    "message": "I want to go to Tokyo for 5 days. Plan everything for me.",
+    "feedbackMS": 109,
+    "ms": 5413,
+    "status": 200,
+    "today": "2026-12-14",
+    "preferences": "",
+    "prior": "Where would you like to go?",
+    "next": "Where will you be traveling from for your trip to Tokyo?",
+    "repeated": false,
+    "brief": {
+      "destination": "Tokyo",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 5,
+      "travelers": 0,
+      "companion": "",
+      "timezone": "Asia/Tokyo"
+    },
+    "question": "Where will you be traveling from for your trip to Tokyo?",
+    "ready": false
+  },
+  {
+    "message": "LA",
+    "feedbackMS": 5,
+    "ms": 2810,
+    "status": 200,
+    "today": "2026-12-14",
+    "preferences": "",
+    "prior": "Where will you be traveling from for your trip to Tokyo?",
+    "next": "When would you like your trip to start?",
+    "repeated": false,
+    "brief": {
+      "destination": "Tokyo",
+      "origin": "Los Angeles",
+      "start": "",
+      "end": "",
+      "days": 5,
+      "travelers": 0,
+      "companion": "",
+      "timezone": "Asia/Tokyo"
+    },
+    "question": "When would you like your trip to start?",
+    "ready": false
+  },
+  {
+    "message": "April 10, 2027",
+    "feedbackMS": 8,
+    "ms": 2682,
+    "status": 200,
+    "today": "2026-12-14",
+    "preferences": "",
+    "prior": "When would you like your trip to start?",
+    "next": "How many people are coming, including you?",
+    "repeated": false,
+    "brief": {
+      "destination": "Tokyo",
+      "origin": "Los Angeles",
+      "start": "2027-04-10",
+      "end": "2027-04-14",
+      "days": 5,
+      "travelers": 0,
+      "companion": "",
+      "timezone": "Asia/Tokyo"
+    },
+    "question": "How many people are coming, including you?",
+    "ready": false
+  },
+  {
+    "message": "1",
+    "feedbackMS": 9,
+    "ms": 3715,
+    "status": 200,
+    "today": "2026-12-14",
+    "preferences": "",
+    "prior": "How many people are coming, including you?",
+    "next": "Ready to build your itinerary, or would you like to change anything?",
+    "repeated": false,
+    "brief": {
+      "destination": "Tokyo",
+      "origin": "Los Angeles",
+      "start": "2027-04-10",
+      "end": "2027-04-14",
+      "days": 5,
+      "travelers": 1,
+      "companion": "Solo",
+      "timezone": "Asia/Tokyo"
+    },
+    "question": "",
+    "ready": true
+  }
+]

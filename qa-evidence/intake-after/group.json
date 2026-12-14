@@ -1,0 +1,25 @@
+[
+  {
+    "message": "Plan a 4-day Las Vegas trip for 6 friends.",
+    "feedbackMS": 13,
+    "ms": 1690,
+    "status": 200,
+    "today": "2026-12-14",
+    "preferences": "",
+    "prior": "Where would you like to go?",
+    "next": "Where will you be traveling from for your trip to Las Vegas?",
+    "repeated": false,
+    "brief": {
+      "destination": "Las Vegas",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 4,
+      "travelers": 6,
+      "companion": "Friends",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Las Vegas?",
+    "ready": false
+  }
+]

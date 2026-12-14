@@ -1,0 +1,49 @@
+[
+  {
+    "message": "remove that",
+    "text": "Waypoint\n\nTo delete a stop, open Trip planner and choose Remove on its activity card. I haven’t changed your schedule.",
+    "ms": 33,
+    "status": 200,
+    "action": "reply",
+    "unchanged": true,
+    "approval": []
+  },
+  {
+    "message": "move it to tomorrow",
+    "text": "Waypoint\n\nTo move a stop to another day, open Trip planner, choose Edit on the activity and change its Itinerary day.",
+    "ms": 25,
+    "status": 200,
+    "action": "reply",
+    "unchanged": true,
+    "approval": []
+  },
+  {
+    "message": "make day 3 less packed",
+    "text": "Waypoint\n\nOpen Trip planner and select Day 3 to make changes there. I haven’t changed this day.",
+    "ms": 27,
+    "status": 200,
+    "action": "reply",
+    "unchanged": true,
+    "approval": []
+  },
+  {
+    "message": "nvm undo that",
+    "text": "Waypoint\n\nIf you just changed a time, choose Undo timing edit in this chat. Other changes can be edited in Trip planner.",
+    "ms": 16,
+    "status": 200,
+    "action": "reply",
+    "unchanged": true,
+    "approval": []
+  },
+  {
+    "message": "Move the first stop to 11:30 am",
+    "text": "Waypoint\n\nGarden visit\nStart: 09:00 → 11:30",
+    "ms": 17,
+    "status": 200,
+    "action": "edit",
+    "unchanged": true,
+    "approval": [
+      "Apply change"
+    ]
+  }
+]

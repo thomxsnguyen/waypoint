@@ -1,0 +1,151 @@
+[
+  {
+    "message": "i dont wanna walk that much",
+    "text": "Waypoint\n\nThe AI model is unavailable. Try again or enter the settings manually.",
+    "ms": 20116,
+    "status": 503,
+    "unchanged": true,
+    "approval": []
+  },
+  {
+    "message": "make it cheaper",
+    "text": "Waypoint\n\nThe AI model is unavailable. Try again or enter the settings manually.",
+    "ms": 20039,
+    "status": 503,
+    "unchanged": true,
+    "approval": []
+  },
+  {
+    "message": "remove that",
+    "text": "Waypoint\nProposed day\nApr 10, 2027 · 09:00–09:45\n\nThis would replace Garden visit.\n\n09:00\nTokyo National Museum\n45 min\nPlaces from Google Maps · Visit times are estimates.\n\nDoes this look right? Reply “yes” to save it.",
+    "ms": 9833,
+    "status": 200,
+    "action": "plan",
+    "unchanged": true,
+    "approval": [
+      "Save day to itinerary"
+    ]
+  },
+  {
+    "message": "move it to tomorrow",
+    "text": "Waypoint\n\nWhich existing stop should I replace?",
+    "ms": 6712,
+    "status": 400,
+    "unchanged": true,
+    "approval": []
+  },
+  {
+    "message": "i wanna sleep in",
+    "text": "Waypoint\n\nSpecify a stop and its new start time or duration.",
+    "ms": 5674,
+    "status": 400,
+    "unchanged": true,
+    "approval": []
+  },
+  {
+    "message": "add some good food places",
+    "text": "Waypoint\n\nThe AI model is unavailable. Try again or enter the settings manually.",
+    "ms": 20273,
+    "status": 503,
+    "unchanged": true,
+    "approval": []
+  },
+  {
+    "message": "nothing before 10am",
+    "text": "Waypoint\n\nThe AI model is unavailable. Try again or enter the settings manually.",
+    "ms": 20100,
+    "status": 503,
+    "unchanged": true,
+    "approval": []
+  },
+  {
+    "message": "we already have a hotel",
+    "text": "Waypoint\n\nThe AI model is unavailable. Try again or enter the settings manually.",
+    "ms": 20049,
+    "status": 503,
+    "unchanged": true,
+    "approval": []
+  },
+  {
+    "message": "make day 3 less packed",
+    "text": "Waypoint\nProposed day\nApr 10, 2027 · 09:00–09:45\n\nThis would replace Garden visit.\n\n09:00\nTokyo National Museum\n45 min\nPlaces from Google Maps · Visit times are estimates.\n\nDoes this look right? Reply “yes” to save it.",
+    "ms": 15296,
+    "status": 200,
+    "action": "plan",
+    "unchanged": true,
+    "approval": [
+      "Save day to itinerary"
+    ]
+  },
+  {
+    "message": "keep my reservations but change everything else",
+    "text": "Waypoint\nProposed day\nApr 10, 2027 · 09:00–09:45\n\nThis would replace Garden visit.\n\n09:00\nTokyo National Museum\n45 min\nPlaces from Google Maps · Visit times are estimates.\n\nDoes this look right? Reply “yes” to save it.",
+    "ms": 11611,
+    "status": 200,
+    "action": "plan",
+    "unchanged": true,
+    "approval": [
+      "Save day to itinerary"
+    ]
+  },
+  {
+    "message": "what if it rains",
+    "text": "Waypoint\n\nThe AI model is unavailable. Try again or enter the settings manually.",
+    "ms": 20022,
+    "status": 503,
+    "unchanged": true,
+    "approval": []
+  },
+  {
+    "message": "we have a flight at 6pm",
+    "text": "Waypoint\n\nThe AI model is unavailable. Try again or enter the settings manually.",
+    "ms": 20058,
+    "status": 503,
+    "unchanged": true,
+    "approval": []
+  },
+  {
+    "message": "nvm undo that",
+    "text": "Waypoint\nProposed day\nApr 10, 2027 · 09:00–09:45\n\nThis would replace Garden visit.\n\n09:00\nTokyo National Museum\n45 min\nPlaces from Google Maps · Visit times are estimates.\n\nDoes this look right? Reply “yes” to save it.",
+    "ms": 11873,
+    "status": 200,
+    "action": "plan",
+    "unchanged": true,
+    "approval": [
+      "Save day to itinerary"
+    ]
+  },
+  {
+    "message": "actually theres 5 of us now",
+    "text": "Waypoint\nProposed day\nApr 10, 2027 · 09:00–09:45\n\nThis would replace Garden visit.\n\n09:00\nTokyo National Museum\n45 min\nPlaces from Google Maps · Visit times are estimates.\n\nDoes this look right? Reply “yes” to save it.",
+    "ms": 11255,
+    "status": 200,
+    "action": "plan",
+    "unchanged": true,
+    "approval": [
+      "Save day to itinerary"
+    ]
+  },
+  {
+    "message": "make it more organized",
+    "text": "Waypoint\nProposed day\nApr 10, 2027 · 09:00–09:45\n\nThis would replace Garden visit.\n\n09:00\nTokyo National Museum\n45 min\nPlaces from Google Maps · Visit times are estimates.\n\nDoes this look right? Reply “yes” to save it.",
+    "ms": 11184,
+    "status": 200,
+    "action": "plan",
+    "unchanged": true,
+    "approval": [
+      "Save day to itinerary"
+    ]
+  },
+  {
+    "message": "Move the first stop to 11:30 am",
+    "text": "Waypoint\nProposed day\nApr 10, 2027 · 09:00–09:45\n\nThis would replace Garden visit.\n\n09:00\nTokyo National Museum\n45 min\nPlaces from Google Maps · Visit times are estimates.\n\nDoes this look right? Reply “yes” to save it.",
+    "ms": 10225,
+    "status": 200,
+    "action": "plan",
+    "unchanged": true,
+    "approval": [
+      "Save day to itinerary"
+    ]
+  }
+]

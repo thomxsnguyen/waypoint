@@ -24,6 +24,7 @@ type intakeBrief struct {
 }
 
 const destinationQuestion = "Where would you like to go?"
+const originQuestion = "Where will you be traveling from"
 
 var namedTrip = regexp.MustCompile(`(?i)\bplan\s+(?:a\s+|an\s+)?([\p{L}][\p{L} .'-]{0,70}?)\s+trip\b`)
 
@@ -31,8 +32,16 @@ var tripToCity = regexp.MustCompile(`(?i)\btrip\s+to\s+([\p{L}][\p{L} .'-]*?)(?:
 var thisWeekend = regexp.MustCompile(`(?i)\bthis weekend\b`)
 var companionCue = regexp.MustCompile(`(?i)\b(solo|alone|just me|myself|partner|girlfriend|boyfriend|wife|husband|spouse|couple|friends?|family|kids?|children|parents?|siblings?|mom|dad|brother|sister)\b`)
 var countCue = regexp.MustCompile(`(?i)\b(travell?ers?|people|persons?|guests?|adults?|kids?|children|both|of us|party of|group of|family of)\b`)
+var partyCount = regexp.MustCompile(`\b(\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten)\s+of us\b`)
+var friendGroup = regexp.MustCompile(`\bfor\s+(\d{1,3}|two|three|four|five|six|seven|eight|nine|ten)\s+friends\b`)
+var soloAnswer = regexp.MustCompile(`^(?:(?:i am |i['’]?m )?(?:travell?ing |going )?(?:alone|solo)|just me|(?:by )?myself)[.! ]*$`)
+var tomorrowStart = regexp.MustCompile(`(?:^|\b(?:leaving|starting|move it to|move the trip to) )tomorrow\b`)
+var destinationChange = regexp.MustCompile(`\blet['’]?s (?:do|try|visit|go to) ([\p{L} .'-]+?) instead\b`)
 
 func explicitDestination(message string) string {
+	// "A four-day trip" has no destination. In "a four-day Las Vegas
+	// trip", only the place belongs in the destination field.
+	message = durationCue.ReplaceAllString(message, "")
 	for _, pattern := range []*regexp.Regexp{tripToCity, namedTrip} {
 		if match := pattern.FindStringSubmatch(message); match != nil {
 			city := strings.TrimSpace(match[1])
@@ -49,7 +58,7 @@ func explicitDestination(message string) string {
 var fromCity = regexp.MustCompile(`(?i)\bfrom\s+([\p{L}][\p{L} .'-]*?)(?:\s+(?:on|starting|to|for|with|in|next)\b|[,.!?]|$)`)
 
 var calendarCue = regexp.MustCompile(`(?i)\b(?:today|tomorrow|yesterday|weekend|next|this|monday|tuesday|wednesday|thursday|friday|saturday|sunday|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|\d{1,4}[-/]\d{1,2}|\d{1,2}(?:st|nd|rd|th))\b`)
-var durationCue = regexp.MustCompile(`(?i)\b(a|one|two|three|four|five|six|seven|eight|nine|ten|\d{1,3})\s+(day|week)s?\b`)
+var durationCue = regexp.MustCompile(`(?i)\b(a|one|two|three|four|five|six|seven|eight|nine|ten|\d{1,3})(?:\s+|-)(day|week)s?\b`)
 var numericDate = regexp.MustCompile(`\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}-\d{1,2}-\d{4})\b`)
 var rangeCue = regexp.MustCompile(`(?i)\bweekend\b|(?:\d(?:st|nd|rd|th)?|day),?\s*(?:[-–—]|(?:to|through|until|return(?:ing)?|ending)\b)\s*[\p{L}\d]`)
 var returnCue = regexp.MustCompile(`(?i)\b(?:return(?:ing)?|ending|end|through|until)\b`)
@@ -93,6 +102,11 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 		return domain.Invalid("I couldn’t read that answer. Could you rephrase it?")
 	}
 	message := strings.ToLower(strings.TrimSpace(in.Message))
+	// A correction can answer a different question. Only reinterpret a place
+	// the model recognized, never free-form instructions as a city.
+	if change := destinationChange.FindStringSubmatch(message); change != nil && strings.EqualFold(change[1], b.Origin) {
+		b.Destination, b.Origin, b.Timezone = b.Origin, in.Brief.Origin, ""
+	}
 	// On the opening turn, a populated destination is the traveler's explicit
 	// spelling choice. Keep it even when the model shortens or replaces it.
 	if in.Brief.Destination != "" && strings.HasPrefix(in.Question, destinationQuestion) {
@@ -113,7 +127,13 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 	} else if b.Destination == in.Brief.Destination && b.Timezone == "" {
 		b.Timezone = in.Brief.Timezone
 	}
-	if match := fromCity.FindStringSubmatch(in.Message); match != nil {
+	// The model often expands an abbreviation. The substring guard below
+	// rejects that expansion, so handle a direct departure answer separately.
+	departure := map[string]string{"la": "Los Angeles", "sf": "San Francisco", "nyc": "New York City"}[strings.ReplaceAll(message, ".", "")]
+	if strings.HasPrefix(in.Question, originQuestion) && departure != "" {
+		b.Origin = departure
+		b.Destination, b.Timezone = in.Brief.Destination, in.Brief.Timezone
+	} else if match := fromCity.FindStringSubmatch(in.Message); match != nil {
 		b.Origin = strings.TrimSpace(match[1])
 	} else if b.Origin == "" || b.Origin != in.Brief.Origin && !strings.Contains(strings.ToLower(in.Message), strings.ToLower(b.Origin)) {
 		b.Origin = in.Brief.Origin
@@ -153,6 +173,11 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 			b.End = ""
 		}
 	}
+	if !hasRange && !returnOnly && tomorrowStart.MatchString(message) {
+		if today, err := time.Parse(time.DateOnly, in.Today); err == nil {
+			b.Start = today.AddDate(0, 0, 1).Format(time.DateOnly)
+		}
+	}
 	if thisWeekend.MatchString(in.Message) {
 		if today, err := time.Parse(time.DateOnly, in.Today); err == nil {
 			offset := 6 - int(today.Weekday())
@@ -169,10 +194,22 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 	if !companion {
 		b.Companion = in.Brief.Companion
 	}
-	if strings.Contains(question, "how many people") && isNumber {
+	if soloAnswer.MatchString(message) {
+		b.Travelers = 1
+	} else if match := friendGroup.FindStringSubmatch(message); match != nil {
+		b.Travelers, _ = intakeCount(match[1])
+		b.Companion = "Friends"
+	} else if match := partyCount.FindStringSubmatch(message); match != nil {
+		b.Travelers, _ = intakeCount(match[1])
+	} else if strings.Contains(question, "how many people") && isNumber {
 		b.Travelers = number
 	} else if !countCue.MatchString(message) && (!companion || in.Brief.Travelers > 0 && b.Companion != "Solo") {
 		b.Travelers = in.Brief.Travelers
+	}
+	if b.Travelers == 1 {
+		b.Companion = "Solo"
+	} else if b.Companion == "Solo" {
+		b.Companion = ""
 	}
 	start, se := time.Parse(time.DateOnly, b.Start)
 	end, ee := time.Parse(time.DateOnly, b.End)
@@ -187,7 +224,7 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 	case b.Destination == "":
 		q = destinationQuestion
 	case b.Origin == "":
-		q = fmt.Sprintf("Where will you be traveling from for your trip to %s?", b.Destination)
+		q = fmt.Sprintf(originQuestion+" for your trip to %s?", b.Destination)
 	case se != nil:
 		q = "When would you like your trip to start?"
 	case ee != nil || end.Before(start) || end.Sub(start) >= 366*24*time.Hour:

@@ -1,0 +1,422 @@
+[
+  {
+    "message": "I have $1,500 and a week off. Where should I go?",
+    "ms": 7593,
+    "status": 200,
+    "prior": "Where would you like to go?",
+    "next": "Which city or region did you mean?",
+    "repeated": false,
+    "brief": {
+      "destination": "",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where would you like to go?",
+    "ready": false
+  },
+  {
+    "message": "idk just make it fun",
+    "ms": 5831,
+    "status": 200,
+    "prior": "Which city or region did you mean?",
+    "next": "Which city or region did you mean?",
+    "repeated": true,
+    "brief": {
+      "destination": "",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where would you like to go?",
+    "ready": false
+  },
+  {
+    "message": "somewhere cheap",
+    "ms": 3626,
+    "status": 200,
+    "prior": "Which city or region did you mean?",
+    "next": "Which city or region did you mean?",
+    "repeated": true,
+    "brief": {
+      "destination": "",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where would you like to go?",
+    "ready": false
+  },
+  {
+    "message": "plan japan for me",
+    "ms": 4759,
+    "status": 200,
+    "prior": "Which city or region did you mean?",
+    "next": "Where will you be traveling from for your trip to Japan?",
+    "repeated": false,
+    "brief": {
+      "destination": "Japan",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Japan?",
+    "ready": false
+  },
+  {
+    "message": "i dont wanna walk that much",
+    "ms": 4801,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Japan?",
+    "next": "Where will you be traveling from for your trip to Japan?",
+    "repeated": true,
+    "brief": {
+      "destination": "Japan",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Japan?",
+    "ready": false
+  },
+  {
+    "message": "make it cheaper",
+    "ms": 2677,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Japan?",
+    "next": "Where will you be traveling from for your trip to Japan?",
+    "repeated": true,
+    "brief": {
+      "destination": "Japan",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Japan?",
+    "ready": false
+  },
+  {
+    "message": "actually lets do korea instead",
+    "ms": 1789,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Japan?",
+    "next": "When would you like your trip to start?",
+    "repeated": false,
+    "brief": {
+      "destination": "Japan",
+      "origin": "Korea",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "When would you like your trip to start?",
+    "ready": false
+  },
+  {
+    "message": "can u just do everything",
+    "ms": 3404,
+    "status": 200,
+    "prior": "When would you like your trip to start?",
+    "next": "When would you like your trip to start?",
+    "repeated": true,
+    "brief": {
+      "destination": "Japan",
+      "origin": "Korea",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "When would you like your trip to start?",
+    "ready": false
+  },
+  {
+    "message": "remove that",
+    "ms": 2373,
+    "status": 200,
+    "prior": "When would you like your trip to start?",
+    "next": "When would you like your trip to start?",
+    "repeated": true,
+    "brief": {
+      "destination": "Japan",
+      "origin": "Korea",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "When would you like your trip to start?",
+    "ready": false
+  },
+  {
+    "message": "move it to tomorrow",
+    "ms": 3083,
+    "status": 200,
+    "prior": "When would you like your trip to start?",
+    "next": "How many people are coming, including you?",
+    "repeated": false,
+    "brief": {
+      "destination": "Japan",
+      "origin": "Korea",
+      "start": "2026-12-15",
+      "end": "2026-12-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "How many people are coming, including you?",
+    "ready": false
+  },
+  {
+    "message": "i wanna sleep in",
+    "ms": 4352,
+    "status": 200,
+    "prior": "How many people are coming, including you?",
+    "next": "How many people are coming, including you?",
+    "repeated": true,
+    "brief": {
+      "destination": "Japan",
+      "origin": "Korea",
+      "start": "2026-12-15",
+      "end": "2026-12-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "How many people are coming, including you?",
+    "ready": false
+  },
+  {
+    "message": "add some good food places",
+    "ms": 2712,
+    "status": 200,
+    "prior": "How many people are coming, including you?",
+    "next": "How many people are coming, including you?",
+    "repeated": true,
+    "brief": {
+      "destination": "Japan",
+      "origin": "Korea",
+      "start": "2026-12-15",
+      "end": "2026-12-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "How many people are coming, including you?",
+    "ready": false
+  },
+  {
+    "message": "nothing before 10am",
+    "ms": 2018,
+    "status": 200,
+    "prior": "How many people are coming, including you?",
+    "next": "How many people are coming, including you?",
+    "repeated": true,
+    "brief": {
+      "destination": "Japan",
+      "origin": "Korea",
+      "start": "2026-12-15",
+      "end": "2026-12-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "How many people are coming, including you?",
+    "ready": false
+  },
+  {
+    "message": "we already have a hotel",
+    "ms": 2850,
+    "status": 200,
+    "prior": "How many people are coming, including you?",
+    "next": "How many people are coming, including you?",
+    "repeated": true,
+    "brief": {
+      "destination": "Japan",
+      "origin": "Korea",
+      "start": "2026-12-15",
+      "end": "2026-12-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "How many people are coming, including you?",
+    "ready": false
+  },
+  {
+    "message": "make day 3 less packed",
+    "ms": 2792,
+    "status": 200,
+    "prior": "How many people are coming, including you?",
+    "next": "How many people are coming, including you?",
+    "repeated": true,
+    "brief": {
+      "destination": "Japan",
+      "origin": "Korea",
+      "start": "2026-12-15",
+      "end": "2026-12-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "How many people are coming, including you?",
+    "ready": false
+  },
+  {
+    "message": "keep my reservations but change everything else",
+    "ms": 4688,
+    "status": 200,
+    "prior": "How many people are coming, including you?",
+    "next": "How many people are coming, including you?",
+    "repeated": true,
+    "brief": {
+      "destination": "Japan",
+      "origin": "Korea",
+      "start": "2026-12-15",
+      "end": "2026-12-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "How many people are coming, including you?",
+    "ready": false
+  },
+  {
+    "message": "what if it rains",
+    "ms": 1776,
+    "status": 200,
+    "prior": "How many people are coming, including you?",
+    "next": "How many people are coming, including you?",
+    "repeated": true,
+    "brief": {
+      "destination": "Japan",
+      "origin": "Korea",
+      "start": "2026-12-15",
+      "end": "2026-12-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "How many people are coming, including you?",
+    "ready": false
+  },
+  {
+    "message": "we have a flight at 6pm",
+    "ms": 3416,
+    "status": 200,
+    "prior": "How many people are coming, including you?",
+    "next": "How many people are coming, including you?",
+    "repeated": true,
+    "brief": {
+      "destination": "Japan",
+      "origin": "Korea",
+      "start": "2026-12-15",
+      "end": "2026-12-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "How many people are coming, including you?",
+    "ready": false
+  },
+  {
+    "message": "nvm undo that",
+    "ms": 8106,
+    "status": 200,
+    "prior": "How many people are coming, including you?",
+    "next": "How many people are coming, including you?",
+    "repeated": true,
+    "brief": {
+      "destination": "Japan",
+      "origin": "Korea",
+      "start": "2026-12-15",
+      "end": "2026-12-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "How many people are coming, including you?",
+    "ready": false
+  },
+  {
+    "message": "actually theres 5 of us now",
+    "ms": 3511,
+    "status": 200,
+    "prior": "How many people are coming, including you?",
+    "next": "Who’s coming along — a partner, friends, family, or just you?",
+    "repeated": false,
+    "brief": {
+      "destination": "Japan",
+      "origin": "Korea",
+      "start": "2026-12-15",
+      "end": "2026-12-21",
+      "days": 7,
+      "travelers": 5,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Who’s coming along — a partner, friends, family, or just you?",
+    "ready": false
+  },
+  {
+    "message": "make it more organized",
+    "ms": 3596,
+    "status": 200,
+    "prior": "Who’s coming along — a partner, friends, family, or just you?",
+    "next": "Who’s coming along — a partner, friends, family, or just you?",
+    "repeated": true,
+    "brief": {
+      "destination": "Japan",
+      "origin": "Korea",
+      "start": "2026-12-15",
+      "end": "2026-12-21",
+      "days": 7,
+      "travelers": 5,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Who’s coming along — a partner, friends, family, or just you?",
+    "ready": false
+  }
+]

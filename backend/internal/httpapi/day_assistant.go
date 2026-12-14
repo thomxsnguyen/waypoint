@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -19,6 +21,59 @@ type assistantIntent struct {
 	Stop    int    `json:"stop"`
 	Start   string `json:"start"`
 	Minutes int    `json:"minutes"`
+}
+
+var (
+	removeStop   = regexp.MustCompile(`^(?:(?:can|could|would) (?:you|u) )?(?:please )?(?:remove|delete|drop|take out)\b`)
+	replacement  = regexp.MustCompile(`\b(?:add|replace|include|swap|instead|with)\b`)
+	moveDay      = regexp.MustCompile(`\b(?:move|reschedule|push|shift)\b.*\b(?:to|for|until|on) (?:tomorrow|(?:the )?next day|day \d+)\b`)
+	dayNumber    = regexp.MustCompile(`(?:^|\b(?:plan|edit|change|make|adjust|replan|on|for) )day (\d{1,3})\b`)
+	undoChange   = regexp.MustCompile(`\bundo(?: (?:it|that|this|the last change|my last edit))?$`)
+	explicitMove = regexp.MustCompile(`(?i)^(?:(?:can|could|would) (?:you|u) |please )?(?:move|change|reschedule|set|shift) (?:the )?(first|second|third|fourth|fifth|\d{1,2}(?:st|nd|rd|th)) (?:stop|visit|activity) (?:to|at) ((?:1[0-2]|0?[1-9])(?::[0-5]\d)?\s*(?:am|pm)|(?:[01]\d|2[0-3]):[0-5]\d)[.!?]*$`)
+	swapCue      = regexp.MustCompile(`(?i)\b(?:swap|replace|substitute|instead|switch|trade|make room|change|modify|exchange)\b`)
+	fullDayCue   = regexp.MustCompile(`(?i)\b(?:whole|entire|all|full?) (?:day|time)\b`)
+)
+
+// A complete timing request doesn't need the model to infer an intent from
+// unrelated earlier turns. The normal preview and approval are still required.
+func directMove(message string) (assistantIntent, bool) {
+	match := explicitMove.FindStringSubmatch(strings.TrimSpace(message))
+	if match == nil {
+		return assistantIntent{}, false
+	}
+	n := map[string]int{"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5}[strings.ToLower(match[1])]
+	if n == 0 {
+		n, _ = strconv.Atoi(match[1][:len(match[1])-2])
+	}
+	start := match[2]
+	if strings.HasSuffix(strings.ToLower(start), "m") {
+		start = planClock(start)
+	}
+	return assistantIntent{Action: "edit", Stop: n, Start: start}, true
+}
+
+// The assistant can propose changes to one selected day. Keep unsupported
+// actions out of the model's replacement and timing classifications.
+func dayGuidance(request, selected string, days []domain.Day) string {
+	message := strings.ToLower(strings.TrimRight(strings.TrimSpace(request), ".!?"))
+	switch {
+	case removeStop.MatchString(message) && !replacement.MatchString(message):
+		return "To delete a stop, open Trip planner and choose Remove on its activity card. I haven’t changed your schedule."
+	case moveDay.MatchString(message):
+		return "To move a stop to another day, open Trip planner, choose Edit on the activity and change its Itinerary day."
+	case undoChange.MatchString(message):
+		return "If you just changed a time, choose Undo timing edit in this chat. Other changes can be edited in Trip planner."
+	}
+	if match := dayNumber.FindStringSubmatch(message); match != nil {
+		n, _ := strconv.Atoi(match[1])
+		if n < 1 || n > len(days) {
+			return fmt.Sprintf("This trip has %d days. Which day did you mean?", len(days))
+		}
+		if days[n-1].ID != selected {
+			return fmt.Sprintf("Open Trip planner and select Day %d to make changes there. I haven’t changed this day.", n)
+		}
+	}
+	return ""
 }
 
 func (a *API) dayAssistant(w http.ResponseWriter, r *http.Request) error {
@@ -60,12 +115,23 @@ func (a *API) dayAssistant(w http.ResponseWriter, r *http.Request) error {
 		if in.IDs[i] != act.ID {
 			return domain.Invalid("Your stops changed. Refresh the itinerary and ask again.")
 		}
-		if utf8.RuneCountInString(in.Names[i]) > 150 {
+		if utf8.RuneCountInString(in.Names[i]) > 200 {
 			return domain.Invalid("Place name is too long.")
 		}
 		if act.ID == in.Previous {
 			previous = i + 1
 		}
+	}
+	if reply := dayGuidance(in.Message, day.ID, days); reply != "" {
+		write(w, 200, map[string]string{"action": "reply", "reply": reply})
+		return nil
+	}
+	if edit, ok := directMove(in.Message); ok {
+		if edit.Stop < 1 || edit.Stop > len(day.Activities) {
+			return domain.Invalid("Please choose a stop from this day.")
+		}
+		write(w, 200, edit)
+		return nil
 	}
 	switch strings.ToLower(strings.TrimRight(strings.TrimSpace(in.Message), ".!?")) {
 	case "show my schedule", "show today's schedule", "show the schedule", "what's on my itinerary", "what is my schedule":
@@ -166,6 +232,11 @@ When the last traveler request was to add a venue and the new request says "modi
 		return nil
 	}
 	if out.Action == "swap" || out.Action == "full_day" {
+		if (out.Action == "swap" && !swapCue.MatchString(in.Message)) ||
+			(out.Action == "full_day" && !fullDayCue.MatchString(in.Message)) {
+			write(w, 200, map[string]string{"action": "reply", "reply": "Which stop would you like to change, and how? I haven’t replaced any visits."})
+			return nil
+		}
 		if len(strings.TrimSpace(out.Search)) < 2 || len(out.Search) > 200 {
 			return domain.Invalid("Which place or activity should replace the existing visit?")
 		}

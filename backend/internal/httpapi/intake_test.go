@@ -53,6 +53,8 @@ func plannerChat(t *testing.T) func(plannerTurn, string) plannerTurn {
 		case "From Los Angeles":
 			b.Origin = "Los Angeles"
 			b.Destination = "" // the model dropped an earlier answer
+		case "actually lets do korea instead":
+			b.Origin = "Korea" // answered the current field instead of correcting the destination
 		case "March 30, 2027":
 			b.Start = "2027-03-30"
 			b.Days, b.End = 7, "2027-04-05" // a start date alone gives no duration
@@ -172,5 +174,79 @@ func TestPlannerQuestionsDateAndCount(t *testing.T) {
 	complete := ask(plannerTurn{}, "Kyoto from Seattle, April 10–12, 2027, solo")
 	if !complete.Ready || complete.Brief.Days != 3 || complete.Brief.Travelers != 1 || complete.Brief.Companion != "Solo" {
 		t.Fatalf("combined answers: %+v", complete)
+	}
+}
+
+func TestPlannerDepartureAndSolo(t *testing.T) {
+	ask := plannerChat(t)
+	trip := plannerTurn{
+		Brief:    intakeBrief{Destination: "Tokyo", Timezone: "Asia/Tokyo", Days: 5},
+		Question: "Where will you be traveling from for your trip to Tokyo?",
+	}
+	origin := ask(trip, "LA")
+	if origin.Brief.Origin != "Los Angeles" || origin.Brief.Destination != "Tokyo" || !strings.HasPrefix(origin.Question, "When would") {
+		t.Errorf("departure abbreviation repeated a question or replaced destination: %+v", origin)
+	}
+	origin.Brief.Origin = "Los Angeles"
+	dates := ask(origin, "2027-04-10")
+	for _, message := range []string{"1", "just me", "Solo", "I am traveling alone", "Myself."} {
+		turn := ask(dates, message)
+		if !turn.Ready || turn.Brief.End != "2027-04-14" || turn.Brief.Travelers != 1 || turn.Brief.Companion != "Solo" {
+			t.Errorf("after %q, repeated an answered question or lost trip details: %+v", message, turn)
+		}
+	}
+
+	// A traveler may already be stuck on the redundant question in a restored tab.
+	dates.Brief.Travelers = 1
+	dates.Question = "Who’s coming along — a partner, friends, family, or just you?"
+	solo := ask(dates, "just me")
+	if !solo.Ready || solo.Brief.Companion != "Solo" {
+		t.Errorf("could not resolve a previous solo loop: %+v", solo)
+	}
+	group := ask(solo, "actually theres 5 of us now")
+	if group.Brief.Travelers != 5 || group.Brief.Companion != "" || !strings.HasPrefix(group.Question, "Who’s coming") {
+		t.Errorf("changed headcount still traveling solo: %+v", group)
+	}
+}
+
+func TestPlannerTomorrow(t *testing.T) {
+	ask := plannerChat(t)
+	trip := plannerTurn{Brief: intakeBrief{
+		Destination: "Tokyo", Origin: "Seattle", Timezone: "Asia/Tokyo",
+		Start: "2027-03-04", End: "2027-03-08", Days: 5, Travelers: 1, Companion: "Solo",
+	}}
+	// The request's local calendar date is Dec 13, 2026.
+	moved := ask(trip, "move it to tomorrow")
+	if !moved.Ready || moved.Brief.Start != "2026-12-14" || moved.Brief.End != "2026-12-18" {
+		t.Errorf("got %+v, expected five days from tomorrow", moved)
+	}
+}
+
+func TestPlannerDestinationChangeDuringDepartureQuestion(t *testing.T) {
+	ask := plannerChat(t)
+	trip := plannerTurn{
+		Brief:    intakeBrief{Destination: "Japan", Timezone: "Asia/Tokyo", Days: 7},
+		Question: "Where will you be traveling from for your trip to Japan?",
+	}
+	changed := ask(trip, "actually lets do korea instead")
+	if changed.Brief != (intakeBrief{Destination: "Korea", Days: 7}) ||
+		changed.Question != "Where will you be traveling from for your trip to Korea?" {
+		t.Errorf("destination change misread as departure: %+v", changed)
+	}
+}
+
+func TestPlannerGroupDuration(t *testing.T) {
+	ask := plannerChat(t)
+	for _, c := range []struct {
+		message, destination string
+		days                 int
+	}{
+		{"Plan a 4-day Las Vegas trip for 6 friends.", "Las Vegas", 4},
+		{"Plan a two-week trip for six friends", "", 14},
+	} {
+		group := ask(plannerTurn{}, c.message)
+		if group.Brief.Destination != c.destination || group.Brief.Days != c.days || group.Brief.Travelers != 6 || group.Brief.Companion != "Friends" {
+			t.Errorf("lost a duration or group after %q: %+v", c.message, group.Brief)
+		}
 	}
 }

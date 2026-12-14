@@ -1,0 +1,422 @@
+[
+  {
+    "message": "I have $1,500 and a week off. Where should I go?",
+    "ms": 8582,
+    "status": 200,
+    "prior": "Where would you like to go?",
+    "next": "Which city or region did you mean?",
+    "repeated": false,
+    "brief": {
+      "destination": "",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where would you like to go?",
+    "ready": false
+  },
+  {
+    "message": "idk just make it fun",
+    "ms": 2006,
+    "status": 200,
+    "prior": "Which city or region did you mean?",
+    "next": "Which city or region did you mean?",
+    "repeated": true,
+    "brief": {
+      "destination": "",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where would you like to go?",
+    "ready": false
+  },
+  {
+    "message": "somewhere cheap",
+    "ms": 1581,
+    "status": 200,
+    "prior": "Which city or region did you mean?",
+    "next": "Which city or region did you mean?",
+    "repeated": true,
+    "brief": {
+      "destination": "",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where would you like to go?",
+    "ready": false
+  },
+  {
+    "message": "plan japan for me",
+    "ms": 1739,
+    "status": 200,
+    "prior": "Which city or region did you mean?",
+    "next": "Which city or region did you mean?",
+    "repeated": true,
+    "brief": {
+      "destination": "",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where would you like to go?",
+    "ready": false
+  },
+  {
+    "message": "i dont wanna walk that much",
+    "ms": 1660,
+    "status": 200,
+    "prior": "Which city or region did you mean?",
+    "next": "Which city or region did you mean?",
+    "repeated": true,
+    "brief": {
+      "destination": "",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where would you like to go?",
+    "ready": false
+  },
+  {
+    "message": "make it cheaper",
+    "ms": 1607,
+    "status": 200,
+    "prior": "Which city or region did you mean?",
+    "next": "Which city or region did you mean?",
+    "repeated": true,
+    "brief": {
+      "destination": "",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where would you like to go?",
+    "ready": false
+  },
+  {
+    "message": "actually lets do korea instead",
+    "ms": 1820,
+    "status": 200,
+    "prior": "Which city or region did you mean?",
+    "next": "Where will you be traveling from for your trip to Korea?",
+    "repeated": false,
+    "brief": {
+      "destination": "Korea",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Korea?",
+    "ready": false
+  },
+  {
+    "message": "can u just do everything",
+    "ms": 2275,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Korea?",
+    "next": "Where will you be traveling from for your trip to Korea?",
+    "repeated": true,
+    "brief": {
+      "destination": "Korea",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Korea?",
+    "ready": false
+  },
+  {
+    "message": "remove that",
+    "ms": 1570,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Korea?",
+    "next": "Where will you be traveling from for your trip to Korea?",
+    "repeated": true,
+    "brief": {
+      "destination": "Korea",
+      "origin": "",
+      "start": "",
+      "end": "",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Korea?",
+    "ready": false
+  },
+  {
+    "message": "move it to tomorrow",
+    "ms": 1592,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Korea?",
+    "next": "Where will you be traveling from for your trip to Korea?",
+    "repeated": true,
+    "brief": {
+      "destination": "Korea",
+      "origin": "",
+      "start": "2027-01-15",
+      "end": "2027-01-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Korea?",
+    "ready": false
+  },
+  {
+    "message": "i wanna sleep in",
+    "ms": 2469,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Korea?",
+    "next": "Where will you be traveling from for your trip to Korea?",
+    "repeated": true,
+    "brief": {
+      "destination": "Korea",
+      "origin": "",
+      "start": "2027-01-15",
+      "end": "2027-01-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Korea?",
+    "ready": false
+  },
+  {
+    "message": "add some good food places",
+    "ms": 1671,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Korea?",
+    "next": "Where will you be traveling from for your trip to Korea?",
+    "repeated": true,
+    "brief": {
+      "destination": "Korea",
+      "origin": "",
+      "start": "2027-01-15",
+      "end": "2027-01-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Korea?",
+    "ready": false
+  },
+  {
+    "message": "nothing before 10am",
+    "ms": 1663,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Korea?",
+    "next": "Where will you be traveling from for your trip to Korea?",
+    "repeated": true,
+    "brief": {
+      "destination": "Korea",
+      "origin": "",
+      "start": "2027-01-15",
+      "end": "2027-01-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Korea?",
+    "ready": false
+  },
+  {
+    "message": "we already have a hotel",
+    "ms": 1650,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Korea?",
+    "next": "Where will you be traveling from for your trip to Korea?",
+    "repeated": true,
+    "brief": {
+      "destination": "Korea",
+      "origin": "",
+      "start": "2027-01-15",
+      "end": "2027-01-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Korea?",
+    "ready": false
+  },
+  {
+    "message": "make day 3 less packed",
+    "ms": 1647,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Korea?",
+    "next": "Where will you be traveling from for your trip to Korea?",
+    "repeated": true,
+    "brief": {
+      "destination": "Korea",
+      "origin": "",
+      "start": "2027-01-15",
+      "end": "2027-01-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Korea?",
+    "ready": false
+  },
+  {
+    "message": "keep my reservations but change everything else",
+    "ms": 1558,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Korea?",
+    "next": "Where will you be traveling from for your trip to Korea?",
+    "repeated": true,
+    "brief": {
+      "destination": "Korea",
+      "origin": "",
+      "start": "2027-01-15",
+      "end": "2027-01-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Korea?",
+    "ready": false
+  },
+  {
+    "message": "what if it rains",
+    "ms": 1380,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Korea?",
+    "next": "Where will you be traveling from for your trip to Korea?",
+    "repeated": true,
+    "brief": {
+      "destination": "Korea",
+      "origin": "",
+      "start": "2027-01-15",
+      "end": "2027-01-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Korea?",
+    "ready": false
+  },
+  {
+    "message": "we have a flight at 6pm",
+    "ms": 1445,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Korea?",
+    "next": "Where will you be traveling from for your trip to Korea?",
+    "repeated": true,
+    "brief": {
+      "destination": "Korea",
+      "origin": "",
+      "start": "2027-01-15",
+      "end": "2027-01-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Korea?",
+    "ready": false
+  },
+  {
+    "message": "nvm undo that",
+    "ms": 1467,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Korea?",
+    "next": "Where will you be traveling from for your trip to Korea?",
+    "repeated": true,
+    "brief": {
+      "destination": "Korea",
+      "origin": "",
+      "start": "2027-01-15",
+      "end": "2027-01-21",
+      "days": 7,
+      "travelers": 0,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Korea?",
+    "ready": false
+  },
+  {
+    "message": "actually theres 5 of us now",
+    "ms": 1487,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Korea?",
+    "next": "Where will you be traveling from for your trip to Korea?",
+    "repeated": true,
+    "brief": {
+      "destination": "Korea",
+      "origin": "",
+      "start": "2027-01-15",
+      "end": "2027-01-21",
+      "days": 7,
+      "travelers": 2,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Korea?",
+    "ready": false
+  },
+  {
+    "message": "make it more organized",
+    "ms": 2490,
+    "status": 200,
+    "prior": "Where will you be traveling from for your trip to Korea?",
+    "next": "Where will you be traveling from for your trip to Korea?",
+    "repeated": true,
+    "brief": {
+      "destination": "Korea",
+      "origin": "",
+      "start": "2027-01-15",
+      "end": "2027-01-21",
+      "days": 7,
+      "travelers": 2,
+      "companion": "",
+      "timezone": ""
+    },
+    "question": "Where will you be traveling from for your trip to Korea?",
+    "ready": false
+  }
+]
