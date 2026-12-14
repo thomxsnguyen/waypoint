@@ -1599,6 +1599,7 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
 }
 @media (max-width:680px) {
   .topbar .workspace-controls {position:fixed;inset:auto 0 0;z-index:21;justify-content:space-evenly;flex-wrap:nowrap;gap:.25rem;margin:0;background:var(--paper);border-top:1px solid var(--line);padding:0 .4rem env(safe-area-inset-bottom);}
+  .booking-review {scroll-margin-block-end:calc(56px + env(safe-area-inset-bottom));}
   body:has(.topbar .workspace-controls) {padding-bottom:calc(48px + env(safe-area-inset-bottom));}
   body:has(.assistant-launcher) .topbar .workspace-controls {
     padding-right: calc(3.5rem + env(safe-area-inset-right));

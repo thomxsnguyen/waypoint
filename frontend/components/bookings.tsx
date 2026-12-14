@@ -290,6 +290,13 @@ export function GmailImport({
     cache: Map<string, Booking | undefined>;
   } | null>(null);
   const scan = useRef<AbortController | null>(null);
+  const review = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Reveal the whole newly opened form above the fixed mobile navigation.
+    if (open && window.matchMedia("(max-width: 680px)").matches) {
+      review.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [open]);
   useEffect(
     () => () => {
       scan.current?.abort();
@@ -513,7 +520,7 @@ export function GmailImport({
         </button>
       </div>
       {open && (
-        <div className="booking-review">
+        <div className="booking-review" ref={review}>
           {clientId ? (
             <>
               <Script
