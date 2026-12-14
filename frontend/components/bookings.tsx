@@ -6,10 +6,14 @@ import {
   authorize,
   clientId,
   discover,
+  GmailSearch,
+  isBookingCode,
+  tripPlaces,
   sameBooking,
   kinds,
   type Booking,
 } from "@/lib/gmail";
+import { GmailError } from "@/lib/gmail-reader";
 import { APIError, json, useAPI, useResource } from "@/lib/api";
 import { dateLabel } from "@/lib/dates";
 import { BookingTimes, timingError } from "@/components/booking-times";
@@ -119,17 +123,32 @@ export function GmailImport({
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
   const [keyword, setKeyword] = useState("");
-  const [staysOnly, setStaysOnly] = useState(false);
+  const [scope, setScope] = useState("trip");
+  const staysOnly = scope === "stays";
+  const places =
+    scope === "trip" && !isBookingCode(keyword.trim())
+      ? tripPlaces(trip.destination, organizer?.destinations ?? [])
+      : undefined;
+  const searchKey = JSON.stringify([trip.id, scope, places, keyword.trim()]);
+  const [paused, setPaused] = useState<{
+    key: string;
+    cursor: GmailSearch;
+    alreadySaved: Set<string>;
+  }>();
   const [searching, setSearching] = useState(false);
   const [rows, setRows] = useState<ReviewRow[]>([]);
-  const grant = useRef<{ token: string; until: number } | null>(null);
+  const grant = useRef<{
+    token: string;
+    until: number;
+    cache: Map<string, Booking | undefined>;
+  } | null>(null);
   const scan = useRef<AbortController | null>(null);
   useEffect(
     () => () => {
       scan.current?.abort();
       grant.current = null;
     },
-    [],
+    [trip.id],
   );
   const pending = rows.filter(
     (row) =>
@@ -150,10 +169,18 @@ export function GmailImport({
     scan.current = controller;
     setBusy("Looking for bookings…");
     setNotice("");
-    setRows([]);
-    const merged: ReviewRow[] = [];
-    const alreadySaved = new Set<Booking>();
-    let checked = 0;
+    const resume =
+      paused?.key === searchKey &&
+      grant.current &&
+      grant.current.until > Date.now()
+        ? paused
+        : undefined;
+    const merged: ReviewRow[] = resume ? [...rows] : [];
+    if (!resume) setRows([]);
+    setPaused(undefined);
+    const alreadySaved = resume?.alreadySaved ?? new Set<string>();
+    const cursor = resume?.cursor ?? new GmailSearch();
+    let checked = cursor.completed.size;
     const summary = (showNew = true) =>
       [
         `${checked} ${checked === 1 ? "email" : "emails"} checked`,
@@ -172,6 +199,7 @@ export function GmailImport({
         grant.current = {
           token: auth.access_token,
           until: Date.now() + (auth.expires_in - 60) * 1000,
+          cache: new Map(),
         };
       }
       setSearching(true);
@@ -181,6 +209,14 @@ export function GmailImport({
         {
           keyword: keyword.trim(),
           staysOnly,
+          places,
+          cursor,
+          saved: organizer?.reservations,
+          cache: grant.current.cache,
+          onPause: (seconds) =>
+            setBusy(
+              `Pausing for Gmail. Continuing automatically in ${seconds}s. ${summary()}.`,
+            ),
         },
       )) {
         checked = batch.checked;
@@ -188,7 +224,10 @@ export function GmailImport({
           const existing = organizer?.reservations.find((saved) =>
             sameBooking(saved, candidate),
           );
-          if (existing) alreadySaved.add(existing);
+          if (existing)
+            alreadySaved.add(
+              existing.id || existing.source_hash || candidate.source_hash!,
+            );
           else mergeBooking(merged, candidate);
         }
         if (batch.candidates.length) setRows([...merged]);
@@ -197,16 +236,29 @@ export function GmailImport({
       setNotice(
         merged.length
           ? `${summary()}. Select the bookings you want to save.`
-          : `No new travel bookings. ${summary(false)}. Try a provider or booking code.`,
+          : `No new travel bookings. ${summary(false)}. ${places ? "Try All bookings for nearby towns or a different property name." : "Try a provider or booking code."}`,
       );
     } catch (e) {
-      if (controller.signal.aborted) {
-        setNotice(`Search stopped. ${summary()}.`);
-      } else {
+      const stopped = controller.signal.aborted;
+      const recoverable =
+        stopped ||
+        (e instanceof GmailError ? e.retryable : e instanceof TypeError);
+      if (recoverable && grant.current && grant.current.until > Date.now()) {
+        setPaused({ key: searchKey, cursor, alreadySaved });
+      } else if (!stopped) {
         setConnected(false);
         grant.current = null;
+      }
+      if (stopped) {
+        setNotice(`Search stopped. ${summary()}.`);
+      } else {
         const partial = checked ? `Search incomplete. ${summary()}. ` : "";
-        setNotice(partial + (e as Error).message);
+        setNotice(
+          partial +
+            (e instanceof TypeError
+              ? "Couldn’t reach Gmail. Check your connection."
+              : (e as Error).message),
+        );
       }
     } finally {
       scan.current = null;
@@ -261,6 +313,7 @@ export function GmailImport({
         }),
       );
       onSaved(result);
+      setPaused(undefined);
       setRows([]);
       setOpen(false);
       setNotice("Saved to your trip.");
@@ -287,6 +340,7 @@ export function GmailImport({
               return;
             }
             setOpen(!open);
+            setPaused(undefined);
             setRows([]);
             setNotice("");
           }}
@@ -309,9 +363,13 @@ export function GmailImport({
                 }
               />
               <p>
-                {staysOnly
-                  ? "Find stays booked directly, through a travel portal or with rewards. Type a provider name or leave the search blank."
-                  : "Search for a confirmation or leave the search blank to find bookings across all trips."}
+                {isBookingCode(term)
+                  ? "Booking codes search across all destinations."
+                  : places?.length
+                    ? `Look for bookings mentioning ${new Intl.ListFormat("en", { type: "disjunction" }).format(places)}, including in the email body. Choose All bookings to search everywhere.`
+                    : staysOnly
+                      ? "Find stays booked directly, through a travel portal or with rewards. Type a provider name or leave the search blank."
+                      : "Search for a confirmation or leave the search blank to find bookings across all trips."}
               </p>
               <form
                 className="gmail-search"
@@ -323,11 +381,12 @@ export function GmailImport({
                 <select
                   aria-label="Booking search"
                   disabled={!!busy}
-                  value={staysOnly ? "stays" : "all"}
+                  value={scope}
                   onChange={(e) => {
-                    setStaysOnly(e.target.value === "stays");
+                    setScope(e.target.value);
                   }}
                 >
+                  <option value="trip">This trip</option>
                   <option value="all">All bookings</option>
                   <option value="stays">Stays</option>
                 </select>
@@ -351,7 +410,11 @@ export function GmailImport({
                   </datalist>
                 )}
                 <button disabled={!ready || !!busy || !organizer}>
-                  {connected ? "Search Gmail" : "Connect Gmail"}
+                  {paused?.key === searchKey
+                    ? "Resume search"
+                    : connected
+                      ? "Search Gmail"
+                      : "Connect Gmail"}
                 </button>
               </form>
               <small>

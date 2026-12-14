@@ -1,3 +1,4 @@
+import { getGmail } from "./gmail-reader";
 import { extractDetails, monthIndex } from "./booking-details";
 import { providerQuery, staySender } from "./stay-providers";
 import type { Organizer } from "./types";
@@ -159,7 +160,11 @@ function otherTravel(text: string) {
     return "Car rental";
   if (/\b(restaurant|opentable|resy|table for)\b/i.test(text))
     return "Restaurant";
-  if (/\b(tickets?|activity|tour|museum|excursion)\b/i.test(text))
+  if (
+    /\b(tickets?|activity|tour|museum|excursion|(?:ski|lift) pass|ski rental|guided hike)\b/i.test(
+      text,
+    )
+  )
     return "Activity";
 }
 
@@ -200,7 +205,12 @@ function classify(
     )
   )
     return "Hotel";
-  const product = site && otherTravel(body);
+  const product =
+    (site ||
+      /\b(?:flight (?:number|[a-z]{2}\s?\d+)|departure time|table for|rental car|car rental|ticket holder|tour date|lift ticket|ski rental)\b/i.test(
+        body,
+      )) &&
+    otherTravel(body);
   if (product) return product;
   if (site?.name === "Booking.com" && /\breservation\b/i.test(text))
     return "Hotel";
@@ -238,52 +248,6 @@ function findDate(text: string) {
   return "";
 }
 
-// Show only known reasons. Google error payloads can contain request details.
-async function gmailError(response: Response, readingMessage: boolean) {
-  const body = await response.json().catch(() => null);
-  const reasons = [
-    body?.error?.errors?.[0]?.reason,
-    body?.error?.details?.[0]?.reason,
-  ];
-  const has = (...codes: string[]) =>
-    codes.some((code) => reasons.includes(code));
-  const status = response.status;
-  const prefix = `Gmail ${readingMessage ? "message" : "search"} error (${status}). `;
-  let hint = "Try again later.";
-  if (has("SERVICE_DISABLED", "accessNotConfigured")) {
-    hint =
-      "Enable the Gmail API in the Google Cloud project that owns Waypoint’s OAuth client. Wait a few minutes, then try again.";
-  } else if (status === 401) {
-    hint = "Your session expired or is invalid. Connect Gmail again.";
-  } else if (
-    has("insufficientPermissions", "ACCESS_TOKEN_SCOPE_INSUFFICIENT")
-  ) {
-    hint =
-      "Connect Gmail again and allow Waypoint to read email on the Google consent screen.";
-  } else if (has("domainPolicy")) {
-    hint =
-      "Your Google Workspace administrator blocks Gmail access for this app.";
-  } else if (
-    status === 429 ||
-    has(
-      "userRateLimitExceeded",
-      "rateLimitExceeded",
-      "dailyLimitExceeded",
-      "quotaExceeded",
-      "RATE_LIMIT_EXCEEDED",
-    )
-  ) {
-    hint = "Gmail’s request limit was reached. Wait before trying again.";
-  } else if (status === 403) {
-    hint =
-      "Google denied access. Check that the Gmail API is enabled and read access was granted.";
-  } else if (status === 400) {
-    hint =
-      "Google rejected the request. Check that this account has an active Gmail inbox.";
-  }
-  return new Error(prefix + hint);
-}
-
 // Keep the default Gmail query compact. Reservation subjects and stay
 // fields also find providers outside this set, including forwarded emails.
 const frequentSenders = [
@@ -310,7 +274,6 @@ const stays = [
   ...frequentSenders.map((domain) => "from:" + domain),
   "subject:reservation",
   "subject:booking",
-  '"check-out"',
   '"check-in"',
   '"room type"',
   '"property address"',
@@ -383,26 +346,69 @@ const bookingSignals = [
   '"ticket receipt"',
 ].map((term) => "subject:" + term);
 
-function bookingQuery(keyword: string, staysOnly: boolean) {
+// Quote place names as Gmail text, never as user-supplied search operators.
+// The trip's other stops cover multi-city itineraries. Local aliases also
+// cover nearby stays that use a different postal town.
+export function tripPlaces(destination: string, stops: string[]) {
+  const names = new Map<string, string>();
+  function add(place: string) {
+    const cleaned = place.match(/[\p{L}\p{N}]+/gu)?.join(" ");
+    if (cleaned) names.set(cleaned.toLowerCase(), cleaned);
+  }
+  for (const place of [destination, ...stops]) {
+    const city = place.split(",")[0].trim();
+    add(city || place);
+    if (/^mammoth(?: lakes)?$/i.test(city)) {
+      add("Mammoth Lakes");
+      add("Mammoth");
+      add("June Lake");
+    }
+  }
+  return Array.from(names.values());
+}
+
+export function isBookingCode(keyword: string) {
+  return /^(?=.*\d)[a-z0-9-]{5,24}$/i.test(keyword);
+}
+
+function bookingQuery(keyword: string, staysOnly: boolean, places?: string[]) {
   // An explicit confirmation code can locate a generic receipt even if
   // Gmail categorized it as a promotion. Still validate the email locally.
-  if (/^(?=.*\d)[a-z0-9-]{5,24}$/i.test(keyword)) return '"' + keyword + '"';
+  if (isBookingCode(keyword)) return '"' + keyword + '"';
   const provider = providerQuery(keyword);
   const terms = staysOnly ? stays : travel;
   const words = keyword.match(/[\p{L}\p{N}-]+/gu) ?? [];
   const filters = [
+    ...(places?.length
+      ? ["{" + places.map((name) => '"' + name + '"').join(" ") + "}"]
+      : []),
     ...(provider
       ? [provider]
       : [
           ...words.map((word) => '"' + word + '"'),
-          "{" + terms.join(" ") + "}",
+          ...(!places?.length ? ["{" + terms.join(" ") + "}"] : []),
         ]),
     "{" +
       bookingSignals.join(" ") +
-      ' "confirmation code" "confirmation number" "booking reference" "booking ID" "reservation number" "record locator" "check-out"}',
-    "-category:promotions -subject:canceled -subject:cancelled -subject:cancellation -subject:newsletter -subject:deals -subject:survey -subject:feedback",
+      ' "confirmation code" "confirmation number" "booking reference" "booking ID" "reservation number" "record locator" "trip ID" "check-out"' +
+      (places?.length
+        ? ' "check-in" "reservation confirmed" "pickup time" "rental agreement" "lift ticket" "ski pass" "ticket holder" subject:tickets subject:voucher'
+        : "") +
+      "}",
+    '-category:promotions -subject:canceled -subject:cancelled -subject:cancellation -subject:newsletter -subject:deals -subject:survey -subject:feedback -subject:"would you recommend" -subject:"rate your" -subject:"price drops"',
   ];
   return filters.join(" ");
+}
+
+// Only skip mail we can rule out from its subject alone. A generic subject
+// like "Welcome" can still have real check-in and check-out dates in the body.
+function skipSubject(subject: string) {
+  return (
+    !subject ||
+    /\b(cancelled|canceled|verification code|password reset|cancellation|deals?|newsletter|sale|promo code|save up to|price (alerts?|drops?)|book now|special offers?|bonus points|password|sign.in|transfer confirmation|account confirmation|membership confirmation|subscription confirmation|appointment reminder|applying|score changed|would you recommend|how was your|rate your|review your|leave a review|write a review|share your experience|feedback|survey|tell us about your|review reminder)\b|%\s*off/i.test(
+      subject,
+    )
+  );
 }
 
 // Gmail can match travel words in footers. Require independent evidence
@@ -413,30 +419,34 @@ function bookingKind(
   text: string,
   body: string,
   evidence: { reference: string; datedStay: boolean },
-  staysOnly: boolean,
 ) {
   const { reference, datedStay } = evidence;
   if (
-    (!datedStay && /\b(order|payment) confirmation\b/i.test(subject)) ||
-    /\b(cancelled|canceled|verification code|password reset)\b/i.test(text) ||
-    /\b(cancellation|deals?|newsletter|sale|promo code|save up to|price (alerts?|drops?)|book now|special offers?|bonus points|password|sign.in|transfer confirmation|account confirmation|membership confirmation|subscription confirmation|appointment reminder|applying|score changed)\b|%\s*off/i.test(
-      subject,
-    )
-  )
-    return;
-  // Post-trip feedback emails often repeat the original booking number.
-  if (
-    /\b(would you recommend|how was your|rate your|review your|leave a review|write a review|share your experience|feedback|survey|tell us about your|review reminder)\b/i.test(
-      subject,
-    )
+    skipSubject(subject) ||
+    (!datedStay &&
+      /\b(order|payment) confirmation\b/i.test(subject) &&
+      !(
+        reference &&
+        /\b(museums?|lift tickets?|ski pass(?:es)?|flights?|tours?|excursions?)\b/i.test(
+          subject,
+        )
+      )) ||
+    /\b(verification code|password reset|cancell?ed)\b/i.test(
+      text.replace(/\bif (?:you )?cancell?ed\b/gi, ""),
+    ) ||
+    (/\bonline activity confirmation\b/i.test(subject) &&
+      !/\b(?:tour date|ticket holder|lift tickets?|ski pass(?:es)?|excursion|meeting point)\b/i.test(
+        text + " " + body,
+      ))
   )
     return;
   const site = staySender(sender);
   const kind = classify(subject, text, body, sender, site, datedStay);
   const lodging = kind === "Airbnb" || kind === "Hotel";
-  if (staysOnly && !lodging) return;
   const travelContext =
     kind !== "Other" ||
+    (reference &&
+      /\b(?:reservation|booking) (?:is )?confirmed\b/i.test(subject)) ||
     /\b(train|rail|amtrak|cruise|ferry|bus|expedia|priceline|itinerary|your trip|your stay|accommodation|lodge|resort|vacasa|travel)\b/i.test(
       sender + " " + text,
     );
@@ -500,22 +510,40 @@ function bookingReference(text: string) {
     /\[(?:booking|reservation)\s+#?([a-z0-9-]{5,24})\]/i,
   );
   const labeled = text.match(
-    /\b(?:(?:confirmation|booking|reservation)\s*(?:code|number|reference|no\.?|ID)|record locator|PNR)[: #]+([a-z0-9-]{5,24})\b/i,
+    /\b(?:(?:confirmation|booking|reservation)\s*(?:code|number|reference|no\.?|ID)|trip ID|record locator|PNR)[: #]+([a-z0-9-]{5,24})\b/i,
   );
   const numbered = text.match(
     /\b(?:confirmation|booking|reservation)\s*#\s*([a-z0-9-]{5,24})\b/i,
   );
-  return bracket?.[1] ?? labeled?.[1] ?? numbered?.[1] ?? "";
+  const code = bracket?.[1] ?? labeled?.[1] ?? numbered?.[1] ?? "";
+  return /^(pending|unknown|unavailable|confirmed|number|details)$/i.test(code)
+    ? ""
+    : code;
+}
+
+function header(msg: Message, name: string) {
+  return (
+    msg.payload?.headers
+      ?.find((h) => h.name.toLowerCase() === name)
+      ?.value.trim() ?? ""
+  );
+}
+
+async function sourceHash(id: string) {
+  const hash = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(id),
+  );
+  return Array.from(new Uint8Array(hash), (x) =>
+    x.toString(16).padStart(2, "0"),
+  ).join("");
 }
 
 async function parseBooking(
   msg: Message,
-  staysOnly: boolean,
+  source_hash: string,
 ): Promise<Booking | undefined> {
-  const header = (name: string) =>
-    msg.payload?.headers?.find((h) => h.name.toLowerCase() === name)?.value ??
-    "";
-  const name = header("subject").trim();
+  const name = header(msg, "subject");
   const text = name + " " + (msg.snippet ?? "");
   if (!name) return;
   const links: string[] = [];
@@ -532,27 +560,16 @@ async function parseBooking(
   );
   const checkout = findDate(out?.[1] ?? "");
   const datedStay = Boolean(checkIn && checkout > date);
-  const match = bookingKind(
-    name,
-    header("from"),
-    text,
-    body,
-    { reference, datedStay },
-    staysOnly,
-  );
+  const match = bookingKind(name, header(msg, "from"), text, body, {
+    reference,
+    datedStay,
+  });
   if (!match) return;
   const { kind, provider } = match;
   const stay = kind === "Airbnb" || kind === "Hotel";
   const details = extractDetails(body, links, stay);
   if (provider) details.provider = provider;
   if (stay && checkout > date) details.checkout = checkout;
-  const hash = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(msg.id),
-  );
-  const source_hash = Array.from(new Uint8Array(hash), (x) =>
-    x.toString(16).padStart(2, "0"),
-  ).join("");
   return {
     name:
       name.replace(/^(?:(?:re|fw|fwd):\s*)+/i, "").slice(0, 120) ||
@@ -566,72 +583,129 @@ async function parseBooking(
   };
 }
 
+// One cursor per query. A successful ID is only marked complete after its
+// read finishes, even if another request in the same batch fails.
+export class GmailSearch {
+  completed = new Set<string>();
+  pages = new Set<string>();
+  pageToken = "";
+  page?: { ids: string[]; next: string };
+  screened = 0;
+  rejected = 0;
+  needsBody = new Set<string>();
+}
+
+type Options = {
+  keyword: string;
+  staysOnly: boolean;
+  places?: string[];
+  cursor?: GmailSearch;
+  // Parsed fields only. Never hold raw messages or bodies between searches.
+  cache?: Map<string, Booking | undefined>;
+  saved?: Booking[];
+  onPause?: (seconds: number) => void;
+};
+
 export async function* discover(
   token: string,
   signal: AbortSignal,
-  options: { keyword: string; staysOnly: boolean },
+  options: Options,
 ) {
-  async function get<T>(
-    suffix: string,
-    params: Record<string, string>,
-  ): Promise<T> {
-    const response = await fetch(
-      "https://gmail.googleapis.com/gmail/v1/users/me/messages" +
-        suffix +
-        "?" +
-        new URLSearchParams(params),
-      {
-        headers: { Authorization: "Bearer " + token },
-        cache: "no-store",
-        signal,
-      },
-    );
-    if (!response.ok) throw await gmailError(response, Boolean(suffix));
-    return response.json();
+  const query = bookingQuery(
+    options.keyword,
+    options.staysOnly,
+    options.places,
+  );
+  const cursor = options.cursor ?? new GmailSearch();
+  const saved = new Map(options.saved?.map((r) => [r.source_hash, r]));
+  const cache = options.cache;
+  const get = <T>(id: string, params: Record<string, string>) =>
+    getGmail<T>(token, signal, id, params, options.onPause);
+  async function read(id: string, screen: boolean) {
+    const hash = await sourceHash(id);
+    if (saved.has(hash)) return saved.get(hash);
+    if (cache?.has(hash)) return cache.get(hash);
+    // With large, noisy result sets, screen cheap headers first. Stop
+    // screening when fewer than one third are rejected (20 vs 60 units).
+    if (
+      screen &&
+      !cursor.needsBody.has(id) &&
+      (cursor.screened < 15 || cursor.rejected * 3 >= cursor.screened)
+    ) {
+      const meta = await get<Message>(id, {
+        format: "metadata",
+        fields: "id,payload(headers)",
+      });
+      cursor.screened++;
+      if (!meta || skipSubject(header(meta, "subject"))) {
+        cursor.rejected++;
+        cache?.set(hash, undefined);
+        return;
+      }
+      cursor.needsBody.add(id);
+    }
+    const message = await get<Message>(id, {
+      format: "full",
+      fields: "id,internalDate,snippet,payload",
+    });
+    const result = message ? await parseBooking(message, hash) : undefined;
+    cursor.needsBody.delete(id);
+    cache?.set(hash, result);
+    return result;
   }
-  const query = bookingQuery(options.keyword, options.staysOnly);
-  const seen = new Set<string>();
-  const pages = new Set<string>();
-  let pageToken: string | undefined;
-  let checked = 0;
-  do {
-    if (pageToken) {
-      if (pages.has(pageToken))
+
+  for (;;) {
+    if (!cursor.page) {
+      const pageToken = cursor.pageToken;
+      if (cursor.pages.has(pageToken))
         throw new Error(
           "Gmail repeated a page. Search again to check the remaining emails.",
         );
-      pages.add(pageToken);
-    }
-    const list: { messages?: { id: string }[]; nextPageToken?: string } =
-      await get("", {
+      const list = await get<{
+        messages?: { id: string }[];
+        nextPageToken?: string;
+      }>("", {
         q: query,
-        maxResults: "30",
+        maxResults: "200",
         fields: "messages(id),nextPageToken",
         ...(pageToken ? { pageToken } : {}),
       });
-    const ids = [];
-    for (const { id } of list.messages ?? []) {
-      if (seen.has(id)) continue;
-      seen.add(id);
-      ids.push(id);
-    }
-    for (let i = 0; i < ids.length; i += 5) {
-      const batch = await Promise.all(
-        ids.slice(i, i + 5).map(async (id) => {
-          const message = await get<Message>("/" + encodeURIComponent(id), {
-            format: "full",
-            fields: "id,internalDate,snippet,payload",
-          });
-          return parseBooking(message, options.staysOnly);
-        }),
-      );
-      checked += batch.length;
-      yield {
-        candidates: batch.filter((booking) => booking !== undefined),
-        checked,
+      if (!list) throw new Error("Gmail didn't return a search page.");
+      cursor.pages.add(pageToken);
+      const ids = new Set(list.messages?.map((m) => m.id));
+      cursor.page = {
+        ids: Array.from(ids).filter((id) => !cursor.completed.has(id)),
+        next: list.nextPageToken ?? "",
       };
     }
-    // Empty pages and pages of duplicate IDs can still have older matches.
-    pageToken = list.nextPageToken;
-  } while (pageToken);
+    const page = cursor.page;
+    const screen = page.ids.length + cursor.completed.size >= 50;
+    while (page.ids.length) {
+      signal.throwIfAborted();
+      const ids = page.ids.slice(0, 3);
+      const results = await Promise.allSettled(
+        ids.map((id) => read(id, screen)),
+      );
+      const candidates: Booking[] = [];
+      for (const [i, result] of results.entries()) {
+        if (result.status === "rejected") continue;
+        cursor.completed.add(ids[i]);
+        const item = result.value;
+        if (
+          item &&
+          (!options.staysOnly ||
+            item.kind === "Hotel" ||
+            item.kind === "Airbnb")
+        )
+          candidates.push(item);
+      }
+      page.ids = page.ids.filter((id) => !cursor.completed.has(id));
+      yield { candidates, checked: cursor.completed.size };
+      const failure = results.find((x) => x.status === "rejected");
+      if (failure) throw failure.reason;
+    }
+    if (!page.next) break;
+    cursor.pageToken = page.next;
+    cursor.page = undefined;
+  }
 }

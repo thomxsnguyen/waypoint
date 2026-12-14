@@ -1,5 +1,6 @@
 import { test, expect } from "./fixtures/test";
 import { openTrip } from "./fixtures/trip";
+import { tripPlaces } from "../lib/gmail";
 
 test.beforeEach(async ({ page }) => {
   await page.route("https://accounts.google.com/gsi/client", (route) =>
@@ -119,6 +120,7 @@ test("only reviewed Gmail bookings persist and repeat imports skip saved message
   const card = page.getByRole("region", { name: "Your bookings" });
   async function scan() {
     await card.getByText("Import from Gmail").click();
+    await card.getByLabel("Booking search").selectOption("all");
     await card
       .getByRole("button", { name: /Connect Gmail|Search Gmail/ })
       .click();
@@ -762,3 +764,92 @@ for (const stopped of [true, false]) {
     }
   });
 }
+
+test("This trip searches destination text and nearby stays and keeps unrelated notices out", async ({
+  page,
+}) => {
+  const searches: string[] = [];
+  const mail = [
+    [
+      "Welcome to the Juniper Suite",
+      "Check-in: Nov 20, 2026. Check-out: Nov 22, 2026. Property address: 123 Sample Road, June Lake, CA 93529",
+    ],
+    [
+      "Your Online Activity Confirmation",
+      "Security settings updated on your Mammoth Lakes account.",
+    ],
+    [
+      "Travel Reservation Center Trip ID # 1030857317",
+      "Hotel name: Mammoth Lakes Lodge. Check-in: Oct 16, 2026.",
+    ],
+    [
+      "Order confirmation for your lift tickets",
+      "Mammoth Mountain. Confirmation code: SKI777. Ticket holder: Test Guest",
+    ],
+    [
+      "Mammoth Lakes hotel deals",
+      "Book your stay. Check-in: May 1, 2027. Check-out: May 4, 2027.",
+    ],
+  ];
+  await page.route("https://gmail.googleapis.com/**", async (route) => {
+    const url = new URL(route.request().url());
+    const id = url.pathname.split("/").pop()!;
+    if (id === "messages") {
+      searches.push(url.searchParams.get("q")!);
+      return route.fulfill({
+        json: { messages: mail.map((_, i) => ({ id: String(i) })) },
+      });
+    }
+    const [subject, body] = mail[Number(id)];
+    return route.fulfill({
+      json: {
+        id,
+        payload: {
+          headers: [{ name: "Subject", value: subject }],
+          mimeType: "text/plain",
+          body: { data: Buffer.from(body).toString("base64url") },
+        },
+      },
+    });
+  });
+  const card = page.getByRole("region", { name: "Your bookings" });
+  await card.getByText("Import from Gmail").click();
+  await expect(card.getByLabel("Booking search")).toHaveValue("trip");
+  await expect(card).toContainText("June Lake");
+  await card.getByRole("button", { name: "Connect Gmail" }).click();
+  await expect(card.getByRole("status")).toContainText(
+    "5 emails checked · 3 new bookings",
+  );
+  expect(searches[0]).toContain('{"Mammoth Lakes" "Mammoth" "June Lake"}');
+  expect(searches[0]).not.toMatch(/after:|before:|subject:"Mammoth/);
+  await expect(
+    card.getByRole("checkbox", { name: /Juniper Suite/ }),
+  ).toBeVisible();
+  await expect(
+    card.getByRole("checkbox", { name: /lift tickets/ }),
+  ).toBeVisible();
+  await expect(
+    card.getByText(/Online Activity Confirmation|hotel deals/),
+  ).toHaveCount(0);
+  await card
+    .getByRole("checkbox", { name: /Travel Reservation Center/ })
+    .check();
+  await card.getByText("Edit details").click();
+  await expect(card.getByLabel("Confirmation reference")).toHaveValue(
+    "1030857317",
+  );
+  await card.getByLabel("Booking search").selectOption("all");
+  await card.getByRole("button", { name: "Search Gmail" }).click();
+  await expect.poll(() => searches.length).toBe(2);
+  expect(searches[1]).not.toContain("Mammoth");
+});
+
+test("quote only place names, keep other trip stops, ignore duplicate cities", () => {
+  expect(
+    tripPlaces("Montréal, QC", [
+      "Montréal",
+      "Québec City",
+      'Blue" OR in:trash',
+    ]),
+  ).toEqual(["Montréal", "Québec City", "Blue OR in trash"]);
+});
