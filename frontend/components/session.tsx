@@ -8,6 +8,7 @@ import {
   useClerk,
 } from "@clerk/nextjs";
 import { AssistantEntry } from "./assistant-entry";
+import { Brand } from "@/components/brand";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { APIContext, APIError, request } from "@/lib/api";
@@ -15,12 +16,7 @@ import { APIContext, APIError, request } from "@/lib/api";
 function Header({ account }: { account?: ReactNode }) {
   return (
     <header className="topbar">
-      <Link className="brand" href="/trips">
-        <span className="brand-mark" aria-hidden="true">
-          ↗
-        </span>
-        waypoint<span className="brand-dot">.</span>
-      </Link>
+      <Brand href="/trips" />
       <div className="topbar-right">
         <nav aria-label="Main navigation" className="workspace-controls">
           <Link href="/">Home</Link>

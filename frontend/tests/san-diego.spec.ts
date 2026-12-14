@@ -1,3 +1,4 @@
+import { openTrip } from "./fixtures/trip";
 import { test, expect } from "@playwright/test";
 
 import { mapsScript } from "./fixtures/maps";
@@ -10,17 +11,13 @@ test("schedule five San Diego venues directly from discovery", async ({
   );
   await page.goto("/trips");
   await page.getByRole("button", { name: "Sign in as traveler A" }).click();
-  await page.getByRole("button", { name: "New trip" }).click();
-  for (const [label, value] of [
-    ["Trip name", "San Diego day"],
-    ["Destination", "San Diego"],
-    ["Start date", "2026-12-12"],
-    ["End date", "2026-12-12"],
-    ["Time zone", "America/Los_Angeles"],
-  ]) {
-    await page.getByLabel(label, { exact: true }).fill(value);
-  }
-  await page.getByRole("button", { name: "Create trip", exact: true }).click();
+  await openTrip(page, {
+    name: "San Diego day",
+    destination: "San Diego",
+    start_date: "2026-12-12",
+    end_date: "2026-12-12",
+    timezone: "America/Los_Angeles",
+  });
   await page.getByRole("link", { name: "Trip planner" }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(

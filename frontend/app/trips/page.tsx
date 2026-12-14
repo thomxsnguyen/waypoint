@@ -1,18 +1,15 @@
 "use client";
 import { DestinationPhoto } from "@/components/destination-photo";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useResource } from "@/lib/api";
 import { tripLength } from "@/lib/landing-plan";
 import { dateLabel, tripStatus } from "@/lib/dates";
 import type { Trip } from "@/lib/types";
-import { ErrorMessage, Modal } from "@/components/ui";
+import { ErrorMessage } from "@/components/ui";
 import { AssistantEntry } from "@/components/assistant-entry";
-import { TripForm } from "@/components/trip-form";
 export default function Trips() {
   const [offset, setOffset] = useState(0);
-  const [create, setCreate] = useState(false);
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All trips");
@@ -30,7 +27,6 @@ export default function Trips() {
     (Trip & { planned_days?: number })[]
   >(`/api/v1/trips?${params}`);
   const visible = data || [];
-  const router = useRouter();
   return (
     <main className="container">
       <div className="page-heading">
@@ -39,22 +35,32 @@ export default function Trips() {
           <h1>My trips</h1>
           <p className="muted">From the first idea to your last day away.</p>
         </div>
-        <button onClick={() => setCreate(true)}>＋ New trip</button>
+        <Link className="button" href="/plan">
+          ＋ New trip
+        </Link>
       </div>
-      <div className="trip-tools">
+      <div className="trip-tools" role="search">
         <label>
-          Find a trip
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <circle cx="10.5" cy="10.5" r="7" />
+            <path d="m16 16 5 5" />
+          </svg>
           <input
             type="search"
+            aria-label="Find a trip"
             maxLength={200}
-            placeholder="Trip name or destination"
+            placeholder="Search by trip or destination"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
         <label>
-          Travel dates
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <rect x="3" y="5" width="18" height="16" rx="3" />
+            <path d="M7 3v4m10-4v4M3 11h18" />
+          </svg>
           <select
+            aria-label="Travel dates"
             value={status}
             onChange={(e) => {
               setOffset(0);
@@ -82,7 +88,9 @@ export default function Trips() {
           </span>
           <h2>Where will you go next?</h2>
           <p>Create a trip, collect your favorite places, and make a plan.</p>
-          <button onClick={() => setCreate(true)}>Plan your first trip</button>
+          <Link className="button" href="/plan">
+            Plan your first trip
+          </Link>
         </section>
       ) : (
         <>
@@ -158,14 +166,6 @@ export default function Trips() {
         </div>
       )}
       <AssistantEntry trips={data || []} refresh={reload} />
-      {create && (
-        <Modal title="A new adventure" onClose={() => setCreate(false)}>
-          <TripForm
-            onCancel={() => setCreate(false)}
-            onSaved={(trip) => router.push(`/trips/${trip.id}`)}
-          />
-        </Modal>
-      )}
     </main>
   );
 }

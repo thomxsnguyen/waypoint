@@ -1,8 +1,9 @@
 "use client";
 import { useDepartureCity } from "@/components/departure-location";
+import { Brand } from "@/components/brand";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { json, request } from "@/lib/api";
 import { planKey, type PlanBrief } from "@/lib/landing-plan";
 import "../landing.css";
@@ -12,7 +13,8 @@ type Turn = { speaker: "Waypoint" | "You"; text: string };
 const openingQuestion = "Where would you like to go?";
 const openingHint = "A city, a country, or even a rough idea is enough.";
 const greeting = `${openingQuestion} ${openingHint}`;
-const reviewQuestion = "Ready to build your itinerary, or would you like to change anything?";
+const reviewQuestion =
+  "Ready to build your itinerary, or would you like to change anything?";
 
 function PlannerQuestion({ text }: { text: string }) {
   if (text.startsWith(openingQuestion)) {
@@ -46,10 +48,6 @@ export default function Planner() {
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
-  const bottom = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (turns.length > 1) bottom.current?.scrollIntoView({ block: "nearest" });
-  }, [turns, busy]);
   async function send(e: FormEvent) {
     e.preventDefault();
     const message = draft.trim();
@@ -162,9 +160,7 @@ export default function Planner() {
   return (
     <main className="wp-landing chat-page">
       <nav className="land-nav">
-        <Link className="land-logo" href="/">
-          waypoint<span>.</span>
-        </Link>
+        <Brand />
         <Link href="/trips">My trips ↗</Link>
       </nav>
       <section className="travel-chat">
@@ -179,28 +175,17 @@ export default function Planner() {
           <>
             <div
               className="travel-thread"
-              role="log"
-              aria-label="Planner conversation"
+              aria-live="polite"
+              aria-atomic="true"
             >
-              {turns.map((turn, i) => (
-                <div
-                  key={i}
-                  className="travel-message"
-                  data-speaker={turn.speaker}
-                >
-                  {turn.speaker === "Waypoint" && i === turns.length - 1 ? (
-                    <PlannerQuestion text={turn.text} />
-                  ) : (
-                    <>
-                      <small>{turn.speaker}</small>
-                      <p>{turn.text}</p>
-                    </>
-                  )}
+              {!busy && (
+                <div key={turns.length} className="travel-message">
+                  <PlannerQuestion text={turns[turns.length - 1].text} />
                 </div>
-              ))}
+              )}
               {busy && (
                 <p className="travel-thinking" role="status">
-                  Waypoint is thinking
+                  Preparing your next question
                   <span aria-hidden="true">
                     <i />
                     <i />
@@ -208,7 +193,6 @@ export default function Planner() {
                   </span>
                 </p>
               )}
-              <div ref={bottom} />
             </div>
             {error && <p role="alert">{error}</p>}
             {ready && (

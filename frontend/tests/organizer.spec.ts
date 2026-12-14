@@ -1,16 +1,17 @@
+import { openTrip } from "./fixtures/trip";
 import { expect, test } from "@playwright/test";
 test("organizer persists across reload, searches the trip destination and exports the itinerary", async ({
   page,
 }) => {
   await page.goto("/trips");
   await page.getByRole("button", { name: "Sign in as traveler A" }).click();
-  await page.getByRole("button", { name: "New trip" }).click();
-  await page.getByLabel("Trip name").fill("Travel management");
-  await page.getByLabel("Destination", { exact: true }).fill("Tokyo");
-  await page.getByLabel("Start date").fill("2026-12-02");
-  await page.getByLabel("End date").fill("2026-12-03");
-  await page.getByLabel("Time zone").fill("Asia/Tokyo");
-  await page.getByRole("button", { name: "Create trip", exact: true }).click();
+  await openTrip(page, {
+    name: "Travel management",
+    destination: "Tokyo",
+    start_date: "2026-12-02",
+    end_date: "2026-12-03",
+    timezone: "Asia/Tokyo",
+  });
   await page.getByRole("link", { name: "Organizer" }).click();
   await page.getByLabel("Budget (USD)").fill("100");
   await page.getByRole("button", { name: "Set budget" }).click();
@@ -22,8 +23,12 @@ test("organizer persists across reload, searches the trip destination and export
   await page.getByLabel("Reservation name").fill("Night flight");
   await page.getByLabel("Date", { exact: true }).fill("2026-12-02");
   await page.getByRole("button", { name: "Add reservation" }).click();
-  await expect(page.getByRole("heading",{name:"Packing list"})).toHaveCount(0);
-  await expect(page.getByRole("heading",{name:"Additional destinations"})).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Packing list" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("heading", { name: "Additional destinations" }),
+  ).toHaveCount(0);
   await page.reload();
   await expect(page.getByText(/Night flight/)).toBeVisible();
   await expect(page.getByText(/Lunch · Food/)).toBeVisible();

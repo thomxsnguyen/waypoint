@@ -1,8 +1,8 @@
-import Link from "next/link";
+import { Brand } from "@/components/brand";
 export default function Privacy() {
   return (
     <main className="container legal">
-      <Link href="/trips">← Waypoint</Link>
+      <Brand href="/trips" />
       <h1>Privacy</h1>
       <p>
         Waypoint stores an authentication account identifier, your trips, saved

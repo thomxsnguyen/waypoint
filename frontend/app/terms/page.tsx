@@ -1,8 +1,9 @@
+import { Brand } from "@/components/brand";
 import Link from "next/link";
 export default function Terms() {
   return (
     <main className="container legal">
-      <Link href="/trips">← Waypoint</Link>
+      <Brand href="/trips" />
       <h1>Terms of use</h1>
       <p>
         Waypoint helps you organize personal travel plans. You control your

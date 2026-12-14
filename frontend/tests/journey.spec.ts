@@ -1,3 +1,4 @@
+import { openTrip } from "./fixtures/trip";
 import { test, expect } from "@playwright/test";
 import { mapsScript } from "./fixtures/maps";
 test.beforeEach(async ({ page }) => {
@@ -25,14 +26,14 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   });
   await page.goto("/trips");
   await page.getByRole("button", { name: "Sign in as traveler A" }).click();
-  await page.getByRole("button", { name: "New trip" }).click();
-  await page.getByLabel("Trip name").fill(tripName);
-  await page.getByLabel("Destination", { exact: true }).fill("Tokyo, Japan");
-  await page.getByLabel("Start date").fill("2026-11-12");
-  await page.getByLabel("End date").fill("2026-11-16");
-  await page.getByLabel("Time zone").fill("Asia/Tokyo");
-  await page.getByLabel("Description").fill("Food and museums");
-  await page.getByRole("button", { name: "Create trip", exact: true }).click();
+  await openTrip(page, {
+    name: tripName,
+    destination: "Tokyo, Japan",
+    start_date: "2026-11-12",
+    end_date: "2026-11-16",
+    timezone: "Asia/Tokyo",
+    description: "Food and museums",
+  });
   await expect(page.getByRole("heading", { name: tripName })).toBeVisible();
   const tripURL = page.url();
   await expect(page.getByText("Food and museums")).toBeVisible();
@@ -226,4 +227,29 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await page.getByRole("button", { name: "Delete permanently" }).click();
   await expect(page.getByRole("heading", { name: "My trips" })).toBeVisible();
   await expect(page.getByRole("heading", { name: tripName })).toHaveCount(0);
+});
+
+test("New trip asks one question at a time", async ({ page }) => {
+  await page.goto("/trips");
+  await page.getByRole("button", { name: "Sign in as traveler A" }).click();
+  await page.getByRole("link", { name: "New trip" }).click();
+  await expect(page).toHaveURL(/\/plan$/);
+  await page.route("**/api/v1/planner-chat", (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          brief: { destination: "Kyoto" },
+          question: "When are you leaving?",
+          ready: false,
+        },
+      },
+    }),
+  );
+  await page.getByLabel("Message Waypoint").fill("Kyoto");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(
+    page.getByRole("heading", { name: "When are you leaving?" }),
+  ).toBeVisible();
+  await expect(page.getByText("Kyoto", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Where would you like to go?")).toHaveCount(0);
 });

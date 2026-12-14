@@ -1,3 +1,4 @@
+import { Brand } from "@/components/brand";
 import Link from "next/link";
 import DestinationGallery from "./destination-gallery";
 import "./landing.css";
@@ -6,9 +7,7 @@ export default function Home() {
   return (
     <main className="wp-landing journal">
       <nav className="land-nav">
-        <Link className="land-logo" href="/">
-          waypoint<span>.</span>
-        </Link>
+        <Brand />
         <div>
           <Link href="/trips">My trips ↗</Link>
         </div>
@@ -30,15 +29,6 @@ export default function Home() {
         </div>
         <DestinationGallery />
       </section>
-      <footer className="land-footer">
-        <Link className="land-logo" href="/">
-          waypoint<span>.</span>
-        </Link>
-        <div>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
-        </div>
-      </footer>
     </main>
   );
 }

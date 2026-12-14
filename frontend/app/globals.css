@@ -1173,8 +1173,57 @@ footer a {
 }
 .container h1 {font-size: clamp(2rem, 4vw, 3rem);}
 .container .overview-hero h2, .container .section-heading h2 {font-size: clamp(1.5rem, 3vw, 2.2rem);}
-.trip-tools {display:flex; flex-wrap:wrap; gap:1rem; margin-block:1rem;}
-.trip-tools label {flex:1 1 12rem;}
+.trip-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 13rem;
+  align-items: center;
+  margin: 1.25rem 0 2rem;
+  padding: .45rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+  box-shadow: 0 4px 16px #2158400a;
+}
+.trip-tools label {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0 1rem;
+  border-radius: 2rem;
+}
+.trip-tools label + label {
+  box-shadow: -1px 0 var(--line);
+  border-radius: 0 2rem 2rem 0;
+}
+.trip-tools svg {
+  flex: none;
+  width: 1.25rem;
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.trip-tools input, .trip-tools select {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: .7rem 0;
+  border: 0;
+  background: transparent;
+  font: 500 1rem/1.5 Inter, system-ui, sans-serif;
+  color: var(--ink);
+}
+.trip-tools select { cursor: pointer; }
+.trip-tools label:focus-within { background: var(--pale); }
+.trip-tools :is(input, select):focus-visible { outline: none; box-shadow: none; }
+.trip-tools:focus-within { border-color: var(--green); }
+@media (max-width: 580px) {
+  .trip-tools { grid-template-columns: 1fr; border-radius: 1.25rem; }
+  .trip-tools label { padding: 0 .65rem; border-radius: .8rem; }
+  .trip-tools label + label { box-shadow: 0 -1px var(--line); border-radius: .8rem; }
+}
 .workspace-controls {display:flex; align-items:center; flex-wrap:wrap; gap:1rem; margin-block:.75rem;}
 .scenario {padding:1rem; margin-block:1.25rem;}
 summary {cursor:pointer; font-weight:600; padding-block:.5rem;}

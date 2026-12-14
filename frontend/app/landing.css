@@ -8,17 +8,14 @@
   font-family: Inter, system-ui, Arial, sans-serif;
 }
 .land-nav,
-.land-footer,
 .land-nav div,
-.land-footer div,
 .land-hero figcaption {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
 }
-.land-nav,
-.land-footer {
+.land-nav {
   max-width: 94rem;
   margin: auto;
   padding: 1.15rem 0;
@@ -26,13 +23,6 @@
   font-size: 0.92rem;
   font-weight: 600;
 }
-.land-logo {
-  font-size: 2rem;
-  letter-spacing: -0.09em;
-  line-height: 1;
-  font-weight: 800;
-}
-.land-logo span,
 .land-hero em,
 .land-intro em {
   color: var(--orange);
@@ -79,7 +69,7 @@
 }
 .land-photo img {
   object-fit: cover;
-  object-position: center 52%;
+  object-position: center;
   opacity: 0;
 }
 .land-photo img[data-current="true"] {
@@ -236,13 +226,6 @@
   justify-self: end;
   background: var(--orange);
 }
-.land-footer {
-  background: transparent;
-  border-top: 1px solid #a8ac9e;
-  border-bottom: 0;
-  padding: 1.75rem 0 5rem;
-  color: var(--carbon);
-}
 @media (max-width: 760px) {
   .land-hero,
   .land-planner {
@@ -296,11 +279,6 @@
   html:has(.wp-landing) {
     scroll-behavior: smooth;
   }
-}
-.land-footer div {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.4rem 1rem;
 }
 .wp-landing {
   --carbon: #232c27;
@@ -543,22 +521,10 @@
   color: var(--muted);
   font-size: clamp(1rem, 1.6vw, 1.125rem);
 }
-.travel-message small {
-  color: var(--green);
-  font-size: 0.77rem;
-  font-weight: 650;
-}
 .travel-message p {
   margin: 0.22rem 0 0;
   line-height: 1.55;
   overflow-wrap: anywhere;
-}
-.travel-message[data-speaker="You"] {
-  margin-left: auto;
-  background: var(--pale);
-  border-radius: 12px 12px 2px 12px;
-  padding: 0.65rem 1rem;
-  width: fit-content;
 }
 .travel-composer {
   display: flex;
@@ -598,6 +564,7 @@
 }
 .travel-thinking {
   display: flex;
+  justify-content: center;
   align-items: baseline;
   gap: 0.25rem;
   color: var(--green);
@@ -668,19 +635,12 @@
     animation-duration: 480ms;
     scroll-behavior: smooth;
   }
-  .travel-message:first-child {
-    animation: none;
-  }
   .travel-chat > .departure-hint,
   .travel-composer {
     animation-delay: 140ms;
   }
   .travel-composer:focus-within {
     animation: none;
-  }
-  .travel-message[data-speaker="You"] {
-    --arrival-distance: 5px;
-    animation-duration: 220ms;
   }
   .travel-thinking i {
     animation: planner-thinking 1.35s ease-in-out infinite;
