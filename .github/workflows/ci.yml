@@ -58,17 +58,19 @@ jobs:
         working-directory: frontend
         run: |
           if grep -R -l 'e2e-user-a\|Sign in as traveler A' .next/server .next/static; then exit 1; fi
-      - name: Install test browser
+      - name: Install test browsers
         working-directory: frontend
         run: npx playwright install --with-deps chromium firefox webkit
       - name: Browser journey
         working-directory: frontend
-        run: npm run test:e2e
+        run: |
+          npm run test:e2e
+          QA_NO_GMAIL=1 QA_RUN=unconfigured npm run test:e2e
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: browser-test-results
-          path: qa-evidence/runs/regression/
+          path: qa-evidence/runs/
 
   infrastructure:
     runs-on: ubuntu-latest

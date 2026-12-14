@@ -254,3 +254,67 @@ test("slow dashboard, rejected session and offline retry preserve the trip", asy
   await button(page, "Try again").click();
   await expect(page.getByRole("heading", { name: tokyo.name })).toBeVisible();
 });
+
+test("the initial search debounce cannot reverse a rapid page change", async ({
+  page,
+}) => {
+  // Freeze the first quarter second of the dashboard even on a slow CI runner.
+  await page.clock.install({ time: new Date("2026-10-02T12:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-10-02T12:01:00Z"));
+  const offsets: number[] = [];
+  await page.route("**/api/v1/trips?*", (route) => {
+    const offset = Number(
+      new URL(route.request().url()).searchParams.get("offset"),
+    );
+    offsets.push(offset);
+    return route.fulfill({
+      json: {
+        data: Array.from({ length: offset ? 1 : 50 }, (_, i) => ({
+          ...tokyo,
+          id: String(i + offset),
+          name: "Trip " + (i + offset + 1),
+        })),
+      },
+    });
+  });
+  await login(page);
+  const next = page.getByRole("button", { name: "Next", exact: true });
+  const last = page.getByRole("heading", { name: "Trip 51", exact: true });
+  await next.click();
+  await expect(last).toBeVisible();
+  await page.getByRole("button", { name: "Previous" }).click();
+  await next.click();
+  await expect(last).toBeVisible();
+  await page.clock.runFor(300);
+  await expect(last).toBeVisible({ timeout: 2000 });
+  expect(offsets.slice(-3)).toEqual([50, 0, 50]);
+});
+
+test("overview links open the selected day, discovery and main navigation", async ({
+  page,
+}) => {
+  const trip = await create(page);
+  await login(page, "/trips/" + trip.id);
+  await page
+    .getByRole("link", { name: /02.*A day full of possibility/ })
+    .click();
+  const dayTwo = page.getByRole("button", { name: /Day 2 ·/ });
+  await expect(dayTwo).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(dayTwo).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: "Overview", exact: true }).click();
+  await page.getByRole("link", { name: /Find your next stop/ }).click();
+  await expect(page).toHaveURL(/itinerary#discover$/);
+  await expect(
+    page.getByRole("searchbox", { name: /Search places/ }),
+  ).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Home" })
+    .click();
+  await page.getByRole("link", { name: /Start planning/ }).click();
+  await page.getByRole("link", { name: /waypoint/i }).click();
+  await expect(
+    page.getByRole("heading", { name: /Less planning/ }),
+  ).toBeVisible();
+});

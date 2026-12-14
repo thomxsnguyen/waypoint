@@ -14,12 +14,14 @@ export default function Trips() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All trips");
   useEffect(() => {
+    const term = query.trim();
+    if (term === search) return;
     const timer = setTimeout(() => {
-      setSearch(query.trim());
+      setSearch(term);
       setOffset(0);
     }, 250);
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query, search]);
   const params = new URLSearchParams({ offset: String(offset) });
   if (search) params.set("q", search);
   if (status !== "All trips") params.set("status", status);
