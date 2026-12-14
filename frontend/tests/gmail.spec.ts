@@ -256,3 +256,68 @@ test("travel keywords in marketing and unrelated messages do not qualify as book
   for (const subject of subjects.slice(noise.length))
     await expect(card.getByText(subject)).toBeVisible();
 });
+
+test("group confirmations automatically, ignore review requests and skip saved references", async ({
+  page,
+}) => {
+  const mail = [
+    [
+      "[Booking 1234567890] Final Reminder: Would you recommend Pine Lodge?",
+      "Confirmation number: 1234567890",
+    ],
+    ["[Booking 1234567890] Reservation confirmed", "Your room is ready"],
+    [
+      "Your hotel booking is confirmed",
+      "Confirmation number: 1234567890. Jan 5, 2027",
+    ],
+    [
+      "Your hotel booking is confirmed",
+      "Confirmation number: 5555567890. Jan 5, 2027",
+    ],
+  ];
+  await page.route("https://gmail.googleapis.com/**", (route) => {
+    const url = new URL(route.request().url());
+    const id = url.pathname.split("/").pop()!;
+    if (id === "messages")
+      return route.fulfill({
+        json: url.searchParams.has("pageToken")
+          ? { messages: [{ id: "2" }] }
+          : {
+              messages: mail.map((_, i) => ({ id: String(i) })),
+              nextPageToken: "older",
+            },
+      });
+    const [subject, snippet] = mail[Number(id)];
+    return route.fulfill({
+      json: {
+        id,
+        snippet,
+        payload: {
+          headers: [
+            { name: "Subject", value: subject },
+            { name: "From", value: "host@booking.com" },
+          ],
+        },
+      },
+    });
+  });
+  const card = page.getByRole("region", { name: "Your bookings" });
+  await card.getByText("Import from Gmail").click();
+  await card.getByText("Connect Gmail", { exact: true }).click();
+  await expect(card.getByRole("checkbox")).toHaveCount(2);
+  await expect(card.getByText(/would you recommend/i)).toHaveCount(0);
+  await card.getByRole("checkbox", { name: /1234567890/ }).check();
+  await expect(card.getByLabel("Date", { exact: true })).toHaveValue(
+    "2027-01-05",
+  );
+  await card.getByLabel("Booking name").fill("Pine Lodge");
+  await card.getByText("Show older emails").click();
+  await expect(card.getByText("Show older emails")).toHaveCount(0);
+  await expect(card.getByRole("checkbox")).toHaveCount(2);
+  await expect(card.getByLabel("Booking name")).toHaveValue("Pine Lodge");
+  await card.getByText("Import selected (1)").click();
+  await expect(card.getByText("Saved to your trip.")).toBeVisible();
+  await card.getByText("Import from Gmail").click();
+  await expect(card.getByRole("checkbox")).toHaveCount(1);
+  await expect(card.getByText(/1234567890/)).toHaveCount(0);
+});

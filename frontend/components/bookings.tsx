@@ -6,6 +6,7 @@ import {
   authorize,
   clientId,
   discover,
+  sameBooking,
   kinds,
   type Booking,
 } from "@/lib/gmail";
@@ -71,19 +72,37 @@ export function Bookings({ trip }: { trip: Trip }) {
         pageToken,
       });
       setNextPage(results.nextPageToken);
-      const fresh = results.candidates.filter(
-        (r) =>
-          !(
-            pageToken && rows.some((row) => row.source_hash === r.source_hash)
-          ) &&
-          !organizer?.reservations.some((b) => r.source_hash === b.source_hash),
-      );
-      setRows((previous) => [
-        ...(pageToken ? previous : []),
-        ...fresh.map((r) => ({ ...r, selected: false })),
-      ]);
+      const merged = pageToken ? [...rows] : [];
+      let changed = false;
+      for (const candidate of results.candidates) {
+        if (
+          organizer?.reservations.some((saved) => sameBooking(saved, candidate))
+        )
+          continue;
+        const index = merged.findIndex((row) => sameBooking(row, candidate));
+        if (index < 0) {
+          merged.push({ ...candidate, selected: false });
+          changed = true;
+          continue;
+        }
+        const row = merged[index];
+        // Fill gaps from a second confirmation without replacing user edits.
+        if (
+          !row.selected &&
+          ((!row.date && candidate.date) ||
+            (!row.reference && candidate.reference))
+        ) {
+          merged[index] = {
+            ...row,
+            date: row.date || candidate.date,
+            reference: row.reference || candidate.reference,
+          };
+          changed = true;
+        }
+      }
+      setRows(merged);
       setNotice(
-        fresh.length
+        changed
           ? "Check the details and select the bookings you want to save."
           : "No new travel bookings on this page. Try a different search or check older emails.",
       );
@@ -109,6 +128,18 @@ export function Bookings({ trip }: { trip: Trip }) {
           source_hash,
         }),
       );
+      if (
+        additions.some((booking, i) =>
+          [...organizer.reservations, ...additions.slice(0, i)].some(
+            (existing) => sameBooking(existing, booking),
+          ),
+        )
+      ) {
+        setNotice(
+          "This booking is already saved or selected twice. Check the confirmation references.",
+        );
+        return;
+      }
       const result = await api<Organizer>(
         path,
         json("PUT", {
@@ -136,6 +167,11 @@ export function Bookings({ trip }: { trip: Trip }) {
           disabled={!!busy}
           aria-expanded={open}
           onClick={() => {
+            if (!open && grant.current && grant.current.until > Date.now()) {
+              setOpen(true);
+              void search();
+              return;
+            }
             setOpen(!open);
             setNextPage(undefined);
             setRows([]);

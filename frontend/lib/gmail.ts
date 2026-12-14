@@ -221,7 +221,7 @@ function bookingQuery(keyword: string, staysOnly: boolean) {
     "{" +
       bookingSignals.join(" ") +
       ' "confirmation code" "booking reference" "reservation number"}',
-    "-category:promotions -subject:canceled -subject:cancelled -subject:cancellation -subject:newsletter -subject:deals",
+    "-category:promotions -subject:canceled -subject:cancelled -subject:cancellation -subject:newsletter -subject:deals -subject:survey -subject:feedback",
   ];
   return filters.join(" ");
 }
@@ -238,6 +238,13 @@ function bookingKind(
   if (
     /\b(cancelled|canceled|verification code|password reset)\b/i.test(text) ||
     /\b(cancellation|deals?|newsletter|sale|promo code|save up to|price (alerts?|drops?)|book now|special offers?|bonus points|password|sign.in|order confirmation|appointment reminder|applying|score changed)\b|%\s*off/i.test(
+      subject,
+    )
+  )
+    return;
+  // Post-trip feedback emails often repeat the original booking number.
+  if (
+    /\b(would you recommend|how was your|rate your|review your|leave a review|write a review|share your experience|feedback|survey|tell us about your|review reminder)\b/i.test(
       subject,
     )
   )
@@ -262,6 +269,32 @@ function bookingKind(
   const stay =
     lodging && /\byour (?:upcoming )?stay (at|in|with)\b/i.test(subject);
   if (confirmed || details || stay || reference) return kind;
+}
+
+export function sameBooking(a: Booking, b: Booking) {
+  if (a.source_hash && a.source_hash === b.source_hash) return true;
+  if (a.kind !== b.kind) return false;
+  const code = (v: string) => v.toUpperCase().replace(/[\s-]/g, "");
+  const left = code(a.reference),
+    right = code(b.reference);
+  if (left && right) return left === right;
+  // Without a shared reference, avoid merging generic undated confirmations.
+  const title = (v: string) =>
+    v
+      .replace(/^(?:(?:re|fw|fwd):\s*)+/i, "")
+      .trim()
+      .toLowerCase();
+  return !!a.date && a.date === b.date && title(a.name) === title(b.name);
+}
+
+function bookingReference(text: string) {
+  const bracket = text.match(
+    /\[(?:booking|reservation)\s+#?([a-z0-9-]{5,24})\]/i,
+  );
+  const labeled = text.match(
+    /\b(?:confirmation|booking|reservation)\s*(?:code|number|reference|#|ID)[: #]+([a-z0-9-]{5,24})\b/i,
+  );
+  return bracket?.[1] ?? labeled?.[1] ?? "";
 }
 
 export async function discover(
@@ -315,10 +348,7 @@ export async function discover(
       const name = header("subject").trim();
       const text = name + " " + (msg.snippet ?? "");
       if (!name) continue;
-      const reference =
-        text.match(
-          /(?:confirmation|booking|reservation)\s*(?:code|number|reference|#|ID)[: #]+([a-z0-9-]{5,20})\b/i,
-        )?.[1] ?? "";
+      const reference = bookingReference(text);
       const kind = bookingKind(
         name,
         header("from"),
