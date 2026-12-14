@@ -55,6 +55,29 @@ npm run dev
 
 The API applies numbered migrations transactionally at startup, with a database advisory lock to serialize runners. No manual schema setup is required.
 
+## Planning shortcuts
+
+Start at [Plan a trip](http://localhost:3000/plan). Try “I want to visit Japan for a week in April with my girlfriend. Budget is $3,000.” Review the suggested start date and change it before saving. An explicit total in dollars seeds the Organizer’s USD budget. Waypoint does not check live prices or enforce a spending cap.
+
+- **Help me choose** offers a few destination ideas. **Skip this question** handles one answer. **Use suggested details** fills in missing dates, trip length and party size for review. The defaults are a week from today, three days and one traveler when no group is specified.
+- **Add bookings first** opens the Organizer before generating activities. Add reservations or review Gmail suggestions, then choose **Plan open days**. The planner leaves existing itineraries alone and continues past days with no room for another stop.
+- **Plan this day** fills an empty day around timed bookings. Use the trip’s time zone for both ends of a flight, including the arrival date for overnight trips. A date without a time stays visible and leaves the schedule open. Hotel check-in and check-out reserve separate time slots.
+- **Add to Day** saves a place and schedules a flexible one-hour visit in one step. Repeating the action preserves an existing visit on that date. Use the activity editor for a second visit. On phones the previous and next day buttons stay in reach while scrolling the itinerary.
+
+Automatic plans leave 15 minutes around timed bookings. Between newly generated stops they estimate travel from straight-line distance at 30 km/h, rounded up to five minutes with a 15-minute minimum. Without coordinates they use 15 minutes. Allow extra time for traffic, airport procedures and transfers.
+
+After setting up the [isolated test database and browsers](TESTING.md#reproduce-the-regression), run the planning and booking checks locally. The tests use synthetic travelers, messages and place results, and verify saved data through the Go API and PostgreSQL.
+
+```sh
+(cd frontend && QA_RUN=planning npm run test:e2e -- ease.spec.ts planner.spec.ts reservation-schedule.spec.ts)
+# 8949042 · Chromium, Firefox and WebKit · 48 passed (43.6s)
+
+(cd frontend && QA_RUN=bookings npm run test:e2e -- ease.spec.ts reservation-schedule.spec.ts planner.spec.ts ai-intake.spec.ts booking-qa.spec.ts)
+# 04c9977 · Chromium, Firefox and WebKit · 111 passed (2.7m)
+```
+
+In the [booking-first test](frontend/tests/ease.spec.ts), the seven-day trip kept its $3,000 budget and 10:00–11:30 lunch. Day one’s visits started at 09:00 and 11:45. The [overnight flight test](frontend/tests/reservation-schedule.spec.ts) left two travel days free of new activities, then planned the first visit 15 minutes after landing.
+
 ## Repository guide
 
 | Directory | Contents |
@@ -147,7 +170,7 @@ total=400 failed=0
 1. Enable the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) in your Google Cloud project. Configure the OAuth consent screen for `https://www.googleapis.com/auth/gmail.readonly` and add your account as a test user during testing.
 2. Create a **Web application** OAuth client. Add `http://localhost:3000` as an authorized JavaScript origin, plus the exact HTTPS origin for any hosted deployment.
 3. Set `NEXT_PUBLIC_GMAIL_CLIENT_ID` in the root `.env` to the public client ID. Never put a client secret there. Rebuild with `docker compose up -d --build --no-deps web` using your usual Compose overlays.
-4. Open a trip’s Overview, choose **Import from Gmail**, then **Connect Gmail**. Review the proposed fields and select only the bookings you want.
+4. Open a trip’s Overview or Organizer, choose **Import from Gmail**, then **Connect Gmail**. Review the proposed fields and select only the bookings you want.
 
 The [Google browser token flow](https://developers.google.com/identity/oauth2/web/guides/use-token-model) grants mailbox-wide read access. Opening the importer again while connected repeats the last search automatically. The short-lived token stays in memory on the trip page. There is no offline sync. Review [Google’s restricted scope requirements](https://developers.google.com/workspace/gmail/api/auth/scopes) before public deployment.
 
