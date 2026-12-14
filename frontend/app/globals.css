@@ -459,11 +459,6 @@ button.small {
   line-height: 1.18;
   margin: 0 0 .5rem;
 }
-.trip-heading p {
-  font-size: .83rem;
-  color: var(--muted);
-  margin: .15rem 0;
-}
 .trip-sidebar, .day-tabs {
   display: grid;
   gap: .2rem;

@@ -4,8 +4,6 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { json, useAPI, useResource } from "@/lib/api";
-import { tripLength } from "@/lib/landing-plan";
-import { dateLabel, tripTimeZoneLabel } from "@/lib/dates";
 import type { Trip } from "@/lib/types";
 import { ErrorMessage, Modal } from "./ui";
 import { AssistantEntry } from "./assistant-entry";
@@ -76,19 +74,6 @@ export function TripLayout({ children }: { children: ReactNode }) {
                   <aside id="trip-sidebar" className="trip-rail">
                     <div className="trip-heading">
                       <h1>{trip.name}</h1>
-                      <p>
-                        {tripLength(trip.start_date, trip.end_date)}{" "}
-                        {trip.start_date === trip.end_date ? "day" : "days"} ·{" "}
-                        {trip.destination}
-                      </p>
-                      <p>
-                        {dateLabel(trip.start_date)} –{" "}
-                        {dateLabel(trip.end_date)}
-                      </p>
-                      <p>
-                        All times in{" "}
-                        {tripTimeZoneLabel(trip.timezone, trip.start_date)}
-                      </p>
                     </div>
                     <nav className="trip-sidebar" aria-label="Trip sections">
                       {[
