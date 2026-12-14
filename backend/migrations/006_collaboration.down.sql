@@ -1,0 +1,10 @@
+DROP TRIGGER day_changed ON itinerary_days;
+DROP TRIGGER schedule_changed ON activities;
+DROP TRIGGER activity_changed ON activities;
+DROP TRIGGER places_changed ON saved_places;
+DROP TRIGGER trip_settings_changed ON trips;
+DROP TABLE trip_invites, trip_members;
+DROP FUNCTION advance_day_revision(), advance_activity_revision(), shared_data_changed(), advance_trip_revision();
+ALTER TABLE activities DROP COLUMN revision;
+ALTER TABLE itinerary_days DROP COLUMN revision;
+ALTER TABLE trips DROP COLUMN live_revision;
