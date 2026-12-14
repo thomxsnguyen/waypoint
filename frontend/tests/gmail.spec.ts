@@ -381,3 +381,67 @@ test("six Airbnb replies with a yearless range form one booking across pages", a
   await expect(card.getByText(subject, { exact: true })).toBeVisible();
   await expect(card.getByText(/24–26/)).toHaveCount(0);
 });
+
+test("autofill uses the confirmation body over a reply's estimated year", async ({
+  page,
+}) => {
+  await page.route("https://gmail.googleapis.com/**", (route) => {
+    const url = new URL(route.request().url());
+    const id = url.pathname.split("/").pop()!;
+    if (id === "messages")
+      return route.fulfill({
+        json: {
+          messages: [{ id: "reply" }, { id: "confirmation" }, { id: "other" }],
+        },
+      });
+    const subject =
+      "Reservation for The Juniper Two-Bedroom Suite (Unit 6), Nov " +
+      (id === "other" ? "24–26" : "20–22");
+    const html =
+      "<p>Booked Jan 3, 2026</p><table><tr><td>Check-in</td><td>Sat, Nov 20, 2027</td></tr></table><b>Confirmation code</b><span> HMX72P94 </span>";
+    return route.fulfill({
+      json: {
+        id,
+        internalDate: String(Date.UTC(2026, 9, 1)),
+        snippet: "A message from your host",
+        payload: {
+          headers: [
+            { name: "Subject", value: subject },
+            { name: "From", value: "host@airbnb.com" },
+          ],
+          parts:
+            id === "confirmation"
+              ? [
+                  {
+                    mimeType: "multipart/alternative",
+                    parts: [
+                      {
+                        mimeType: "text/html",
+                        body: { data: Buffer.from(html).toString("base64url") },
+                      },
+                    ],
+                  },
+                ]
+              : [],
+        },
+      },
+    });
+  });
+  const card = page.getByRole("region", { name: "Your bookings" });
+  await card.getByText("Import from Gmail").click();
+  await card.getByText("Connect Gmail", { exact: true }).click();
+  await expect(card.getByRole("checkbox")).toHaveCount(2);
+  await expect(card.getByText(/Nov 24, 2026 \(estimated year\)/)).toBeVisible();
+  await card.getByRole("checkbox", { name: /20–22/ }).check();
+  await card.getByText("Edit details").click();
+  await expect(card.getByLabel("Date", { exact: true })).toHaveValue(
+    "2027-11-20",
+  );
+  await expect(card.getByLabel("Confirmation reference")).toHaveValue(
+    "HMX72P94",
+  );
+  await card.getByText("Import selected (1)").click();
+  await expect(card.getByText("Saved to your trip.")).toBeVisible();
+  await page.reload();
+  await expect(card.getByText("Nov 20, 2027", { exact: true })).toBeVisible();
+});

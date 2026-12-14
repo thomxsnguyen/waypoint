@@ -1,6 +1,8 @@
 import type { Organizer } from "./types";
 
-export type Booking = Organizer["reservations"][number];
+export type Booking = Organizer["reservations"][number] & {
+  inferred?: boolean;
+};
 export const kinds = [
   "Flight",
   "Hotel",
@@ -48,11 +50,98 @@ export function authorize() {
   });
 }
 
+type MailPart = {
+  mimeType?: string;
+  filename?: string;
+  headers?: { name: string; value: string }[];
+  body?: { data?: string };
+  parts?: MailPart[];
+};
 type Message = {
   id: string;
+  internalDate?: string;
   snippet?: string;
-  payload?: { headers?: { name: string; value: string }[] };
+  payload?: MailPart;
 };
+
+function mailText(part?: MailPart): string {
+  if (!part || part.filename) return "";
+  if (part.parts) return part.parts.map(mailText).join(" ");
+  if (
+    !part.body?.data ||
+    !["text/plain", "text/html"].includes(part.mimeType ?? "")
+  )
+    return "";
+  try {
+    const raw = atob(part.body.data.replace(/-/g, "+").replace(/_/g, "/"));
+    const decoded = new TextDecoder().decode(
+      Uint8Array.from(raw, (c) => c.charCodeAt(0)),
+    );
+    if (part.mimeType === "text/plain") return decoded;
+    // Keep email markup inert. Never render remote images or run email scripts.
+    const template = document.createElement("template");
+    template.innerHTML = decoded;
+    template.content
+      .querySelectorAll("script,style,head")
+      .forEach((node) => node.remove());
+    const walker = document.createTreeWalker(
+      template.content,
+      NodeFilter.SHOW_TEXT,
+    );
+    const words: string[] = [];
+    while (walker.nextNode()) words.push(walker.currentNode.textContent ?? "");
+    return words.join(" ");
+  } catch {
+    return "";
+  }
+}
+
+function arrivalDate(
+  subject: string,
+  snippet: string,
+  body: string,
+  received?: string,
+) {
+  const range = subject.match(
+    /\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*)\s+(\d{1,2})\s*[-–—]\s*\d{1,2}\b/i,
+  );
+  const arrival = body.match(
+    /\b(?:check[ -]?in|arrival|departure|departing|pick[ -]?up)(?: date)?\b[:\s,–-]*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?((?:[a-z]+\s+\d{1,2},?\s+\d{4})|\d{4}-\d{2}-\d{2})/i,
+  );
+  const explicit = findDate(subject) || findDate(arrival?.[1] ?? "");
+  if (explicit) return { date: explicit };
+  if (!range)
+    return {
+      date:
+        findDate(snippet) ||
+        findDate(
+          body.match(
+            /\b[a-z]+\s+\d{1,2}\s*[-–—]\s*\d{1,2},?\s+\d{4}\b/i,
+          )?.[0] ?? "",
+        ),
+    };
+  const day = range[1].slice(0, 3) + " " + range[2];
+  const fullDates =
+    (snippet + " " + body).match(
+      /\b(?:\d{4}-\d\d-\d\d|[a-z]+\s+\d{1,2}(?:\s*[-–—]\s*\d{1,2})?,?\s+\d{4})\b/gi,
+    ) ?? [];
+  for (const raw of fullDates) {
+    const date = findDate(raw);
+    if (date && date === findDate(day + " " + date.slice(0, 4)))
+      return { date };
+  }
+  // A host reply may mention only Nov 20–22. Suggest the next occurrence
+  // relative to the message, allowing for replies shortly after arrival.
+  const sent = Number(received);
+  if (!Number.isFinite(sent)) return { date: "" };
+  const year = new Date(sent).getUTCFullYear();
+  for (const y of [year - 1, year, year + 1]) {
+    const date = findDate(day + " " + y);
+    if (date && Date.parse(date) >= sent - 14 * 86400000)
+      return { date, inferred: true };
+  }
+  return { date: "" };
+}
 function classify(text: string) {
   if (/airbnb/i.test(text)) return "Airbnb";
   if (/flight|airlines|boarding pass/i.test(text)) return "Flight";
@@ -293,7 +382,7 @@ export function sameBooking(a: Booking, b: Booking) {
       .toLowerCase();
   const subject = title(a.name);
   if (subject !== title(b.name)) return false;
-  if (a.date && b.date) return a.date === b.date;
+  if (a.date && b.date && !a.inferred && !b.inferred) return a.date === b.date;
   // A stay range distinguishes repeated host replies even without a year.
   // Never apply this fallback to generic undated subjects.
   return (
@@ -354,7 +443,7 @@ export async function discover(
       messages.slice(i, i + 5).map(({ id }) =>
         get<Message>("/" + encodeURIComponent(id), {
           format: "full",
-          fields: "id,snippet,payload(headers)",
+          fields: "id,internalDate,snippet,payload",
         }),
       ),
     );
@@ -365,16 +454,23 @@ export async function discover(
       const name = header("subject").trim();
       const text = name + " " + (msg.snippet ?? "");
       if (!name) continue;
-      const reference = bookingReference(text);
+      const previewReference = bookingReference(text);
       const kind = bookingKind(
         name,
         header("from"),
         text,
-        reference,
+        previewReference,
         staysOnly,
       );
       if (!kind) continue;
-      const date = findDate(text);
+      const body = mailText(msg.payload).replace(/\s+/g, " ").trim();
+      const reference = previewReference || bookingReference(body);
+      const { date, inferred } = arrivalDate(
+        name,
+        msg.snippet ?? "",
+        body,
+        msg.internalDate,
+      );
       const hash = await crypto.subtle.digest(
         "SHA-256",
         new TextEncoder().encode(msg.id),
@@ -388,6 +484,7 @@ export async function discover(
           name.slice(0, 120),
         kind,
         date,
+        inferred,
         reference,
         source_hash,
       });

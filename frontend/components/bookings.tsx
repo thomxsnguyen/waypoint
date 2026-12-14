@@ -91,20 +91,24 @@ export function Bookings({ trip }: { trip: Trip }) {
         }
         const row = merged[index];
         // Fill gaps from a second confirmation without replacing user edits.
+        const preferDate =
+          candidate.date &&
+          (!row.date || (row.inferred && !candidate.inferred));
         if (
           !row.selected &&
-          ((!row.date && candidate.date) ||
-            (!row.reference && candidate.reference))
+          (preferDate || (!row.reference && candidate.reference))
         ) {
           const original = {
             ...row.original,
-            date: row.original.date || candidate.date,
+            date: preferDate ? candidate.date : row.original.date,
+            inferred: preferDate ? candidate.inferred : row.original.inferred,
             reference: row.original.reference || candidate.reference,
           };
           merged[index] = {
             ...row,
             original,
-            date: row.date || candidate.date,
+            date: original.date,
+            inferred: original.inferred,
             reference: row.reference || candidate.reference,
           };
           changed = true;
@@ -244,8 +248,8 @@ export function Bookings({ trip }: { trip: Trip }) {
                 </button>
               </form>
               <small>
-                Google grants inbox read access. Waypoint searches for travel
-                emails in this browser. Only selected bookings are saved.
+                Waypoint reads matching emails in this browser to fill in
+                booking details. Only selected bookings are saved.
               </small>
               {nextPage && (
                 <button
@@ -294,6 +298,7 @@ export function Bookings({ trip }: { trip: Trip }) {
                   <small>
                     {row.kind}
                     {row.date && " · " + dateLabel(row.date)}
+                    {row.inferred && " (estimated year)"}
                   </small>
                 </label>
                 {row.selected && (
@@ -325,7 +330,9 @@ export function Bookings({ trip }: { trip: Trip }) {
                         <input
                           type="date"
                           value={row.date}
-                          onChange={(e) => update({ date: e.target.value })}
+                          onChange={(e) =>
+                            update({ date: e.target.value, inferred: false })
+                          }
                         />
                       </label>
                       <label>
