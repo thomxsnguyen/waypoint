@@ -12,6 +12,7 @@ import {
 } from "@/lib/gmail";
 import { APIError, json, useAPI, useResource } from "@/lib/api";
 import { dateLabel } from "@/lib/dates";
+import { providerNames } from "@/lib/stay-providers";
 import type { Trip, Organizer } from "@/lib/types";
 
 export function Bookings({ trip }: { trip: Trip }) {
@@ -48,6 +49,13 @@ export function Bookings({ trip }: { trip: Trip }) {
       !organizer?.reservations.some((r) => r.source_hash === row.source_hash),
   );
   const selected = pending.filter((row) => row.selected);
+  const term = keyword.trim().toLowerCase();
+  const suggestions =
+    staysOnly && term.length >= 2
+      ? providerNames
+          .filter((name) => name.toLowerCase().includes(term))
+          .slice(0, 8)
+      : [];
 
   async function search(pageToken?: string) {
     const controller = new AbortController();
@@ -220,8 +228,9 @@ export function Bookings({ trip }: { trip: Trip }) {
                 }
               />
               <p>
-                Search for a confirmation or leave the search blank to find
-                bookings across all trips.
+                {staysOnly
+                  ? "Find stays booked directly, through a travel portal or with rewards. Type a provider name or leave the search blank."
+                  : "Search for a confirmation or leave the search blank to find bookings across all trips."}
               </p>
               <form
                 className="gmail-search"
@@ -245,6 +254,7 @@ export function Bookings({ trip }: { trip: Trip }) {
                 <input
                   type="search"
                   aria-label="Search Gmail"
+                  list={staysOnly ? "stay-providers" : undefined}
                   disabled={!!busy}
                   placeholder="Destination, provider or booking code"
                   maxLength={160}
@@ -254,6 +264,13 @@ export function Bookings({ trip }: { trip: Trip }) {
                     setNextPage(undefined);
                   }}
                 />
+                {staysOnly && (
+                  <datalist id="stay-providers">
+                    {suggestions.map((provider) => (
+                      <option key={provider} value={provider} />
+                    ))}
+                  </datalist>
+                )}
                 <button disabled={!ready || !!busy || !organizer}>
                   {connected ? "Search Gmail" : "Connect Gmail"}
                 </button>
@@ -308,7 +325,7 @@ export function Bookings({ trip }: { trip: Trip }) {
                   />{" "}
                   <span>{row.name}</span>
                   <small>
-                    {row.kind}
+                    {row.details?.provider || row.kind}
                     {row.date && " · " + dateLabel(row.date)}
                     {row.inferred && " (estimated year)"}
                   </small>
@@ -379,7 +396,7 @@ export function Bookings({ trip }: { trip: Trip }) {
             .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"))
             .map((r, i) => (
               <div className="booking-row" key={r.id ?? i}>
-                <span>{r.kind}</span>
+                <span>{r.details?.provider || r.kind}</span>
                 <strong>{r.name}</strong>
                 {r.date && (
                   <time dateTime={r.date}>

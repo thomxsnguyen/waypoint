@@ -199,7 +199,7 @@ export default function BookingDetails() {
           <div className={styles.source}>
             <strong>
               {booking.kind === "Airbnb" && <AirbnbLogo />}
-              {booking.kind}
+              {details?.provider || booking.kind}
             </strong>
             <span>{trip.name}</span>
           </div>

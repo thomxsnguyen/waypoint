@@ -44,7 +44,8 @@
   gap: 0.85rem;
 }
 .source strong {
-  flex: none;
+  min-width: 0;
+  max-width: 65%;
   color: var(--ink);
   font-size: 1rem;
   font-weight: 650;

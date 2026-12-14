@@ -197,6 +197,114 @@ test("stay search accepts missing dates, pages older results and supports direct
   await expect(card.getByLabel("Date", { exact: true })).toHaveValue("");
 });
 
+test("Stays recognizes specialist and rewards bookings without treating every portal email as lodging", async ({
+  page,
+}) => {
+  const mail = [
+    [
+      "notify@updates.hipcamp.com",
+      "Your reservation is confirmed",
+      "Check-in: Jan 5, 2027. Check-out: Jan 7, 2027. Confirmation code: CAMP123",
+    ],
+    [
+      "Chase Travel <confirmations@travel.chase.com>",
+      "Your booking is confirmed",
+      "Hotel reservation at Hilton. Check-in: Jan 8, 2027. Check-out: Jan 10, 2027. Booking reference: PORT456",
+    ],
+    [
+      "tickets@booking.com",
+      "Your flight is confirmed",
+      "Flight 123. Check-in opens 24 hours before departure.",
+    ],
+    ["offers@hipcamp.com", "Special offers for your next stay", "Save 20%."],
+    ["alerts@chase.com", "Payment confirmation", "Your payment was received."],
+    ["notify@hipcamp.com.invalid", "Reservation confirmed", "See you soon."],
+  ];
+  await page.route("https://gmail.googleapis.com/**", (route) => {
+    const id = new URL(route.request().url()).pathname.split("/").pop()!;
+    if (id === "messages")
+      return route.fulfill({
+        json: { messages: mail.map((_, i) => ({ id: String(i) })) },
+      });
+    const [sender, subject, body] = mail[Number(id)];
+    return route.fulfill({
+      json: {
+        id,
+        payload: {
+          headers: [
+            { name: "From", value: sender },
+            { name: "Subject", value: subject },
+          ],
+          mimeType: "text/plain",
+          body: { data: Buffer.from(body).toString("base64url") },
+        },
+      },
+    });
+  });
+
+  const card = page.getByRole("region", { name: "Your bookings" });
+  await card.getByText("Import from Gmail").click();
+  await card.getByLabel("Booking search").selectOption("stays");
+  await card.getByRole("button", { name: "Connect Gmail" }).click();
+  await expect(card.getByRole("checkbox")).toHaveCount(2);
+  await expect(card).toContainText("Hipcamp");
+  await expect(card).toContainText("Chase Travel");
+  for (const [, subject] of mail.slice(0, 2))
+    await card.getByRole("checkbox", { name: subject }).check();
+  await card.getByText("Import selected (2)").click();
+  await expect(card.getByText("Saved to your trip.")).toBeVisible();
+
+  const trip = page.url();
+  const organizer = await page.request.get(
+    "http://localhost:18080/api/v1" + new URL(trip).pathname + "/organizer",
+    { headers: { Authorization: "Bearer e2e-user-a" } },
+  );
+  expect(organizer.ok()).toBeTruthy();
+  const { data } = await organizer.json();
+  expect(data.reservations).toHaveLength(2);
+  for (const [provider, reference, date] of [
+    ["Hipcamp", "CAMP123", "2027-01-05"],
+    ["Chase Travel", "PORT456", "2027-01-08"],
+  ]) {
+    const booking = data.reservations.find(
+      (r: { reference: string }) => r.reference === reference,
+    );
+    expect(booking).toMatchObject({ date, details: { provider } });
+    await page.goto(`${trip}/bookings/${booking.id}`);
+    await expect(page.getByRole("article")).toContainText(provider);
+  }
+});
+
+test("a stay provider suggestion narrows Gmail search and keeps booking filters", async ({
+  page,
+}) => {
+  const searches: string[] = [];
+  await page.route("https://gmail.googleapis.com/**", (route) => {
+    const url = new URL(route.request().url());
+    searches.push(url.searchParams.get("q")!);
+    return route.fulfill({ json: { messages: [] } });
+  });
+  const card = page.getByRole("region", { name: "Your bookings" });
+  await card.getByText("Import from Gmail").click();
+  await card.getByLabel("Booking search").selectOption("stays");
+  const search = card.getByLabel("Search Gmail");
+  await search.fill("raku");
+  await expect(
+    card.locator('datalist option[value="Rakuten Travel"]'),
+  ).toHaveCount(1);
+  await search.fill("Rakuten Travel");
+  await card.getByRole("button", { name: "Connect Gmail" }).click();
+  await expect(card.getByRole("status")).toContainText(
+    "No new travel bookings",
+  );
+  expect(searches).toHaveLength(1);
+  expect(searches[0]).toContain("from:travel.rakuten.com");
+  expect(searches[0]).toContain('"Rakuten Travel"');
+  expect(searches[0]).toContain("subject:confirmation");
+  expect(searches[0]).toContain("-category:promotions");
+  expect(searches[0]).not.toContain("from:airbnb.com");
+});
+
 test("travel keywords in marketing and unrelated messages do not qualify as bookings", async ({
   page,
 }) => {

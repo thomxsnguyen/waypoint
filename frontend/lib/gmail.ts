@@ -1,4 +1,5 @@
 import { extractDetails } from "./booking-details";
+import { providerQuery, staySender } from "./stay-providers";
 import type { Organizer } from "./types";
 
 export type Booking = Organizer["reservations"][number];
@@ -149,21 +150,58 @@ function arrivalDate(
   }
   return { date: "" };
 }
-function classify(text: string) {
-  if (/airbnb/i.test(text)) return "Airbnb";
-  if (/flight|airlines|boarding pass/i.test(text)) return "Flight";
-  if (/rental car|car rental|rent.a.car|hertz|avis\b/i.test(text))
+function otherTravel(text: string) {
+  if (/\b(flights?|boarding pass)\b/i.test(text)) return "Flight";
+  if (/\b(rental car|car rental|rent.a.car|hertz|avis)\b/i.test(text))
     return "Car rental";
-  if (/restaurant|opentable|resy\b|table for/i.test(text)) return "Restaurant";
+  if (/\b(restaurant|opentable|resy|table for)\b/i.test(text))
+    return "Restaurant";
+  if (/\b(tickets?|activity|tour|museum|excursion)\b/i.test(text))
+    return "Activity";
+}
+
+const stayWords =
+  /\b(hotels?|hostel|lodging|resort|your (?:upcoming )?stay|accommodations?|your room|room type|room reservation|vacation rental|campsite|campground|glamping|cabin|marriott|hilton|hyatt|holiday inn|hampton inn|vacasa|vrbo|agoda)\b/i;
+
+function classify(
+  subject: string,
+  text: string,
+  body: string,
+  sender: string,
+  site: ReturnType<typeof staySender>,
+) {
+  // A flight confirmation may mention hotel offers or online check-in.
+  const primary = otherTravel(subject);
+  if (primary) return primary;
+  if (site?.name === "Airbnb" || /\bairbnb\b/i.test(subject)) return "Airbnb";
+  if (stayWords.test(subject)) return "Hotel";
+  const preview = otherTravel(text);
+  if (preview) return preview;
+  if (/\bairbnb\b/i.test(text)) return "Airbnb";
+  if (stayWords.test(text)) return "Hotel";
+
+  // A portal, bank or airline domain alone says nothing about the product.
+  // Look for reservation fields, not generic travel terms in email footers.
+  const lodging =
+    /\b(?:hotel (?:name|address|confirmation|reservation|booking)|room type|stay details|property address|campsite|campground|accommodation details)\b/i.test(
+      body,
+    ) ||
+    (/\bcheck[ -]?in\b/i.test(body) && /\bcheck[ -]?out\b/i.test(body));
+  if (lodging) return "Hotel";
   if (
-    /hotel|check-in|your stay|lodging|resort|vacasa|accommodation|vrbo|booking\.com|agoda|marriott|hilton|hyatt/i.test(
-      text,
+    site?.specialist &&
+    /\b(?:reservation|booking|check[ -]?in|arrival instructions|stay)\b/i.test(
+      text + " " + body,
     )
   )
     return "Hotel";
-  if (/\b(tickets?|activity|tour|museum|excursion)\b/i.test(text))
-    return "Activity";
-  return "Other";
+  const product = site && otherTravel(body);
+  if (product) return product;
+  if (site?.name === "Booking.com" && /\breservation\b/i.test(text))
+    return "Hotel";
+  if (!site && /\b(?:check[ -]?in|booking\.com)\b/i.test(text)) return "Hotel";
+  if (/\bairlines?\b/i.test(sender + " " + text)) return "Flight";
+  return otherTravel(sender) ?? "Other";
 }
 
 function findDate(text: string) {
@@ -230,7 +268,9 @@ async function gmailError(response: Response, readingMessage: boolean) {
   return new Error(prefix + hint);
 }
 
-const stayDomains = [
+// Keep the default Gmail query compact. Reservation subjects and stay
+// fields also find providers outside this set, including forwarded emails.
+const frequentSenders = [
   "airbnb.com",
   "booking.com",
   "vrbo.com",
@@ -244,9 +284,24 @@ const stayDomains = [
   "hyatt.com",
   "ihg.com",
   "vacasa.com",
+  "hipcamp.com",
+  "reserveamerica.com",
+  "hostelworld.com",
+  "wyndhamhotels.com",
+  "fourseasons.com",
 ];
 const stays = [
-  ...stayDomains.map((domain) => "from:" + domain),
+  ...frequentSenders.map((domain) => "from:" + domain),
+  "subject:reservation",
+  "subject:booking",
+  '"check-out"',
+  '"check-in"',
+  '"room type"',
+  '"property address"',
+  "hotel",
+  "hostel",
+  "campground",
+  "campsite",
   "subject:stay",
   "subject:hotel",
   'subject:"check-in"',
@@ -258,7 +313,6 @@ const travel = [
   ...stays,
   "airbnb",
   "vrbo",
-  "hotel",
   "lodging",
   "resort",
   "flight",
@@ -281,7 +335,6 @@ const travel = [
   '"boarding pass"',
   '"your trip"',
   '"your stay"',
-  '"check-in"',
   '"e-ticket"',
   ...[
     "opentable.com",
@@ -314,11 +367,16 @@ const bookingSignals = [
 ].map((term) => "subject:" + term);
 
 function bookingQuery(keyword: string, staysOnly: boolean) {
+  const provider = providerQuery(keyword);
   const terms = staysOnly ? stays : travel;
   const words = keyword.match(/[\p{L}\p{N}-]+/gu) ?? [];
   const filters = [
-    ...words.map((word) => '"' + word + '"'),
-    "{" + terms.join(" ") + "}",
+    ...(provider
+      ? [provider]
+      : [
+          ...words.map((word) => '"' + word + '"'),
+          "{" + terms.join(" ") + "}",
+        ]),
     "{" +
       bookingSignals.join(" ") +
       ' "confirmation code" "booking reference" "reservation number"}',
@@ -328,17 +386,18 @@ function bookingQuery(keyword: string, staysOnly: boolean) {
 }
 
 // Gmail can match travel words in footers. Require independent evidence
-// from the subject, sender and preview before offering an import.
+// from the subject, sender and booking fields before offering an import.
 function bookingKind(
   subject: string,
   sender: string,
   text: string,
+  body: string,
   reference: string,
   staysOnly: boolean,
 ) {
   if (
     /\b(cancelled|canceled|verification code|password reset)\b/i.test(text) ||
-    /\b(cancellation|deals?|newsletter|sale|promo code|save up to|price (alerts?|drops?)|book now|special offers?|bonus points|password|sign.in|order confirmation|appointment reminder|applying|score changed)\b|%\s*off/i.test(
+    /\b(cancellation|deals?|newsletter|sale|promo code|save up to|price (alerts?|drops?)|book now|special offers?|bonus points|password|sign.in|order confirmation|payment confirmation|transfer confirmation|account confirmation|membership confirmation|subscription confirmation|appointment reminder|applying|score changed)\b|%\s*off/i.test(
       subject,
     )
   )
@@ -350,7 +409,8 @@ function bookingKind(
     )
   )
     return;
-  const kind = classify(sender + " " + text);
+  const site = staySender(sender);
+  const kind = classify(subject, text, body, sender, site);
   const lodging = kind === "Airbnb" || kind === "Hotel";
   if (staysOnly && !lodging) return;
   const travelContext =
@@ -369,7 +429,8 @@ function bookingKind(
     );
   const stay =
     lodging && /\byour (?:upcoming )?stay (at|in|with)\b/i.test(subject);
-  if (confirmed || details || stay || reference) return kind;
+  if (confirmed || details || stay || reference)
+    return { kind, provider: lodging ? site?.name : undefined };
 }
 
 export function sameBooking(a: Booking, b: Booking) {
@@ -379,6 +440,14 @@ export function sameBooking(a: Booking, b: Booking) {
   const left = code(a.reference),
     right = code(b.reference);
   if (left && right) return left === right;
+  // Generic subjects like "Your reservation is confirmed" can coincide
+  // across providers, even on the same day.
+  if (
+    a.details?.provider &&
+    b.details?.provider &&
+    a.details.provider !== b.details.provider
+  )
+    return false;
   const title = (v: string) =>
     v
       .normalize("NFKC")
@@ -461,18 +530,19 @@ export async function discover(
       const name = header("subject").trim();
       const text = name + " " + (msg.snippet ?? "");
       if (!name) continue;
-      const previewReference = bookingReference(text);
-      const kind = bookingKind(
+      const links: string[] = [];
+      const body = mailText(msg.payload, links).replace(/\s+/g, " ").trim();
+      const reference = bookingReference(text) || bookingReference(body);
+      const match = bookingKind(
         name,
         header("from"),
         text,
-        previewReference,
+        body,
+        reference,
         staysOnly,
       );
-      if (!kind) continue;
-      const links: string[] = [];
-      const body = mailText(msg.payload, links).replace(/\s+/g, " ").trim();
-      const reference = previewReference || bookingReference(body);
+      if (!match) continue;
+      const { kind, provider } = match;
       const { date, inferred } = arrivalDate(
         name,
         msg.snippet ?? "",
@@ -481,6 +551,7 @@ export async function discover(
       );
       const stay = kind === "Airbnb" || kind === "Hotel";
       const details = extractDetails(body, links, stay);
+      if (provider) details.provider = provider;
       const out = body.match(
         /\bcheck[ -]?out(?: date)?\b[:\s,–-]*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?((?:[a-z]+\s+\d{1,2},?\s+\d{4})|\d{4}-\d{2}-\d{2})/i,
       );

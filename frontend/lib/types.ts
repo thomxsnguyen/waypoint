@@ -53,6 +53,7 @@ export type Organizer = {
     inferred?: boolean;
     source_hash?: string;
     details?: {
+      provider?: string;
       checkout?: string;
       arrival_time?: string;
       departure_time?: string;

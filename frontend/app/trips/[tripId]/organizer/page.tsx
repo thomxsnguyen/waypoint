@@ -151,7 +151,7 @@ function Reservation({
           ) : (
             <Icon name="calendar" />
           )}
-          {booking.kind}
+          {details?.provider || booking.kind}
           {details?.guests && (
             <span className={styles.guests}>
               · {details.guests} {details.guests === "1" ? "guest" : "guests"}
