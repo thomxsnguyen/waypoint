@@ -1,9 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { openTrip } from "./fixtures/trip";
 
-test("only reviewed Gmail bookings persist and repeat imports skip saved messages", async ({
-  page,
-}) => {
+test.beforeEach(async ({ page }) => {
   await page.route("https://accounts.google.com/gsi/client", (route) =>
     route.fulfill({
       contentType: "application/javascript",
@@ -14,6 +12,44 @@ test("only reviewed Gmail bookings persist and repeat imports skip saved message
  }})}};`,
     }),
   );
+  await page.goto("/trips");
+  await page.getByRole("button", { name: "Sign in as traveler A" }).click();
+  await openTrip(page, {
+    name: "Winter trip",
+    destination: "Mammoth Lakes",
+    start_date: "2027-01-05",
+    end_date: "2027-01-11",
+    timezone: "America/Los_Angeles",
+  });
+});
+
+test("Gmail failures distinguish disabled API and missing consent without displaying raw errors", async ({
+  page,
+}) => {
+  const card = page.getByRole("region", { name: "Your bookings" });
+  await card.getByText("Import from Gmail").click();
+  for (const [reason, expected] of [
+    ["SERVICE_DISABLED", "Enable the Gmail API"],
+    ["ACCESS_TOKEN_SCOPE_INSUFFICIENT", "allow Waypoint to read email"],
+  ]) {
+    await page.route(
+      "https://gmail.googleapis.com/**",
+      (route) =>
+        route.fulfill({
+          status: 403,
+          json: { error: { message: "private data", details: [{ reason }] } },
+        }),
+      { times: 1 },
+    );
+    await card.getByRole("button", { name: "Connect Gmail" }).click();
+    await expect(card.getByRole("status")).toContainText(expected);
+    await expect(card).not.toContainText("private data");
+  }
+});
+
+test("only reviewed Gmail bookings persist and repeat imports skip saved messages", async ({
+  page,
+}) => {
   await page.route("https://gmail.googleapis.com/**", async (route) => {
     const request = route.request();
     expect(request.headers().authorization).toBe("Bearer test-only");
@@ -42,15 +78,6 @@ test("only reviewed Gmail bookings persist and repeat imports skip saved message
             },
           };
     await route.fulfill({ json });
-  });
-  await page.goto("/trips");
-  await page.getByRole("button", { name: "Sign in as traveler A" }).click();
-  await openTrip(page, {
-    name: "Winter trip",
-    destination: "Mammoth Lakes",
-    start_date: "2027-01-05",
-    end_date: "2027-01-11",
-    timezone: "America/Los_Angeles",
   });
   const card = page.getByRole("region", { name: "Your bookings" });
   async function scan() {

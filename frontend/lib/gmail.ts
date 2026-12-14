@@ -85,6 +85,52 @@ function findDate(text: string, trip: Trip) {
   return "";
 }
 
+// Show only known reasons. Google error payloads can contain request details.
+async function gmailError(response: Response, readingMessage: boolean) {
+  const body = await response.json().catch(() => null);
+  const reasons = [
+    body?.error?.errors?.[0]?.reason,
+    body?.error?.details?.[0]?.reason,
+  ];
+  const has = (...codes: string[]) =>
+    codes.some((code) => reasons.includes(code));
+  const status = response.status;
+  const prefix = `Gmail ${readingMessage ? "message" : "search"} error (${status}). `;
+  let hint = "Try again later.";
+  if (has("SERVICE_DISABLED", "accessNotConfigured")) {
+    hint =
+      "Enable the Gmail API in the Google Cloud project that owns Waypoint’s OAuth client. Wait a few minutes, then try again.";
+  } else if (status === 401) {
+    hint = "Your session expired or is invalid. Connect Gmail again.";
+  } else if (
+    has("insufficientPermissions", "ACCESS_TOKEN_SCOPE_INSUFFICIENT")
+  ) {
+    hint =
+      "Connect Gmail again and allow Waypoint to read email on the Google consent screen.";
+  } else if (has("domainPolicy")) {
+    hint =
+      "Your Google Workspace administrator blocks Gmail access for this app.";
+  } else if (
+    status === 429 ||
+    has(
+      "userRateLimitExceeded",
+      "rateLimitExceeded",
+      "dailyLimitExceeded",
+      "quotaExceeded",
+      "RATE_LIMIT_EXCEEDED",
+    )
+  ) {
+    hint = "Gmail’s request limit was reached. Wait before trying again.";
+  } else if (status === 403) {
+    hint =
+      "Google denied access. Check that the Gmail API is enabled and read access was granted.";
+  } else if (status === 400) {
+    hint =
+      "Google rejected the request. Check that this account has an active Gmail inbox.";
+  }
+  return new Error(prefix + hint);
+}
+
 export async function discover(token: string, trip: Trip, signal: AbortSignal) {
   async function get<T>(
     suffix: string,
@@ -101,8 +147,7 @@ export async function discover(token: string, trip: Trip, signal: AbortSignal) {
         signal,
       },
     );
-    if (!response.ok)
-      throw new Error("Couldn’t read Gmail. Reconnect and try again.");
+    if (!response.ok) throw await gmailError(response, Boolean(suffix));
     return response.json();
   }
   const list = await get<{ messages?: { id: string }[] }>("", {
@@ -114,14 +159,12 @@ export async function discover(token: string, trip: Trip, signal: AbortSignal) {
   const messages = list.messages ?? [];
   for (let i = 0; i < messages.length; i += 5) {
     const batch = await Promise.all(
-      messages
-        .slice(i, i + 5)
-        .map(({ id }) =>
-          get<Message>("/" + encodeURIComponent(id), {
-            format: "full",
-            fields: "id,snippet,payload(headers)",
-          }),
-        ),
+      messages.slice(i, i + 5).map(({ id }) =>
+        get<Message>("/" + encodeURIComponent(id), {
+          format: "full",
+          fields: "id,snippet,payload(headers)",
+        }),
+      ),
     );
     for (const msg of batch) {
       const header = (name: string) =>
@@ -131,9 +174,7 @@ export async function discover(token: string, trip: Trip, signal: AbortSignal) {
       const text = name + " " + (msg.snippet ?? "");
       if (
         !name ||
-        /cancelled|canceled|verification code|password reset/i.test(
-          text,
-        )
+        /cancelled|canceled|verification code|password reset/i.test(text)
       )
         continue;
       const date = findDate(text, trip);
