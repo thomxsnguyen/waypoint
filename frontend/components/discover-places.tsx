@@ -32,7 +32,9 @@ export function DiscoverPlaces({
   const destination = destinations.includes(selected)
     ? selected
     : trip.destination;
-  const [panel, setPanel] = useState<"search" | "saved" | null>(initialPanel || null);
+  const [panel, setPanel] = useState<"search" | "saved" | null>(
+    initialPanel || null,
+  );
   const [query, setQuery] = useState("");
   const yelpSearch = new URLSearchParams({
     find_desc: query.trim() || "restaurants",
@@ -114,27 +116,45 @@ export function DiscoverPlaces({
   }
   return (
     <>
+      <div className="discovery-heading">
+        <h2>Explore places</h2>
+        <button
+          type="button"
+          className="secondary small"
+          aria-expanded={panel === "saved"}
+          aria-controls="planner-saved"
+          onClick={() => setPanel(panel === "saved" ? null : "saved")}
+        >
+          Saved places ({saved.data?.length ?? 0})
+        </button>
+      </div>
       <div role="search" aria-label="Trip places" className="planner-search">
-        <input
-          type="search"
-          aria-label="Search places"
-          placeholder={`Search places in ${destination}`}
-          value={query}
-          maxLength={200}
-          onFocus={() => setPanel("search")}
-          onClick={() => setPanel("search")}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              e.preventDefault();
-              setPanel(null);
-            }
-          }}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setResults(null);
-            setPanel("search");
-          }}
-        />
+        <div className="place-query">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <circle cx="10.5" cy="10.5" r="7" />
+            <path d="m16 16 5 5" />
+          </svg>
+          <input
+            type="search"
+            aria-label="Search places"
+            placeholder={`Search places in ${destination}`}
+            value={query}
+            maxLength={200}
+            onFocus={() => setPanel("search")}
+            onClick={() => setPanel("search")}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                setPanel(null);
+              }
+            }}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setResults(null);
+              setPanel("search");
+            }}
+          />
+        </div>
         <select
           aria-label="Explore by category"
           value=""
@@ -174,15 +194,6 @@ export function DiscoverPlaces({
             ))}
           </select>
         )}
-        <button
-          type="button"
-          className="secondary small"
-          aria-expanded={panel === "saved"}
-          aria-controls="planner-saved"
-          onClick={() => setPanel(panel === "saved" ? null : "saved")}
-        >
-          Saved places ({saved.data?.length ?? 0})
-        </button>
       </div>
       <ErrorMessage message={error || saved.error} retry={saved.reload} />
       {notice && (
@@ -237,34 +248,34 @@ export function DiscoverPlaces({
                         place={place}
                         collapsible
                       />
-                      <div className="actions">
+                    </div>
+                    <div className="place-actions">
+                      <button
+                        className="small secondary"
+                        disabled={Boolean(busy) || Boolean(savedPlace)}
+                        onClick={() =>
+                          mutate(
+                            place.provider_place_id,
+                            `/api/v1/trips/${trip.id}/places`,
+                            "POST",
+                            { provider_place_id: place.provider_place_id },
+                          )
+                        }
+                      >
+                        {savedPlace
+                          ? "✓ Saved"
+                          : busy === place.provider_place_id
+                            ? "Saving…"
+                            : "＋ Save to trip"}
+                      </button>
+                      {savedPlace && (
                         <button
-                          className="small secondary"
-                          disabled={Boolean(busy) || Boolean(savedPlace)}
-                          onClick={() =>
-                            mutate(
-                              place.provider_place_id,
-                              `/api/v1/trips/${trip.id}/places`,
-                              "POST",
-                              { provider_place_id: place.provider_place_id },
-                            )
-                          }
+                          className="small"
+                          onClick={() => setScheduling(savedPlace)}
                         >
-                          {savedPlace
-                            ? "✓ Saved"
-                            : busy === place.provider_place_id
-                              ? "Saving…"
-                              : "＋ Save to trip"}
+                          Add to itinerary
                         </button>
-                        {savedPlace && (
-                          <button
-                            className="small"
-                            onClick={() => setScheduling(savedPlace)}
-                          >
-                            Add to itinerary
-                          </button>
-                        )}
-                      </div>
+                      )}
                     </div>
                   </article>
                 );

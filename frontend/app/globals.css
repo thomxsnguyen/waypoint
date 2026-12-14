@@ -706,10 +706,6 @@ button.small {
   font-size: 12px;
   margin: 5px 0;
 }
-.place-content button {
-  display: flex;
-  margin-top: 16px;
-}
 .saved-panel {
   background: #eff2ee;
   border-radius: var(--radius);
@@ -1187,11 +1183,137 @@ footer a {
 .place-thumbnail img { width: 100%; height: auto; aspect-ratio: 13 / 10; object-fit: cover; border-radius: 10px; display: block; }
 .place-thumbnail small { display: block; margin-top: 4px; }
 
-.planner-search { display:flex; gap:.65rem; align-items:center; flex-wrap:wrap; }
-.planner-search input { flex:1 1 16rem; min-width:0; margin:0; }
-.planner-search select { width:auto; max-width:100%; }
-.planner-results, #planner-saved { margin-top:1rem; max-height:52vh; overflow:auto; }
-.planner-results .place-list { margin-top:.5rem; }
+#discover {
+  container-type: inline-size;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: clamp(.9rem, 2vw, 1.5rem);
+  box-shadow: 0 4px 18px #203c3006;
+}
+.discovery-heading, .planner-search, .place-query, .place-actions {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+.discovery-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.discovery-heading h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.discovery-heading button.secondary {
+  border-radius: 2rem;
+  background: var(--pale);
+  border: 0;
+}
+.discovery-heading button.secondary:is(:hover, [aria-expanded="true"]) {
+  color: white;
+  background: var(--green);
+}
+.planner-search {
+  flex-wrap: wrap;
+  gap: .25rem;
+  background: #f7f8f5;
+  border: 1px solid #d3ddd5;
+  border-radius: .9rem;
+  padding: .3rem;
+}
+.place-query {
+  flex: 1 1 15rem;
+  min-width: 0;
+  padding-left: .65rem;
+}
+.place-query svg {
+  width: 1.25rem;
+  flex: none;
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.planner-search :is(input, select) {
+  background: transparent;
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  font-size: .95rem;
+  padding: .65rem .4rem;
+}
+.planner-search select {
+  cursor: pointer;
+  width: auto;
+  max-width: 100%;
+  color: var(--green);
+  font-weight: 600;
+  box-shadow: -1px 0 var(--line);
+}
+.planner-search:focus-within {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px #21584012;
+}
+.planner-results, #planner-saved {
+  margin-top: 1rem;
+  max-height: 52vh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.planner-results .place-list {gap: 0;}
+.planner-results .place-card {
+  padding: 1rem .25rem;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  gap: 1rem;
+}
+.planner-results .place-content {flex: 1; overflow-wrap: anywhere;}
+.planner-results h3 {margin: 0; font-size: 1.05rem;}
+.planner-results .place-thumbnail small {font-size: .7rem; color: var(--muted);}
+.place-actions {flex-direction: column; align-items: stretch;}
+.place-actions button.small {border-radius: 2rem;}
+.place-more summary {list-style: none;}
+.place-more summary::-webkit-details-marker {display: none;}
+.place-more summary::after {
+  content: "";
+  display: inline-block;
+  width: .38rem;
+  height: .38rem;
+  margin: 0 0 .18rem .6rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.place-more[open] summary::after {transform: rotate(225deg);}
+@container (max-width: 34rem) {
+  .planner-search select {flex: 1; box-shadow: none;}
+  .place-query {flex-basis: 100%; border-bottom: 1px solid var(--line);}
+  .planner-results .place-card {flex-wrap: wrap; gap: .75rem;}
+  .place-actions {width: 100%; flex-direction: row; flex-wrap: wrap;}
+  .place-actions button {flex: 1;}
+}
+@keyframes discovery-arrive {
+  from {opacity: 0; transform: translateY(6px);}
+}
+@media (prefers-reduced-motion: no-preference) {
+  .planner-search {transition: box-shadow 200ms, border-color 200ms;}
+  .planner-results, #planner-saved:not([hidden]), .planner-results .place-card {
+    animation: discovery-arrive 320ms cubic-bezier(.22,1,.36,1) backwards;
+  }
+  .planner-results .place-card:nth-child(2) {animation-delay: 45ms;}
+  .planner-results .place-card:nth-child(3) {animation-delay: 90ms;}
+  .place-more summary::after {transition: transform 240ms;}
+  .place-more::details-content {
+    interpolate-size: allow-keywords;
+    height: 0;
+    overflow: clip;
+    opacity: 0;
+    transition: height 300ms ease, opacity 220ms ease, content-visibility 300ms allow-discrete;
+  }
+  .place-more[open]::details-content {height: auto; opacity: 1;}
+}
 #schedule { margin-top:1.25rem; }
 
 .activity-place { display: flex; align-items: flex-start; gap: 12px; }
