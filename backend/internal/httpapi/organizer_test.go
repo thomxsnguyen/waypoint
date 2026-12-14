@@ -31,7 +31,10 @@ func TestTripOrganizer(t *testing.T) {
 		t.Fatal("invalid defaults")
 	}
 	original.Budget = 5000
-	original.Reservations = append(original.Reservations, domain.Reservation{Name: "Hotel", Date: "2026-11-01", Kind: "Hotel", Reference: "PRIVATE"})
+	original.Reservations = append(original.Reservations, domain.Reservation{
+		Name: "Hotel", Date: "2026-11-01", Kind: "Hotel", Reference: "PRIVATE",
+		Details: &domain.BookingDetails{Provider: "Chase Travel"},
+	})
 	body, _ := json.Marshal(original)
 	b.call("GET", path, "", 404)
 	b.call("PUT", path, string(body), 404)
@@ -46,6 +49,9 @@ func TestTripOrganizer(t *testing.T) {
 	}
 	if saved.Reservations[0].ID == "" || saved.Reservations[0].ID != result.Reservations[0].ID {
 		t.Fatal("booking link changed after reload")
+	}
+	if d := saved.Reservations[0].Details; d == nil || d.Provider != "Chase Travel" {
+		t.Fatal("lost booking provider after reload")
 	}
 	duplicate := saved
 	duplicate.Reservations = append(duplicate.Reservations, saved.Reservations[0])

@@ -35,3 +35,23 @@ func TestOptionalImportedBookingDate(t *testing.T) {
 		t.Fatal("manual reservation without date accepted")
 	}
 }
+
+func TestOptionalBookingProvider(t *testing.T) {
+	d := &BookingDetails{}
+	o := Organizer{
+		Expenses: []Expense{}, Packing: []PackingItem{}, Destinations: []string{},
+		Reservations: []Reservation{{Name: "June Lake", Kind: "Hotel", Date: "2026-11-20", Details: d}},
+	}
+	for _, provider := range []string{"", "Chase Travel", "Relais & Châteaux"} {
+		d.Provider = provider
+		if err := o.Validate(); err != nil {
+			t.Errorf("valid provider %q rejected: %v", provider, err)
+		}
+	}
+	for _, provider := range []string{"  ", strings.Repeat("x", 201)} {
+		d.Provider = provider
+		if o.Validate() == nil {
+			t.Errorf("invalid provider %q accepted", provider)
+		}
+	}
+}

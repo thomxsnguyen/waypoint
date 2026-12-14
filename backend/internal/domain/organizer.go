@@ -11,6 +11,7 @@ type Expense struct {
 	Cents    int64  `json:"cents"`
 }
 type BookingDetails struct {
+	Provider      string `json:"provider,omitempty"`
 	Checkout      string `json:"checkout,omitempty"`
 	ArrivalTime   string `json:"arrival_time,omitempty"`
 	DepartureTime string `json:"departure_time,omitempty"`
@@ -67,6 +68,9 @@ func (o Organizer) Validate() error {
 			return Invalid("Check the reservation name, type, date and reference.")
 		}
 		if d := r.Details; d != nil {
+			if d.Provider != "" && !label(d.Provider) {
+				return Invalid("Check the booking provider name.")
+			}
 			if len(d.URL) > 2048 || len(d.Address) > 720 || len(d.ArrivalTime) > 32 || len(d.DepartureTime) > 32 || len(d.Guests) > 8 || len(d.Total) > 80 {
 				return Invalid("Check the booking details.")
 			}
