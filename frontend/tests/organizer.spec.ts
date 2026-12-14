@@ -50,6 +50,7 @@ test("organizer persists across reload, searches the trip destination and export
     page.getByRole("region", { name: "Daily itinerary" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Add activity" }).click();
+  await page.getByText("Link a saved place").click();
   await page
     .getByRole("combobox", { name: /^Saved place/ })
     .selectOption({ label: "Tokyo National Museum" });
