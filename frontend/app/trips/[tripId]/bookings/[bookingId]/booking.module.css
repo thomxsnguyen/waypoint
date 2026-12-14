@@ -1,0 +1,321 @@
+.detail {
+  max-width: 58rem;
+  margin-inline: auto;
+  padding-bottom: 1.5rem;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.detail svg {
+  flex: none;
+}
+.detail a,
+.detail button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  min-height: 44px;
+}
+.detail .back {
+  color: var(--muted);
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+}
+.card {
+  background: white;
+  border: 1px solid #dfe5dd;
+  border-radius: 1.4rem;
+  padding: clamp(1.2rem, 5cqi, 2.5rem);
+  box-shadow: 0 8px 28px #1d422909;
+}
+.source,
+.source strong,
+.address,
+.facts span,
+.extras dd {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.source {
+  font-size: 0.91rem;
+  color: var(--muted);
+  gap: 0.85rem;
+}
+.source strong {
+  flex: none;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 650;
+}
+.source svg {
+  color: #ff385c;
+  width: 26px;
+  height: 26px;
+}
+.source span {
+  border-left: 1px solid var(--line);
+  padding-left: 0.85rem;
+  line-height: 1.3;
+}
+.card h2 {
+  font-size: clamp(1.6rem, 4.5cqi, 2.25rem);
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+  margin: 1.25rem 0 0.6rem;
+  text-wrap: balance;
+}
+.address {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.address svg,
+.facts svg {
+  color: var(--green);
+}
+.schedule {
+  margin: 1.65rem 0;
+  background: #f0f5ef;
+  border-radius: 1rem;
+  padding: 1.3rem clamp(1rem, 3cqi, 1.75rem) 1rem;
+}
+.dates,
+.extras {
+  display: flex;
+  margin: 0;
+}
+.dates > div,
+.extras > div {
+  flex: 1;
+  min-width: 0;
+}
+.dates > div + div {
+  border-left: 1px solid #ceddcf;
+  padding-left: clamp(1rem, 4cqi, 2rem);
+}
+.dates > div:first-child {
+  padding-right: 0.5rem;
+}
+.card dt {
+  font-weight: 500;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.card dd {
+  margin: 0.23rem 0 0;
+  font-size: 1rem;
+  line-height: 1.35;
+  font-weight: 650;
+}
+.dates dd {
+  font-size: clamp(1rem, 2.7cqi, 1.35rem);
+  letter-spacing: -0.025em;
+  color: #1b432f;
+}
+.dates dd > span,
+.dates dd small {
+  display: block;
+  font-weight: 500;
+  font-size: 0.93rem;
+  letter-spacing: 0;
+  margin-top: 0.25rem;
+}
+.dates dd small {
+  font-size: 0.8rem;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.5rem;
+  border-top: 1px solid #d7e2d6;
+  padding-top: 1rem;
+  margin-top: 1.2rem;
+  font-size: 0.88rem;
+  color: #3d5748;
+}
+.facts svg {
+  width: 17px;
+}
+.extras {
+  padding: 0 0.2rem 1.25rem;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid #e7ebe6;
+}
+.extras dd {
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.extras dd small {
+  color: var(--green);
+  font-weight: 500;
+}
+.detail .copy,
+.detail .refresh {
+  color: var(--green);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-width: 44px;
+}
+.detail .copy {
+  border-radius: 50%;
+  margin-block: -0.65rem;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.primary,
+.mail {
+  border-radius: 0.85rem;
+  min-height: 48px;
+}
+.detail .primary {
+  color: white;
+  background: var(--green);
+  padding: 0.78rem 1.25rem;
+  gap: 0.75rem;
+  min-height: 48px;
+}
+.mail {
+  display: flex;
+  align-items: stretch;
+  box-shadow: inset 0 0 0 1px #d6dfd7;
+}
+.mail a {
+  flex: 1;
+  padding: 0.6rem 1rem;
+  border-radius: inherit;
+}
+.mail a svg:last-child {
+  width: 15px;
+  color: var(--muted);
+}
+.mail:has(button) a {
+  border-radius: 0.85rem 0 0 0.85rem;
+}
+.detail .refresh {
+  border-radius: 0 0.85rem 0.85rem 0;
+  border-left: 1px solid #d6dfd7;
+  width: 48px;
+}
+.detail .manage {
+  margin-left: auto;
+  color: var(--green);
+  gap: 0.25rem;
+}
+.manage svg {
+  width: 15px;
+}
+.notice:not(:empty) {
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+@media (hover: hover) {
+  .primary:hover {
+    background: #153f2e;
+  }
+  .mail a:hover,
+  .detail button:hover:not(:disabled) {
+    background: var(--pale);
+  }
+  .back:hover,
+  .manage:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+@container (max-width:42rem) {
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  }
+  .detail .manage {
+    grid-column: 1/-1;
+    margin: auto;
+  }
+}
+@container (max-width:30rem) {
+  .card {
+    border-radius: 1.1rem;
+  }
+  .weekday {
+    display: none;
+  }
+  .dates > div + div {
+    padding-left: 0.7rem;
+  }
+  .dates dd {
+    font-size: clamp(0.9rem, 4.5cqi, 1rem);
+  }
+  .dates dt {
+    font-size: 0.8rem;
+  }
+  .schedule {
+    margin: 1.25rem 0;
+    padding: 1rem;
+  }
+  .facts {
+    column-gap: 1rem;
+    font-size: 0.8rem;
+  }
+  .facts span {
+    gap: 0.3rem;
+  }
+  .dates dd > span {
+    font-size: 0.84rem;
+  }
+  .extras {
+    flex-direction: column;
+  }
+}
+@container (max-width:20rem) {
+  .card {
+    padding: 1rem;
+  }
+  .schedule {
+    padding: 0.8rem;
+  }
+  .facts {
+    column-gap: 0.8rem;
+  }
+  .source {
+    font-size: 0.83rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    animation: reveal 0.28s ease-out;
+  }
+  .detail a,
+  .detail button,
+  .primary svg {
+    transition:
+      background-color 0.2s,
+      transform 0.2s;
+  }
+  .primary:hover svg {
+    transform: translate(2px, -2px);
+  }
+  .refresh[aria-busy="true"] svg {
+    animation: spin 0.9s linear infinite;
+  }
+}
+@keyframes reveal {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

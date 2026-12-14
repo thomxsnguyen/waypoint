@@ -51,7 +51,13 @@ export function stayDates(booking: Booking) {
   }
   const nights =
     start && end ? (Date.parse(end) - Date.parse(start)) / 86400000 : undefined;
-  return { start, end, startLabel, endLabel, nights };
+  // Keep the original email subject for matching and Gmail searches.
+  const property =
+    match && endLabel && booking.name.endsWith(match[0])
+      ? booking.name.slice(0, match.index).replace(/,?\s*$/, "")
+      : booking.name;
+  const title = property.replace(/^reservation for\s+/i, "") || booking.name;
+  return { start, end, startLabel, endLabel, nights, title };
 }
 
 // Only allow provider-owned HTTPS reservation pages. Never copy tracking
