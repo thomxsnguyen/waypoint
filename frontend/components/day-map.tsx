@@ -1,4 +1,5 @@
 "use client";
+import { TravelLeg } from "./travel-leg";
 import { memo, useEffect, useRef, useState } from "react";
 export type MapActivity = {
   activityId: string;
@@ -163,36 +164,46 @@ export const DayMap = memo(
           <h3>Your day, on the map</h3>
           <span className="badge">{activities.length} stops</span>
         </div>
-        <div ref={element} className="map-canvas" />
-        {!key ? (
-          <div className="map-message">
-            <p>Map unavailable</p>
-            <p className="muted">
-              Your schedule and saved places are still available.
-            </p>
-          </div>
-        ) : error ? (
-          <div className="map-message" role="alert">
-            <p>{error}</p>
-            <button
-              className="small secondary"
-              onClick={() => setAttempt((n) => n + 1)}
-            >
-              Retry map
-            </button>
-          </div>
-        ) : !ready ? (
-          <div className="map-message" role="status">
-            Loading map…
-          </div>
-        ) : activities.length === 0 ? (
-          <div className="map-message">
-            <p>No mapped activities yet.</p>
-            <p className="muted">
-              Add a saved place with available coordinates.
-            </p>
-          </div>
-        ) : null}
+        <div className="map-view">
+          <div ref={element} className="map-canvas" />
+          {!key ? (
+            <div className="map-message">
+              <p>Map unavailable</p>
+              <p className="muted">
+                Your schedule and saved places are still available.
+              </p>
+            </div>
+          ) : error ? (
+            <div className="map-message" role="alert">
+              <p>{error}</p>
+              <button
+                className="small secondary"
+                onClick={() => setAttempt((n) => n + 1)}
+              >
+                Retry map
+              </button>
+            </div>
+          ) : !ready ? (
+            <div className="map-message" role="status">
+              Loading map…
+            </div>
+          ) : activities.length === 0 ? (
+            <div className="map-message">
+              <p>No mapped activities yet.</p>
+              <p className="muted">
+                Add a saved place with available coordinates.
+              </p>
+            </div>
+          ) : null}
+        </div>
+        {activities.length > 1 && (
+          <TravelLeg
+            key={activities.map((stop) => stop.activityId).join(",")}
+            stops={activities}
+            map={map}
+            ready={ready && !error}
+          />
+        )}
         <p className="map-caption">
           Select a stop to find it in your itinerary.
         </p>

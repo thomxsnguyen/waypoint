@@ -39,7 +39,10 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   const overview = page.locator(".overview-hero");
   await expect(overview.getByRole("heading")).toHaveText("Tokyo, Japan");
   await expect(overview.locator(".overview-dates")).toContainText("5 days");
-  await expect(overview.locator("time")).toHaveText(["Nov 12, 2026", "Nov 16, 2026"]);
+  await expect(overview.locator("time")).toHaveText([
+    "Nov 12, 2026",
+    "Nov 16, 2026",
+  ]);
   await expect(overview).toContainText("All times in Japan Standard Time");
   await expect(page.getByText("Food and museums")).toBeVisible();
   await page.getByRole("link", { name: "Trip planner" }).click();
@@ -137,6 +140,20 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await page.getByRole("button", { name: "Retry map" }).click();
   await expect(page.getByRole("button", { name: /^Map:/ })).toHaveCount(2);
   expect(mapRequests).toBe(3);
+  const travel = page.getByText("Travel between stops", { exact: true });
+  await travel.click();
+  await expect(page.getByText("About 12 min · 2.0 mi")).toBeVisible();
+  await page.getByRole("button", { name: "Walk", exact: true }).click();
+  await expect(page.getByText("About 45 min · 2.0 mi")).toBeVisible();
+  await expect(page.getByTestId("google-map")).toHaveAttribute(
+    "data-route",
+    "WALKING",
+  );
+  await expect(page.getByRole("link", { name: /Directions/ })).toHaveAttribute(
+    "href",
+    /travelmode=walking/,
+  );
+  await travel.click();
   await page.getByRole("button", { name: "Move activity 2 up" }).click();
   await expect(page.locator(".activity-card").first()).toContainText(
     "Sensō-ji",

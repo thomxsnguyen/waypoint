@@ -10,6 +10,16 @@ class Marker {
  constructor(options) { this.position=options.position; this.content=options.content; this.map=options.map; }
  set map(value) { if(value) value.element.appendChild(this.content); else this.content?.remove(); }
 }
-window.google={maps:{Map:TestMap,LatLngBounds:Bounds,marker:{AdvancedMarkerElement:Marker},importLibrary:async()=>({})}};
+class Route {
+ static async computeRoutes({travelMode}) {
+   return {routes:[{
+     durationMillis:(travelMode === 'WALKING' ? 45 : 12)*60000,
+     distanceMeters:3218,
+     path:[{lat:35,lng:139}],
+     createPolylines:()=>[{setMap(map){if(map) map.element.dataset.route=travelMode;}}]
+   }]};
+ }
+}
+window.google={maps:{Map:TestMap,LatLngBounds:Bounds,marker:{AdvancedMarkerElement:Marker},importLibrary:async(name)=>name==="routes"?{Route}:{}}};
 window.waypointMapsReady();
 `;
