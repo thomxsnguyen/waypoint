@@ -24,6 +24,20 @@ const normalize = (value: string) =>
     .replace(/[’']/g, "")
     .replace(/[ -]+/g, " ");
 
+// Suggest common short names before spell-checking. Each expansion is a
+// choice, since the same shorthand can refer to more than one place.
+const shortNames = new Map([
+  ["mammoth", "Mammoth Lakes"],
+  ["big bear", "Big Bear Lake"],
+  ["vegas", "Las Vegas"],
+  ["nyc", "New York City"],
+  ["la", "Los Angeles"],
+  ["sf", "San Francisco"],
+  ["san fran", "San Francisco"],
+  ["philly", "Philadelphia"],
+  ["dc", "Washington, DC"],
+]);
+
 export function destinationNames(places: City[]) {
   const names = new Map<string, string>();
   const add = (name: string) => {
@@ -68,29 +82,7 @@ function distance(a: string, b: string, limit: number) {
   return row[b.length];
 }
 
-export function suggestDestination(
-  message: string,
-  names: Map<string, string>,
-) {
-  // Only replace the destination span. Dates, origins and other details
-  // stay exactly as the traveler typed them.
-  const match = message.match(
-    /^(.*?\b(?:trip to|go to|going to|travel to|travell?ing to|visit|visiting|fly to|plan an?(?= .+ trip\b)|from [\p{L} .'-]+ to)\s+)?([\p{L}][\p{L} ’'-]*?)(?=\s+(?:for|with|from|on|in|next|this|starting|tomorrow|today|during|departing|solo|trip)\b|[,!?.;\n]|$)/iu,
-  );
-  if (!match) return;
-  const original = match[2].trim();
-  const key = normalize(original);
-  if (
-    key.length < 4 ||
-    key.length > 48 ||
-    names.has(key) ||
-    /^(city|snow|cold|quiet|relax|food|skiing|hiking)$/.test(key) ||
-    /\b(beach|mountains?|warm|island|anywhere|somewhere|undecided|unsure|unknown|maybe|idk|sure)\b/.test(
-      key,
-    )
-  )
-    return;
-
+function closestSpelling(key: string, names: Map<string, string>) {
   let limit = key.length < 7 ? 1 : 2;
   let suggestion = "";
   for (const [candidate, label] of names) {
@@ -101,16 +93,61 @@ export function suggestDestination(
     if (edits === 1) break;
     limit = 1;
   }
-  if (!suggestion) return;
+  return suggestion;
+}
+
+function possiblePlaces(key: string, names: Map<string, string>) {
+  const expanded = shortNames.get(key);
+  if (expanded) return [expanded];
+  if (
+    key.length < 4 ||
+    key.length > 48 ||
+    names.has(key) ||
+    /^(city|snow|cold|quiet|relax|food|skiing|hiking)$/.test(key) ||
+    /\b(beach|mountains?|warm|island|anywhere|somewhere|undecided|unsure|unknown|maybe|idk|sure)\b/.test(
+      key,
+    )
+  )
+    return [];
+
+  // Look for completions of partial names such as "Los Ang" before applying edits.
+  const matches: string[] = [];
+  for (const [candidate, label] of names) {
+    if (!candidate.startsWith(key) || !candidate.includes(" ")) continue;
+    if (key.length < 5 && candidate[key.length] !== " ") continue;
+    matches.push(label);
+    if (matches.length === 3) break;
+  }
+  if (matches.length) return matches;
+  const spelling = closestSpelling(key, names);
+  return spelling ? [shortNames.get(normalize(spelling)) ?? spelling] : [];
+}
+
+export function knownDestination(message: string, names: Map<string, string>) {
+  return names.get(normalize(message));
+}
+
+export function suggestDestination(
+  message: string,
+  names: Map<string, string>,
+) {
+  // Only replace the destination span. Dates, origins and other details
+  // stay exactly as the traveler typed them.
+  const match = message.match(
+    /^(.*?\b(?:trip to|go to|going to|travel to|travell?ing to|visit|visiting|fly to|maybe|how about|thinking (?:of|about)|plan an?(?= .+ trip\b)|from [\p{L} .'-]+ to)\s+)?([\p{L}][\p{L} ’'-]*?)(?=\s+(?:for|with|from|on|in|next|this|starting|tomorrow|today|during|departing|solo|trip)\b|[,!?.;\n]|$)/iu,
+  );
+  if (!match) return;
+  const original = match[2].trim();
+  const key = normalize(original);
   const start = match[1]?.length ?? 0;
-  return {
-    original,
+  const tail = message.slice(start + original.length);
+  // Respect a qualifier the traveler already supplied, e.g. Mammoth, Arizona.
+  if (shortNames.has(key) && /^\s*,\s*\p{L}/u.test(tail)) return;
+  const choices = possiblePlaces(key, names).map((suggestion) => ({
     suggestion,
-    corrected:
-      message.slice(0, start) +
-      suggestion +
-      message.slice(start + original.length),
-  };
+    corrected: message.slice(0, start) + suggestion + tail,
+  }));
+  if (choices.length) return { original, choices };
 }
 
 export const featuredNames = destinationNames([]);

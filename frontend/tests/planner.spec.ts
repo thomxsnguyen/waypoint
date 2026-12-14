@@ -22,10 +22,21 @@ test("destination suggestions preserve the rest of an answer", () => {
     ["Las Vgeas", "Las Vegas"],
     ["Plan a Kytoo trip", "Plan a Kyoto trip"],
     ["Califronia", "California"],
+    ["Mammoth", "Mammoth Lakes"],
+    ["Maybe Mammoth next week?", "Maybe Mammoth Lakes next week?"],
+    [
+      "Mammoth from Seattle for 4 days",
+      "Mammoth Lakes from Seattle for 4 days",
+    ],
+    ["Mammo", "Mammoth Lakes"],
+    ["nyc", "New York City"],
+    ["San Fran", "San Francisco"],
+    ["Los Ang", "Los Angeles"],
   ]) {
-    expect(suggestDestination(answer, names)?.corrected, answer).toBe(
-      corrected,
-    );
+    expect(
+      suggestDestination(answer, names)?.choices[0].corrected,
+      answer,
+    ).toBe(corrected);
   }
   for (const answer of [
     "Kyoto",
@@ -38,12 +49,88 @@ test("destination suggestions preserve the rest of an answer", () => {
     "Africa",
     "snow",
     "Tahoe",
+    "Mammoth Lakes",
+    "Mammoth, Arizona",
     "England",
     "NY",
     "I'm undecided",
   ]) {
     expect(suggestDestination(answer, names), answer).toBeUndefined();
   }
+});
+
+test("Mammoth offers Mammoth Lakes before sending anything to the planner", async ({
+  page,
+}) => {
+  const { messages, input } = await openPlanner(page);
+  await input.fill("Mammoth");
+  await input.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: /Did you mean Mammoth Lakes/ }),
+  ).toBeVisible();
+  expect(messages).toHaveLength(0);
+  await page.getByRole("button", { name: "Use Mammoth Lakes" }).click();
+  await expect(
+    page.getByText("Where will you be traveling from?"),
+  ).toBeVisible();
+  expect(messages).toHaveLength(1);
+  expect(messages[0]).toMatchObject({
+    message: "Mammoth Lakes",
+    brief: { destination: "Mammoth Lakes" },
+  });
+});
+
+test("a partial name offers several matches and preserves trip details", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const { messages, input } = await openPlanner(page);
+  await input.fill("Cabo for a week");
+  await input.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Which place did you mean?" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cabo Frio" })).toBeVisible();
+  await page.getByRole("button", { name: "Cabo San Lucas" }).click();
+  await expect(
+    page.getByText("Where will you be traveling from?"),
+  ).toBeVisible();
+  expect(messages[0]).toMatchObject({
+    message: "Cabo San Lucas for a week",
+    brief: { destination: "Cabo San Lucas" },
+  });
+});
+
+test("an unresolved destination asks for clarification and keeps the reply editable", async ({
+  page,
+}) => {
+  const { messages, input } = await openPlanner(page);
+  await page.route(
+    "**/api/v1/planner-chat",
+    (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            question: "Where would you like to go?",
+            brief: { destination: "" },
+            ready: false,
+          },
+        },
+      }),
+    { times: 1 },
+  );
+  await input.fill("The lake near us");
+  await input.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Which city or region did you mean?" }),
+  ).toBeVisible();
+  await expect(input).toHaveValue("The lake near us");
+  await input.fill("Mammoth Lakes");
+  await input.press("Enter");
+  await expect(
+    page.getByText("Where will you be traveling from?"),
+  ).toBeVisible();
+  expect(messages[0].brief?.destination).toBe("Mammoth Lakes");
 });
 
 async function openPlanner(page: Page) {

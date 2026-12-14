@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   featuredNames,
+  knownDestination,
   loadDestinations,
   suggestDestination,
 } from "@/lib/destination-spelling";
@@ -22,6 +23,14 @@ const reviewQuestion =
   "Ready to build your itinerary, or would you like to change anything?";
 
 function PlannerQuestion({ text }: { text: string }) {
+  if (text === openingQuestion) {
+    return (
+      <>
+        <h2>Which city or region did you mean?</h2>
+        <p>Try adding a state or country, or name a nearby city.</p>
+      </>
+    );
+  }
   if (text.startsWith(openingQuestion)) {
     return (
       <>
@@ -73,9 +82,12 @@ export default function Planner() {
     if (question.startsWith(openingQuestion)) {
       const match = suggestDestination(message, names);
       if (match) {
+        setError("");
         setCorrection(match);
         return;
       }
+      void answer(message, knownDestination(message, names));
+      return;
     }
     void answer(message);
   }
@@ -121,6 +133,9 @@ export default function Planner() {
       setQuestion(result.question);
       setReady(result.ready);
       const b = result.brief;
+      if (result.question === openingQuestion) {
+        setDraft(message);
+      }
       setTurns((t) => [
         ...t,
         {
@@ -162,7 +177,7 @@ export default function Planner() {
           if (saved.turns.length > 1 || saved.draft) setIntro(false);
           setBrief(saved.brief);
           setReady(Boolean(saved.ready && saved.brief));
-          setQuestion(saved.question || greeting);
+          setQuestion(saved.question ?? greeting);
           setDraft(saved.draft || "");
           setPreferences(saved.preferences || "");
         }
@@ -222,26 +237,31 @@ export default function Planner() {
                 >
                   {correction ? (
                     <>
-                      <h2>
-                        Did you mean{" "}
-                        <span className="suggested-place">
-                          {correction.suggestion}
-                        </span>
-                        ?
-                      </h2>
+                      {correction.choices.length === 1 ? (
+                        <h2>
+                          Did you mean{" "}
+                          <span className="suggested-place">
+                            {correction.choices[0].suggestion}
+                          </span>
+                          ?
+                        </h2>
+                      ) : (
+                        <h2>Which place did you mean?</h2>
+                      )}
                       <div className="spelling-options">
-                        <button
-                          ref={suggestionButton}
-                          autoFocus
-                          onClick={() =>
-                            void answer(
-                              correction.corrected,
-                              correction.suggestion,
-                            )
-                          }
-                        >
-                          Use {correction.suggestion}
-                        </button>
+                        {correction.choices.map(
+                          ({ suggestion, corrected }, i) => (
+                            <button
+                              key={suggestion}
+                              ref={i === 0 ? suggestionButton : undefined}
+                              autoFocus={i === 0}
+                              onClick={() => void answer(corrected, suggestion)}
+                            >
+                              {correction.choices.length === 1 ? "Use " : ""}
+                              {suggestion}
+                            </button>
+                          ),
+                        )}
                         <button
                           onClick={() =>
                             void answer(draft.trim(), correction.original)
