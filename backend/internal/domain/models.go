@@ -79,6 +79,7 @@ type PlacePhoto struct {
 	Authors []Attribution `json:"authors"`
 }
 type Place struct {
+	PrimaryType     string        `json:"-"`
 	Photo           *PlacePhoto   `json:"photo,omitempty"`
 	Rating          *float64      `json:"rating,omitempty"`
 	UserRatingCount *int          `json:"user_rating_count,omitempty"`

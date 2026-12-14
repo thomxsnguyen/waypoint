@@ -154,7 +154,7 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 				continue
 			}
 			m := 60*t.Hour() + t.Minute()
-			for j := m; j < min(m+act.DurationMinutes, 1440); j++ {
+			for j := max(0, m-transferMinutes); j < min(m+act.DurationMinutes+transferMinutes, 1440); j++ {
 				occupied[j] = true
 			}
 		}
@@ -185,28 +185,10 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 		return domain.Invalid("No new places matched. Try another neighborhood or interest.")
 	}
 	first, last := start.Hour()*60+start.Minute(), end.Hour()*60+end.Minute()
-	n := min(max(1, (last-first+15)/75), len(candidates))
 	if mode == addVisit {
-		n = 1
+		candidates = candidates[:1]
 	}
-	duration := min(90, (last-first-(n-1)*15)/n)
-	var visits []store.PlannedVisit
-	for m := first; m+duration <= last && len(visits) < n; {
-		blocked := -1
-		for j := m; j < m+duration; j++ {
-			if occupied[j] {
-				blocked = j
-				break
-			}
-		}
-		if blocked >= 0 {
-			m = blocked + 1
-			continue
-		}
-		p := candidates[len(visits)]
-		visits = append(visits, store.PlannedVisit{ProviderID: p.ProviderPlaceID, Name: p.Name, Start: fmt.Sprintf("%02d:%02d", m/60, m%60), Minutes: duration})
-		m += duration + 15
-	}
+	visits := scheduleVisits(candidates, first, last, occupied[:])
 	if len(visits) == 0 {
 		return domain.Invalid("Your scheduled stops leave too little room. Tell me which stop to replace, or ask to spend the whole day at the new place.")
 	}
@@ -223,4 +205,60 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 	}
 	write(w, 200, map[string]any{"approval_id": approval, "action": "plan", "addition": mode == addVisit, "day_id": day.ID, "date": day.Date, "start": spec.Start, "end": spec.End, "visits": visits})
 	return nil
+}
+
+// Leave a transfer buffer when no live travel estimate is available.
+const transferMinutes = 15
+
+func visitMinutes(kind string) int {
+	switch kind {
+	case "cafe", "coffee_shop", "bakery", "ice_cream_shop", "observation_deck", "scenic_spot":
+		return 30
+	case "museum", "art_gallery", "botanical_garden", "historical_landmark", "aquarium":
+		return 90
+	case "national_park", "hiking_area", "zoo", "ski_resort", "amusement_park":
+		return 180
+	default:
+		return 60
+	}
+}
+
+func scheduleVisits(places []domain.Place, start, end int, occupied []bool) []store.PlannedVisit {
+	var visits []store.PlannedVisit
+	for start < end && len(places) > 0 {
+		if occupied[start] {
+			start++
+			continue
+		}
+		until := start
+		for until < end && !occupied[until] {
+			until++
+		}
+		// Prefer a full visit. In a short gap allow a shorter stay, in quarter hours.
+		available := (until - start) / 15 * 15
+		choice := -1
+		for i, p := range places {
+			target := visitMinutes(p.PrimaryType)
+			if target <= available {
+				choice = i
+				break
+			}
+			if choice < 0 && available >= max(30, target*3/4) {
+				choice = i
+			}
+		}
+		if choice < 0 {
+			start = until
+			continue
+		}
+		p := places[choice]
+		duration := min(available, visitMinutes(p.PrimaryType))
+		visits = append(visits, store.PlannedVisit{
+			ProviderID: p.ProviderPlaceID, Name: p.Name,
+			Start: fmt.Sprintf("%02d:%02d", start/60, start%60), Minutes: duration,
+		})
+		places = slices.Delete(places, choice, choice+1)
+		start += duration + transferMinutes
+	}
+	return visits
 }

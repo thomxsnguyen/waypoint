@@ -26,7 +26,8 @@ type Google struct {
 func NewGoogle(key string) *Google { return &Google{key, &http.Client{Timeout: 8 * time.Second}} }
 
 type googlePlace struct {
-	Photos []struct {
+	PrimaryType string `json:"primaryType"`
+	Photos      []struct {
 		Name    string `json:"name"`
 		Authors []struct {
 			Name string `json:"displayName"`
@@ -52,7 +53,7 @@ type googlePlace struct {
 }
 
 func (p googlePlace) normalized() domain.Place {
-	out := domain.Place{Provider: "google", Rating: p.Rating, UserRatingCount: p.UserRatingCount, ProviderPlaceID: p.ID, Name: p.DisplayName.Text, Address: p.Address, ExternalURL: p.URL, Attributions: []domain.Attribution{}}
+	out := domain.Place{PrimaryType: p.PrimaryType, Provider: "google", Rating: p.Rating, UserRatingCount: p.UserRatingCount, ProviderPlaceID: p.ID, Name: p.DisplayName.Text, Address: p.Address, ExternalURL: p.URL, Attributions: []domain.Attribution{}}
 	if len(p.Photos) > 0 && photoName.MatchString(p.Photos[0].Name) {
 		photo := p.Photos[0]
 		out.Photo = &domain.PlacePhoto{Name: photo.Name, Authors: []domain.Attribution{}}
@@ -69,7 +70,7 @@ func (p googlePlace) normalized() domain.Place {
 	return out
 }
 
-const fields = "id,displayName,formattedAddress,location,googleMapsUri,attributions,rating,userRatingCount,photos.name,photos.authorAttributions"
+const fields = "id,displayName,primaryType,formattedAddress,location,googleMapsUri,attributions,rating,userRatingCount,photos.name,photos.authorAttributions"
 
 func (g *Google) request(ctx context.Context, method, path, mask string, body any, out any) error {
 	if g.Key == "" {

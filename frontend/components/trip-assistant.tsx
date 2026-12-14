@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ChatHeader, ChatSend } from "./chat-controls";
-import { dateLabel } from "@/lib/dates";
+import { dateLabel, durationLabel } from "@/lib/dates";
 import { waypointHelp } from "@/lib/waypoint-help";
 import { json, useAPI } from "@/lib/api";
 import type { Activity, Day, SavedPlace } from "@/lib/types";
@@ -150,7 +150,7 @@ export function TripAssistant({
                 ]
               : []),
             ...result.visits.map(
-              (v) => `${v.start} · ${v.name} · ${v.minutes} min`,
+              (v) => `${v.start} · ${v.name} · ${durationLabel(v.minutes)}`,
             ),
             "Places from Google Maps. Visit times are estimates. Reply “yes” to save this suggestion.",
           ].join("\n"),
@@ -189,7 +189,7 @@ export function TripAssistant({
         const lines = day.activities.flatMap((a, i) =>
           !target || i === index
             ? [
-                `${i + 1}. ${names[i]} · ${a.start_time || "Flexible start"} · ${a.duration_minutes} min`,
+                `${i + 1}. ${names[i]} · ${a.start_time || "Flexible start"} · ${durationLabel(a.duration_minutes)}`,
               ]
             : [],
         );

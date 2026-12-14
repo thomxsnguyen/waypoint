@@ -12,7 +12,7 @@ import { DayMap } from "@/components/day-map";
 import { ErrorMessage, Modal } from "@/components/ui";
 import { GoogleAttribution, PlaceInfo } from "@/components/place-info";
 import { json, useAPI, useResource } from "@/lib/api";
-import { crossesMidnight, dateLabel } from "@/lib/dates";
+import { crossesMidnight, dateLabel, durationLabel } from "@/lib/dates";
 import type { Activity, Day, SavedPlace } from "@/lib/types";
 export default function Itinerary() {
   const { trip, dayMenu } = useTrip();
@@ -247,7 +247,7 @@ export default function Itinerary() {
                                 <strong>
                                   {activity.start_time || "Any time"}
                                 </strong>
-                                <span>{activity.duration_minutes} min</span>
+                                <span>{durationLabel(activity.duration_minutes)}</span>
                               </div>
                               <button
                                 className="activity-title"

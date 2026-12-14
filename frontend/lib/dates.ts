@@ -39,3 +39,10 @@ export function crossesMidnight(start: string | null, duration: number) {
   const [h, m] = start.split(":").map(Number);
   return h * 60 + m + duration > 1440;
 }
+
+export function durationLabel(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (!hours) return `${minutes} min`;
+  return rest ? `${hours} hr ${rest} min` : `${hours} hr`;
+}
