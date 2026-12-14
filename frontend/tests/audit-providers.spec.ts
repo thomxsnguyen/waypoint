@@ -6,6 +6,8 @@ import {
   direct,
   platforms,
   rooms,
+  stress,
+  rejected,
   type Message,
   type Sample,
 } from "./audit-providers.fixtures";
@@ -87,9 +89,7 @@ async function review(page: Page, messages: Message[], scope = "all") {
   await expect(status).toContainText(
     /Select the bookings|No new travel bookings/,
   );
-  await expect(status).toContainText(
-    new Set(inbox.keys()).size + " emails checked",
-  );
+  await expect(status).toContainText(inbox.size + " emails checked");
   const boxes = card.getByRole("checkbox");
   await expect(card.locator("input:checked")).toHaveCount(0);
   expect(writes).toBe(0);
@@ -139,14 +139,19 @@ function score(samples: Sample[], rows: Reservation[]) {
   });
 }
 
-for (const [group, samples] of Object.entries({ direct, platforms, rooms })) {
+for (const [group, samples] of Object.entries({
+  direct,
+  platforms,
+  rooms,
+  stress,
+})) {
   test(
     group + " | imported values survive the organizer round trip",
     async ({ page }, info) => {
       const { save } = await review(
         page,
         samples,
-        group === "rooms" ? "stays" : "flights",
+        group === "rooms" ? "stays" : group === "stress" ? "all" : "flights",
       );
       const rows = await save();
       const scores = score(samples, rows);
@@ -162,7 +167,83 @@ for (const [group, samples] of Object.entries({ direct, platforms, rooms })) {
       expect.soft(errors).toEqual([]);
       expect(rows).toHaveLength(samples.length);
       for (const row of rows)
-        if (group !== "rooms") expect(row.details?.segments).toHaveLength(1);
+        if (row.kind === "Flight")
+          expect(row.details?.segments).toHaveLength(1);
     },
   );
 }
+
+test("attachments, unrelated mail, referral ads and cancellations never offer an import", async ({
+  page,
+}) => {
+  const { card, boxes } = await review(page, rejected);
+  await expect(card.getByRole("status")).toContainText(
+    "No new travel bookings",
+  );
+  await expect(boxes).toHaveCount(0);
+});
+
+test("group confirmations by identity without merging distinct rooms, passengers or dates", async ({
+  page,
+}) => {
+  const flight = direct[0],
+    stay = rooms[0];
+  const forwarded = {
+    ...stay,
+    id: "fw",
+    sender: "guest@example.test",
+    subject: "Fwd: " + stay.subject,
+  };
+  const pass = {
+    ...flight,
+    id: "pass",
+    subject: "Your boarding pass",
+    body: "AA301 DFW to MIA\nDeparture: Jan 6, 2027 9:05 AM",
+  };
+  const messages = [
+    flight,
+    stay,
+    // Five repeated receipts, four distinct additional bookings
+    flight,
+    forwarded,
+    { ...stay, id: "normalized", body: stay.body.replace("W20800", "w-20800") },
+    pass,
+    { ...flight, id: "agency", sender: "receipt@expedia.com" },
+    { ...stay, id: "room2", body: stay.body.replace("W20800", "W20801") },
+    {
+      ...flight,
+      id: "passenger2",
+      body: flight.body.replace("K10423", "K10424").replace("12D", "12E"),
+    },
+    { ...pass, id: "later", body: pass.body.replace("Jan 6", "Jan 9") },
+    {
+      ...rooms[1],
+      id: "another",
+      body: rooms[1].body
+        .replace("W20801", "W20800")
+        .replace("2027-01-07", "2027-01-08"),
+    },
+  ];
+  const { save, card } = await review(page, messages);
+  const rows = await save();
+  const identities = rows
+    .map((r) =>
+      [r.kind, r.reference, r.date, r.details?.segments?.[0]?.seat ?? ""].join(
+        "/",
+      ),
+    )
+    .sort();
+  expect(identities).toEqual(
+    [
+      "Flight/K10423/2027-01-06/12D",
+      "Flight/K10424/2027-01-06/12E",
+      "Flight//2027-01-09/",
+      "Airbnb/W20800/2027-01-07/",
+      "Airbnb/W20801/2027-01-07/",
+      "Hotel/W20800/2027-01-08/",
+    ].sort(),
+  );
+  await card.getByText("Import from Gmail").click();
+  await expect(card.getByRole("status")).toContainText("6 already saved");
+  await expect(card.getByRole("checkbox")).toHaveCount(0);
+});

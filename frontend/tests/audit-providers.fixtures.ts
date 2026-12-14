@@ -51,7 +51,7 @@ const airlines: Airline[] = [
   ["VietJet Air", "vietjetair.com", "VJ", "HAN", "DAD"],
 ];
 
-const agencies = [
+const agencies: [string, string][] = [
   ["Expedia", "expedia.com"],
   ["Booking.com", "booking.com"],
   ["Priceline", "priceline.com"],
@@ -235,3 +235,155 @@ export const rooms: Sample[] = stays.map(([provider, domain, label], n) => {
     },
   };
 });
+
+// These messages use no known sender. Blank expectations test that the
+// importer does not manufacture titles, fields or dates from adjacent labels.
+export const stress: Sample[] = [
+  {
+    id: "forward",
+    provider: "Forwarded twice",
+    format: "text",
+    sender: "assistant@example.test",
+    subject: "Fwd: RE: Hotel reservation confirmed",
+    body: `----- Forwarded message -----
+From: Guest Services
+Hotel name: Canyon House
+Check-in: 2027-01-06
+Check-out: 2027-01-08
+Guests: 3`,
+    expected: {
+      kind: "Hotel",
+      name: "Canyon House",
+      date: "2027-01-06",
+      checkout: "2027-01-08",
+      guests: "3",
+      reference: "",
+      address: "",
+      total: "",
+      provider: "",
+    },
+  },
+  {
+    id: "sparse",
+    provider: "Missing values",
+    format: "table",
+    sender: "owner@example.test",
+    subject: "Reservation confirmed • Beach Lodge",
+    body: `<p>Property name: Beach Lodge</p><p>Confirmation number:</p>
+    <p>Check-in: 2027-01-07</p><p>Check-out: 2027-01-09</p><p>Total paid: —</p>`,
+    expected: {
+      kind: "Hotel",
+      name: "Beach Lodge",
+      date: "2027-01-07",
+      checkout: "2027-01-09",
+      reference: "",
+      address: "",
+      total: "",
+    },
+  },
+  {
+    id: "bad-date",
+    provider: "Impossible date",
+    format: "text",
+    sender: "stay@example.test",
+    subject: "Your hotel reservation",
+    body: "Hotel: Stone House\nCheck-in: Feb 30, 2027\nConfirmation code: HOU555",
+    expected: {
+      kind: "Hotel",
+      name: "Stone House",
+      date: "",
+      checkout: "",
+      reference: "HOU555",
+    },
+  },
+  {
+    id: "updated",
+    provider: "Updated itinerary",
+    format: "text",
+    sender: "booking@united.com",
+    subject: "Your updated flight itinerary",
+    body: `PNR: XE5J8F
+UA 811 • SFO → LAX
+Depart: 9 Jan 2027 13:50
+Arrive: 9 Jan 2027 15:20`,
+    expected: {
+      kind: "Flight",
+      provider: "United Airlines",
+      reference: "XE5J8F",
+      origin: "SFO",
+      destination: "LAX",
+      flight_number: "UA811",
+      date: "2027-01-09",
+      departure_time: "13:50",
+      arrival_time: "15:20",
+      seat: "",
+      cabin: "",
+    },
+  },
+  {
+    id: "malformed",
+    provider: "Malformed markup",
+    format: "HTML",
+    sender: "itinerary@example.test",
+    subject: "Your flight itinerary",
+    body: `<script type="application/ld+json">{"@type":"FlightReservation",</script>
+    <p>Record locator: AZ17RY<p>BA 215 LHR to BOS<br>Depart: Jan 10, 2027 9:30 AM<br>Arrive: Jan 10, 2027 12:05 PM`,
+    expected: {
+      kind: "Flight",
+      reference: "AZ17RY",
+      origin: "LHR",
+      destination: "BOS",
+      flight_number: "BA215",
+      date: "2027-01-10",
+      departure_time: "09:30",
+      arrival_time: "12:05",
+    },
+  },
+];
+
+const empty: Message = {
+  id: "empty",
+  subject: "Files attached",
+  body: "",
+  sender: "files@example.test",
+};
+export const rejected: Message[] = [
+  empty,
+  { ...empty, id: "binary", filename: "ticket.pdf", body: direct[0].body },
+  { ...empty, id: "photo", filename: "screenshot.png", body: rooms[0].body },
+  { ...empty, id: "corrupt", corrupt: true, body: "invalid" },
+  { ...empty, id: "zip", filename: "confirmation.zip", body: rooms[0].body },
+  {
+    ...empty,
+    id: "robot",
+    subject: "Your online activity confirmation",
+    body: "Successful login from a new browser",
+  },
+  {
+    ...empty,
+    id: "google",
+    sender: "flights@google.com",
+    subject: "Price alert for flights to Boston",
+    body: direct[0].body,
+  },
+  {
+    ...empty,
+    id: "skyscanner",
+    sender: "prices@skyscanner.com",
+    subject: "New flight deals",
+    body: direct[1].body,
+  },
+  {
+    ...empty,
+    id: "kayak",
+    sender: "notify@kayak.com",
+    subject: "Your search results",
+    body: "Compare flights from SFO to LAX on these dates.",
+  },
+  { ...direct[2], id: "cancel-air", subject: "Flight cancellation" },
+  {
+    ...rooms[0],
+    id: "cancel-room",
+    body: "Your reservation has been canceled.\n" + rooms[0].body,
+  },
+];
