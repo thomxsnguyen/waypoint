@@ -8,8 +8,6 @@ import { useTrip } from "@/components/trip-context";
 import { ActivityForm } from "@/components/activity-form";
 import { PlaceThumbnail } from "@/components/place-thumbnail";
 import { TripAssistant } from "@/components/trip-assistant";
-import { RoutePreview } from "@/components/route-preview";
-import { DayScenario } from "@/components/day-scenario";
 import { DayMap } from "@/components/day-map";
 import { ErrorMessage, Modal } from "@/components/ui";
 import { GoogleAttribution, PlaceInfo } from "@/components/place-info";
@@ -148,9 +146,6 @@ export default function Itinerary() {
               <div className="workspace-controls">
                 <a className="text-link" href="#discover">
                   Explore places
-                </a>
-                <a className="text-link" href="#simulation">
-                  Simulation
                 </a>
                 <button
                   className="secondary small"
@@ -346,23 +341,6 @@ export default function Itinerary() {
                   />
                 )}
               </div>
-              <RoutePreview
-                key={"route" + day.id}
-                day={day}
-                markers={markers}
-                busy={busy}
-                save={(activity_ids) =>
-                  void mutate(`/api/v1/days/${day.id}/order`, "PUT", {
-                    activity_ids,
-                  })
-                }
-              />
-              <DayScenario
-                key={day.id}
-                day={day}
-                places={placeById}
-                reload={days.reload}
-              />
             </>
           )
         )}
