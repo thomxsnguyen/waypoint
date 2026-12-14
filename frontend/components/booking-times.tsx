@@ -49,6 +49,7 @@ export function BookingTimes({
           aria-label={label}
           type={key === "checkout" ? "date" : "time"}
           name={key}
+          defaultValue={onChange ? undefined : details?.[key]}
           value={onChange ? (details?.[key] ?? "") : undefined}
           onChange={(e) =>
             onChange?.({ ...details, [key]: e.target.value || undefined })

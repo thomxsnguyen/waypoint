@@ -89,6 +89,7 @@ test("reservations stay with their trip and removing a sorted row removes the ri
     .first()
     .getByRole("button", { name: /Remove/ })
     .click();
+  await page.getByRole("button", { name: "Remove booking", exact: true }).click();
   await expect(rows).toHaveCount(1);
   await page.reload();
   await expect(rows).toHaveCount(1);

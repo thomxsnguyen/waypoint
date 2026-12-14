@@ -3,7 +3,7 @@ import { Suspense, useState, type ReactNode, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BookingAddress, Icon, bookingSchedule } from "@/components/booking-ui";
-import { FlightSummary } from "@/components/flight-itinerary";
+import { FlightSummary, FlightTimes } from "@/components/flight-itinerary";
 import { PlanOpenDays } from "@/components/plan-open-days";
 import { GmailImport } from "@/components/bookings";
 import { BookingLogo } from "@/components/booking-logos";
@@ -13,7 +13,8 @@ import styles from "./organizer.module.css";
 import { useTrip } from "@/components/trip-context";
 import { ErrorMessage, Modal } from "@/components/ui";
 import { APIError, json, useAPI, useResource } from "@/lib/api";
-import { kinds } from "@/lib/gmail";
+import { times } from "@/lib/flight-details";
+import { kinds, sameBooking, type Booking } from "@/lib/gmail";
 import type { Organizer, Trip } from "@/lib/types";
 
 const money = (cents: number) =>
@@ -26,10 +27,12 @@ function Field({
   label,
   type = "text",
   optional = false,
+  initial,
 }: {
   label: string;
   type?: string;
   optional?: boolean;
+  initial?: string;
 }) {
   return (
     <label>
@@ -44,20 +47,81 @@ function Field({
         aria-label={label}
         name={label}
         type={type}
-        maxLength={200}
+        defaultValue={initial}
+        maxLength={label === "Address" ? 720 : 200}
         required={!optional}
       />
     </label>
   );
 }
-function ReservationFields({ trip }: { trip: Trip }) {
-  const [kind, setKind] = useState(kinds[0]);
+function ReservationForm({
+  trip,
+  booking,
+  submit,
+}: {
+  trip: Trip;
+  booking?: Booking;
+  submit: (next: Booking) => Promise<boolean>;
+}) {
+  const [kind, setKind] = useState(booking?.kind ?? kinds[0]);
+  const [legs, setLegs] = useState(booking?.details?.segments);
+  const [issue, setIssue] = useState("");
+  const old = booking?.details;
+  const structured = !!legs?.length;
+  const initial = {
+    ...old,
+    arrival_time: times(old?.arrival_time ?? "")[0],
+    departure_time: times(old?.departure_time ?? "")[0],
+  };
   return (
-    <>
+    <EntryForm
+      action={booking ? "Save changes" : "Save reservation"}
+      submit={async (f) => {
+        const date = structured
+          ? (legs[0].departure_date ?? "")
+          : value(f, "Date");
+        const details = {
+          ...old,
+          address: value(f, "Address") || undefined,
+          ...(structured
+            ? { segments: legs }
+            : {
+                checkout: value(f, "checkout") || undefined,
+                arrival_time: value(f, "arrival_time") || undefined,
+                departure_time: value(f, "departure_time") || undefined,
+              }),
+        };
+        if (!structured) {
+          const problem = timingError(kind, date, details);
+          if (problem) {
+            setIssue(problem);
+            return false;
+          }
+          if (details.checkout === date) details.checkout = undefined;
+          // Preserve the original text from a confirmation when the user only
+          // edited another field (the time input itself uses a 24-hour clock).
+          for (const key of ["departure_time", "arrival_time"] as const)
+            if (old?.[key] && initial[key] === details[key])
+              details[key] = old[key];
+        }
+        setIssue("");
+        return submit({
+          ...booking,
+          kind,
+          date,
+          name: value(f, "Reservation name"),
+          reference: value(f, "Confirmation reference"),
+          inferred: booking?.date === date && booking.inferred,
+          details: Object.values(details).some(Boolean) ? details : undefined,
+        });
+      }}
+    >
+      <ErrorMessage message={issue} />
       <label>
         Type
         <select
           name="kind"
+          disabled={!!booking}
           value={kind}
           onChange={(e) => setKind(e.target.value)}
         >
@@ -66,12 +130,27 @@ function ReservationFields({ trip }: { trip: Trip }) {
           ))}
         </select>
       </label>
-      <Field label="Reservation name" />
-      <Field label="Date" type="date" />
-      <BookingTimes trip={trip} kind={kind} key={kind} />
-      <Field label="Address" optional />
-      <Field label="Confirmation reference" optional />
-    </>
+      <Field label="Reservation name" initial={booking?.name} />
+      {structured ? (
+        <FlightTimes segments={legs} onChange={setLegs} />
+      ) : (
+        <>
+          <Field
+            label="Date"
+            type="date"
+            initial={booking?.date}
+            optional={!!booking?.source_hash}
+          />
+          <BookingTimes trip={trip} kind={kind} key={kind} details={initial} />
+        </>
+      )}
+      <Field label="Address" optional initial={old?.address} />
+      <Field
+        label="Confirmation reference"
+        optional
+        initial={booking?.reference}
+      />
+    </EntryForm>
   );
 }
 function EntryForm({
@@ -126,7 +205,8 @@ export default function OrganizerPage() {
 function TripPicker({ trip }: { trip: Trip }) {
   const router = useRouter();
   const { data } = useResource<Trip[]>("/api/v1/trips?offset=0");
-  const others = data?.filter((t) => t.id !== trip.id && t.role === "owner") ?? [];
+  const others =
+    data?.filter((t) => t.id !== trip.id && t.role === "owner") ?? [];
   return (
     <div className={styles.picker}>
       <Icon name="trip" />
@@ -156,10 +236,12 @@ function TripPicker({ trip }: { trip: Trip }) {
 function Reservation({
   tripId,
   booking,
+  edit,
   remove,
 }: {
   tripId: string;
   booking: Organizer["reservations"][number];
+  edit: () => void;
   remove: () => void;
 }) {
   const schedule = bookingSchedule(booking);
@@ -181,7 +263,17 @@ function Reservation({
             </span>
           )}
         </div>
-        <Remove what={booking.name} onClick={remove} />
+        <div className={styles.row}>
+          <button
+            type="button"
+            aria-label={"Edit " + booking.name}
+            className={styles.textButton}
+            onClick={edit}
+          >
+            Edit
+          </button>
+          <Remove what={booking.name} onClick={remove} />
+        </div>
       </div>
       <h4>{stay ? dates.title : booking.name}</h4>
       <BookingAddress address={details?.address} />
@@ -243,6 +335,8 @@ function Remove({ what, onClick }: { what: string; onClick: () => void }) {
 function Workspace({ trip }: { trip: Trip }) {
   const { id } = trip;
   const [entry, setEntry] = useState<"reservation" | "expense" | null>(null);
+  const [editing, setEditing] = useState<Booking>();
+  const [removing, setRemoving] = useState<Booking>();
   const [editingBudget, setEditingBudget] = useState(false);
   const path = `/api/v1/trips/${id}/organizer`;
   const api = useAPI();
@@ -288,6 +382,8 @@ function Workspace({ trip }: { trip: Trip }) {
   );
   function closeEntry() {
     setEntry(null);
+    setEditing(undefined);
+    setRemoving(undefined);
     setError("");
   }
   return (
@@ -307,7 +403,9 @@ function Workspace({ trip }: { trip: Trip }) {
         </div>
         <TripPicker trip={trip} />
       </div>
-      {!entry && <ErrorMessage message={error || resource.error} />}
+      {!entry && !removing && (
+        <ErrorMessage message={error || resource.error} />
+      )}
       <fieldset className={styles.grid} disabled={busy}>
         <Suspense fallback={null}>
           <PlanOpenDays trip={trip} />
@@ -340,13 +438,15 @@ function Workspace({ trip }: { trip: Trip }) {
                     key={r.id}
                     tripId={id}
                     booking={r}
-                    remove={() =>
-                      save({
-                        reservations: o.reservations.filter(
-                          (item) => item !== r,
-                        ),
-                      })
-                    }
+                    edit={() => {
+                      setEditing(r);
+                      setEntry("reservation");
+                      setError("");
+                    }}
+                    remove={() => {
+                      setRemoving(r);
+                      setError("");
+                    }}
                   />
                 ))
               ) : (
@@ -471,9 +571,60 @@ function Workspace({ trip }: { trip: Trip }) {
           </div>
         </section>
       </fieldset>
+      {removing && (
+        <Modal
+          title="Remove booking?"
+          onClose={() => {
+            if (!busy) closeEntry();
+          }}
+        >
+          <p>
+            <strong>{removing.name}</strong>
+            {removing.date && " · " + dateLabel(removing.date)}
+          </p>
+          <p>
+            This removes the booking from this trip in Waypoint. It won’t cancel
+            your reservation or delete any email.
+          </p>
+          <ErrorMessage message={error} />
+          <div className="actions end">
+            <button className="secondary" disabled={busy} onClick={closeEntry}>
+              Cancel
+            </button>
+            <button
+              className="danger-fill"
+              disabled={busy}
+              onClick={async () => {
+                if (!o.reservations.includes(removing)) {
+                  setError(
+                    "The organizer changed. Close this dialog and review the latest booking.",
+                  );
+                  return;
+                }
+                if (
+                  await save({
+                    reservations: o.reservations.filter(
+                      (item) => item !== removing,
+                    ),
+                  })
+                )
+                  closeEntry();
+              }}
+            >
+              Remove booking
+            </button>
+          </div>
+        </Modal>
+      )}
       {entry && (
         <Modal
-          title={entry === "expense" ? "Add expense" : "Add reservation"}
+          title={
+            entry === "expense"
+              ? "Add expense"
+              : editing
+                ? "Edit reservation"
+                : "Add reservation"
+          }
           onClose={() => {
             if (!busy) closeEntry();
           }}
@@ -482,43 +633,40 @@ function Workspace({ trip }: { trip: Trip }) {
             <p>{trip.name}</p>
             <ErrorMessage message={error} />
             {entry === "reservation" ? (
-              <EntryForm
-                action="Save reservation"
-                submit={async (f) => {
-                  const kind = value(f, "kind");
-                  const date = value(f, "Date");
-                  const details = {
-                    address: value(f, "Address") || undefined,
-                    checkout: value(f, "checkout") || undefined,
-                    arrival_time: value(f, "arrival_time") || undefined,
-                    departure_time: value(f, "departure_time") || undefined,
-                  };
-                  const issue = timingError(kind, date, details);
-                  if (issue) {
-                    setError(issue);
+              <ReservationForm
+                trip={trip}
+                booking={editing}
+                submit={async (next) => {
+                  if (editing && !o.reservations.includes(editing)) {
+                    setError(
+                      "The organizer changed. Close this dialog and review the latest booking.",
+                    );
                     return false;
                   }
-                  if (details.checkout === date) details.checkout = undefined;
+                  if (
+                    next.reference &&
+                    o.reservations.some(
+                      (r) =>
+                        r !== editing &&
+                        r.date === next.date &&
+                        r.name.toLowerCase() === next.name.toLowerCase() &&
+                        sameBooking(r, next),
+                    )
+                  ) {
+                    setError(
+                      "This reservation is already saved. Check the confirmation reference.",
+                    );
+                    return false;
+                  }
                   const ok = await save({
-                    reservations: [
-                      ...o.reservations,
-                      {
-                        kind,
-                        name: value(f, "Reservation name"),
-                        date,
-                        reference: value(f, "Confirmation reference"),
-                        details: Object.values(details).some(Boolean)
-                          ? details
-                          : undefined,
-                      },
-                    ],
+                    reservations: editing
+                      ? o.reservations.map((r) => (r === editing ? next : r))
+                      : [...o.reservations, next],
                   });
                   if (ok) closeEntry();
                   return ok;
                 }}
-              >
-                <ReservationFields trip={trip} />
-              </EntryForm>
+              />
             ) : (
               <EntryForm
                 action="Save expense"

@@ -362,6 +362,7 @@ test("international H | year-end stay, map, copy fallback, reload and stale link
   await card.getByRole("link", { name: /View details/ }).click();
   await page.getByRole("link", { name: "Manage reservations" }).click();
   await row.getByRole("button", { name: /Remove/ }).click();
+  await page.getByRole("button", { name: "Remove booking", exact: true }).click();
   await expect(page.getByText("No reservations yet")).toBeVisible();
   await page.goto(link);
   await expect(
