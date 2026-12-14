@@ -1,0 +1,91 @@
+import type { Booking } from "./gmail";
+import type { FlightSegment } from "./types";
+
+export function flightTitle(segments: FlightSegment[]) {
+  const leg = segments[0];
+  const parts = [leg.airline, segments.length === 1 && leg.flight_number];
+  return (parts.filter(Boolean).join(" · ") || "Flight itinerary").slice(
+    0,
+    120,
+  );
+}
+
+function sameRoute(a: FlightSegment, b: FlightSegment) {
+  return a.origin === b.origin && a.destination === b.destination;
+}
+
+// A boarding pass may omit the reservation code. A generic flight subject
+// and date alone cannot identify one flight among several on the same day.
+export function sharesFlight(a: FlightSegment[], b: FlightSegment[]) {
+  return a.some((leg) =>
+    b.some(
+      (other) =>
+        sameRoute(leg, other) &&
+        !!leg.departure_date &&
+        leg.departure_date === other.departure_date &&
+        !!leg.flight_number &&
+        leg.flight_number === other.flight_number,
+    ),
+  );
+}
+
+// Called only after identity has been established. Keep selected/saved
+// values, adding fields from a second receipt and legs from the same booking.
+export function mergeFlight(primary: Booking, extra: Booking): Booking {
+  const segments = [...(primary.details?.segments ?? [])];
+  for (const leg of extra.details?.segments ?? []) {
+    const index = segments.findIndex(
+      (s) =>
+        sameRoute(s, leg) &&
+        (!s.flight_number ||
+          !leg.flight_number ||
+          s.flight_number === leg.flight_number) &&
+        (!s.departure_date ||
+          !leg.departure_date ||
+          s.departure_date === leg.departure_date),
+    );
+    if (index >= 0) {
+      const current = { ...leg };
+      for (const [key, value] of Object.entries(segments[index])) {
+        if (value) current[key as keyof FlightSegment] = value;
+      }
+      segments[index] = current;
+    } else {
+      // Preserve the original order within a confirmation, even across
+      // the date line. Insert a separate earlier outbound before its return.
+      const before = segments.findIndex(
+        (s) =>
+          leg.departure_date &&
+          s.departure_date &&
+          leg.departure_date < s.departure_date,
+      );
+      segments.splice(before < 0 ? segments.length : before, 0, leg);
+    }
+  }
+  const details = { ...extra.details, ...primary.details };
+  if (segments.length) details.segments = segments;
+  const existing = primary.details?.segments;
+  const defaultTitle = existing?.length ? flightTitle(existing) : primary.name;
+  return {
+    ...primary,
+    details,
+    name:
+      segments.length && !primary.id && primary.name === defaultTitle
+        ? flightTitle(segments)
+        : primary.name,
+    date: segments[0]?.departure_date || primary.date || extra.date,
+    reference: primary.reference || extra.reference,
+  };
+}
+
+export function duringTrip(
+  segments: FlightSegment[],
+  start: string,
+  end: string,
+) {
+  return segments.some((leg) =>
+    [leg.departure_date, leg.arrival_date].some(
+      (date) => date && start <= date && date <= end,
+    ),
+  );
+}
