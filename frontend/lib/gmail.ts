@@ -71,6 +71,11 @@ function classify(text: string) {
 }
 
 function findDate(text: string) {
+  // Use the arrival day when a year applies to a whole stay range.
+  text = text.replace(
+    /\b([a-z]{3,9}\.?\s+\d{1,2})\s*[-–—]\s*\d{1,2},?\s+(\d{4})\b/gi,
+    "$1, $2",
+  );
   const matches =
     text.match(
       /\b(?:\d{4}-\d\d-\d\d|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{4})\b/gi,
@@ -378,7 +383,9 @@ export async function discover(
         x.toString(16).padStart(2, "0"),
       ).join("");
       candidates.push({
-        name: name.slice(0, 120),
+        name:
+          name.replace(/^(?:(?:re|fw|fwd):\s*)+/i, "").slice(0, 120) ||
+          name.slice(0, 120),
         kind,
         date,
         reference,

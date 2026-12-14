@@ -113,7 +113,7 @@ export function Bookings({ trip }: { trip: Trip }) {
       setRows(merged);
       setNotice(
         changed
-          ? "Check the details and select the bookings you want to save."
+          ? "Select the bookings you want to save."
           : "No new travel bookings on this page. Try a different search or check older emails.",
       );
     } catch (e) {
@@ -292,50 +292,54 @@ export function Bookings({ trip }: { trip: Trip }) {
                   />{" "}
                   <span>{row.name}</span>
                   <small>
-                    {row.kind} ·{" "}
-                    {row.date ? dateLabel(row.date) : "Date needed"}
+                    {row.kind}
+                    {row.date && " · " + dateLabel(row.date)}
                   </small>
                 </label>
                 {row.selected && (
-                  <div className="booking-fields">
-                    <label>
-                      Booking name
-                      <input
-                        required
-                        maxLength={120}
-                        value={row.name}
-                        onChange={(e) => update({ name: e.target.value })}
-                      />
-                    </label>
-                    <label>
-                      Type
-                      <select
-                        value={row.kind}
-                        onChange={(e) => update({ kind: e.target.value })}
-                      >
-                        {kinds.map((k) => (
-                          <option key={k}>{k}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Date
-                      <input
-                        type="date"
-                        required
-                        value={row.date}
-                        onChange={(e) => update({ date: e.target.value })}
-                      />
-                    </label>
-                    <label>
-                      Confirmation reference
-                      <input
-                        maxLength={120}
-                        value={row.reference}
-                        onChange={(e) => update({ reference: e.target.value })}
-                      />
-                    </label>
-                  </div>
+                  <details className="booking-edit">
+                    <summary>Edit details</summary>
+                    <div className="booking-fields">
+                      <label>
+                        Booking name
+                        <input
+                          required
+                          maxLength={120}
+                          value={row.name}
+                          onChange={(e) => update({ name: e.target.value })}
+                        />
+                      </label>
+                      <label>
+                        Type
+                        <select
+                          value={row.kind}
+                          onChange={(e) => update({ kind: e.target.value })}
+                        >
+                          {kinds.map((k) => (
+                            <option key={k}>{k}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Date
+                        <input
+                          type="date"
+                          value={row.date}
+                          onChange={(e) => update({ date: e.target.value })}
+                        />
+                      </label>
+                      <label>
+                        Confirmation reference
+                        <input
+                          maxLength={120}
+                          value={row.reference}
+                          onChange={(e) =>
+                            update({ reference: e.target.value })
+                          }
+                        />
+                      </label>
+                    </div>
+                  </details>
                 )}
               </fieldset>
             );
@@ -353,12 +357,12 @@ export function Bookings({ trip }: { trip: Trip }) {
           </p>
         ) : (
           [...organizer.reservations]
-            .sort((a, b) => a.date.localeCompare(b.date))
+            .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"))
             .map((r, i) => (
               <div className="booking-row" key={i}>
                 <span>{r.kind}</span>
                 <strong>{r.name}</strong>
-                <time dateTime={r.date}>{dateLabel(r.date)}</time>
+                {r.date && <time dateTime={r.date}>{dateLabel(r.date)}</time>}
               </div>
             ))
         ))}

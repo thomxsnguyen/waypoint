@@ -19,3 +19,19 @@ func TestBookingImport(t *testing.T) {
 		}
 	}
 }
+
+func TestOptionalImportedBookingDate(t *testing.T) {
+	o := Organizer{Expenses: []Expense{}, Packing: []PackingItem{}, Destinations: []string{}, Reservations: []Reservation{{Name: "Juniper", Kind: "Airbnb", SourceHash: strings.Repeat("a", 64)}}}
+	if err := o.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	o.Reservations[0].Date = "2027-02-30"
+	if o.Validate() == nil {
+		t.Fatal("invalid date accepted")
+	}
+	o.Reservations[0].Date = ""
+	o.Reservations[0].SourceHash = ""
+	if o.Validate() == nil {
+		t.Fatal("manual reservation without date accepted")
+	}
+}

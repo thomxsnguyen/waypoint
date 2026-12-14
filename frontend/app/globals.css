@@ -1688,3 +1688,5 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
 .bookings .gmail-match {display:grid;grid-template-columns:auto 1fr;gap:.25rem .7rem;align-items:center;cursor:pointer;}
 .gmail-match input {grid-row:span 2;}
 .gmail-match small {grid-column:2;color:var(--muted);font-weight:400;}
+.bookings .booking-edit {margin:.5rem 0 0 1.7rem; padding:0; border:none; background:transparent;}
+.booking-edit summary {cursor:pointer; color:var(--green); font-size:.85rem; font-weight:600;}

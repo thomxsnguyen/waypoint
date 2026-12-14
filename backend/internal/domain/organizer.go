@@ -50,7 +50,8 @@ func (o Organizer) Validate() error {
 			imports[r.SourceHash] = true
 		}
 		_, err := time.Parse(time.DateOnly, r.Date)
-		if err != nil || !label(r.Name) || len(r.Reference) > 200 {
+		missingImportDate := r.SourceHash != "" && r.Date == ""
+		if (err != nil && !missingImportDate) || !label(r.Name) || len(r.Reference) > 200 {
 			return Invalid("Check the reservation name, type, date and reference.")
 		}
 		switch r.Kind {

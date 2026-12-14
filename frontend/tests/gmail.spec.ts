@@ -129,6 +129,7 @@ test("only reviewed Gmail bookings persist and repeat imports skip saved message
   ).toBeVisible();
   await expect(card.getByText(/Mar 2, 2028/)).toBeVisible();
   await card.getByRole("checkbox", { name: "Airbnb confirmed" }).check();
+  await card.getByText("Edit details").click();
   await expect(card.getByLabel("Date", { exact: true })).toHaveValue(
     "2027-01-05",
   );
@@ -188,6 +189,7 @@ test("stay search accepts missing dates, pages older results and supports direct
   await card.getByLabel("Search Gmail").fill("CABIN234");
   await card.getByText("Search Gmail").click();
   await stay.check();
+  await card.getByText("Edit details").click();
   expect(queries[2]).toContain('"CABIN234"');
   await expect(card.getByRole("combobox", { name: "Type" })).toHaveValue(
     "Airbnb",
@@ -307,6 +309,7 @@ test("group confirmations automatically, ignore review requests and skip saved r
   await expect(card.getByRole("checkbox")).toHaveCount(2);
   await expect(card.getByText(/would you recommend/i)).toHaveCount(0);
   await card.getByRole("checkbox", { name: /1234567890/ }).check();
+  await card.getByText("Edit details").click();
   await expect(card.getByLabel("Date", { exact: true })).toHaveValue(
     "2027-01-05",
   );
@@ -363,14 +366,18 @@ test("six Airbnb replies with a yearless range form one booking across pages", a
   const card = page.getByRole("region", { name: "Your bookings" });
   await card.getByText("Import from Gmail").click();
   await card.getByText("Connect Gmail", { exact: true }).click();
-  await expect(card.getByText(/Check the details/)).toBeVisible();
+  await expect(card.getByText(/Select the bookings/)).toBeVisible();
   const choices = card.getByRole("checkbox");
   await expect(choices).toHaveCount(1, { timeout: 1500 });
   await choices.check();
-  await expect(card.getByLabel("Date", { exact: true })).toHaveValue("");
-  await card.getByLabel("Booking name").fill("Juniper");
+  await expect(card.getByLabel("Booking name")).toBeHidden();
+  await expect(card.getByText("Date needed")).toHaveCount(0);
   await card.getByText("Show older emails").click();
   await expect(choices).toHaveCount(2);
   await expect(card.getByText(/24–26/)).toBeVisible();
-  await expect(card.getByLabel("Booking name")).toHaveValue("Juniper");
+  await card.getByText("Import selected (1)").click();
+  await expect(card.getByText("Saved to your trip.")).toBeVisible();
+  await page.reload();
+  await expect(card.getByText(subject, { exact: true })).toBeVisible();
+  await expect(card.getByText(/24–26/)).toHaveCount(0);
 });
