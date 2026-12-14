@@ -45,6 +45,19 @@ export function dayReservations(date: string, bookings: Booking[]) {
             label: "Takeoff from " + leg.origin,
             time: leg.departure_time,
           });
+        // A date-line crossing can skip a calendar date. Show the route,
+        // not an assumed full-day duration or the gap between connections.
+        if (
+          leg.departure_date &&
+          leg.arrival_date &&
+          leg.departure_date < date &&
+          date < leg.arrival_date
+        )
+          events.push({
+            booking,
+            label: "In transit",
+            time: leg.origin + " → " + leg.destination,
+          });
         if (leg.arrival_date === date)
           events.push({
             booking,
