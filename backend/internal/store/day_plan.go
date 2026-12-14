@@ -99,7 +99,7 @@ func (s *Store) ApplyDayChange(ctx context.Context, user, day string, visits []P
 			return domain.Invalid("Invalid visit time.")
 		}
 		var conflict bool
-		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM activities a JOIN saved_places p ON p.id=a.saved_place_id WHERE a.day_id=$1 AND (p.provider_place_id=$2 OR (a.start_time IS NOT NULL AND extract(epoch from a.start_time)/60 < $3::int+$4::int AND extract(epoch from a.start_time)/60+a.duration_minutes > $3)))`, day, v.ProviderID, t.Hour()*60+t.Minute(), v.Minutes).Scan(&conflict)
+		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM activities a LEFT JOIN saved_places p ON p.id=a.saved_place_id WHERE a.day_id=$1 AND (p.provider_place_id=$2 OR (a.start_time IS NOT NULL AND extract(epoch from a.start_time)/60 < $3::int+$4::int AND extract(epoch from a.start_time)/60+a.duration_minutes > $3)))`, day, v.ProviderID, t.Hour()*60+t.Minute(), v.Minutes).Scan(&conflict)
 		if err != nil {
 			return err
 		}

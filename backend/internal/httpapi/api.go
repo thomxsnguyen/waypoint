@@ -350,7 +350,7 @@ func (a *API) days(w http.ResponseWriter, r *http.Request) error {
 	return err
 }
 func (a *API) addActivity(w http.ResponseWriter, r *http.Request) error {
-	var in domain.ActivityInput
+	in := domain.ActivityInput{DurationMinutes: 60}
 	if err := decode(w, r, &in); err != nil {
 		return err
 	}

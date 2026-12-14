@@ -285,7 +285,7 @@ func (s *Store) ChangePlace(ctx context.Context, user, trip, id string, notes *s
 		), remaining AS (
 			SELECT id, row_number() OVER (PARTITION BY day_id ORDER BY position) - 1 AS pos
 			FROM activities
-			WHERE day_id IN (SELECT day_id FROM removed) AND saved_place_id <> $2
+			WHERE day_id IN (SELECT day_id FROM removed) AND saved_place_id IS DISTINCT FROM $2
 		)
 		UPDATE activities a SET position=r.pos
 		FROM remaining r WHERE a.id=r.id AND a.position<>r.pos`, trip, id)
@@ -305,7 +305,7 @@ func (s *Store) Days(ctx context.Context, user, trip string) ([]domain.Day, erro
 	if _, err := s.Trip(ctx, user, trip); err != nil {
 		return nil, err
 	}
-	rows, err := s.Pool.Query(ctx, `SELECT d.id::text,d.date::text,COALESCE((SELECT jsonb_agg(jsonb_build_object('id',a.id,'day_id',a.day_id,'saved_place_id',a.saved_place_id,'start_time',to_char(a.start_time,'HH24:MI'),'duration_minutes',a.duration_minutes,'notes',a.notes,'position',a.position) ORDER BY a.position) FROM activities a WHERE a.day_id=d.id),'[]'::jsonb) FROM itinerary_days d JOIN trips t ON t.id=d.trip_id WHERE d.trip_id=$1 AND t.user_id=$2 ORDER BY d.date`, trip, user)
+	rows, err := s.Pool.Query(ctx, `SELECT d.id::text,d.date::text,COALESCE((SELECT jsonb_agg(jsonb_build_object('id',a.id,'day_id',a.day_id,'name',a.name,'saved_place_id',a.saved_place_id,'start_time',to_char(a.start_time,'HH24:MI'),'duration_minutes',a.duration_minutes,'notes',a.notes,'position',a.position) ORDER BY a.position) FROM activities a WHERE a.day_id=d.id),'[]'::jsonb) FROM itinerary_days d JOIN trips t ON t.id=d.trip_id WHERE d.trip_id=$1 AND t.user_id=$2 ORDER BY d.date`, trip, user)
 	if err != nil {
 		return nil, err
 	}
@@ -356,11 +356,11 @@ func lockParent(ctx context.Context, tx pgx.Tx, user, id string, activity bool) 
 	return
 }
 
-const activityCols = `id::text,day_id::text,saved_place_id::text,to_char(start_time,'HH24:MI'),duration_minutes,notes,position`
+const activityCols = `id::text,day_id::text,name,coalesce(saved_place_id::text,''),to_char(start_time,'HH24:MI'),duration_minutes,notes,position`
 
 func scanActivity(row pgx.Row) (domain.Activity, error) {
 	var a domain.Activity
-	err := row.Scan(&a.ID, &a.DayID, &a.SavedPlaceID, &a.StartTime, &a.DurationMinutes, &a.Notes, &a.Position)
+	err := row.Scan(&a.ID, &a.DayID, &a.Name, &a.SavedPlaceID, &a.StartTime, &a.DurationMinutes, &a.Notes, &a.Position)
 	return a, mapped(err)
 }
 func (s *Store) AddActivity(ctx context.Context, user, day string, in domain.ActivityInput) (domain.Activity, error) {
@@ -368,7 +368,7 @@ func (s *Store) AddActivity(ctx context.Context, user, day string, in domain.Act
 	if err := in.Validate(); err != nil {
 		return a, err
 	}
-	if err := validID(in.SavedPlaceID); err != nil {
+	if in.SavedPlaceID != "" && validID(in.SavedPlaceID) != nil {
 		return a, domain.Invalid("Choose a saved place from this trip.")
 	}
 	tx, err := s.Pool.Begin(ctx)
@@ -380,12 +380,14 @@ func (s *Store) AddActivity(ctx context.Context, user, day string, in domain.Act
 	if err != nil {
 		return a, err
 	}
-	var exists bool
-	if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM saved_places WHERE id=$1 AND trip_id=$2)`, in.SavedPlaceID, trip).Scan(&exists); err != nil {
-		return a, err
-	}
-	if !exists {
-		return a, domain.Invalid("Choose a saved place from this trip.")
+	if in.SavedPlaceID != "" {
+		var exists bool
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM saved_places WHERE id=$1 AND trip_id=$2)`, in.SavedPlaceID, trip).Scan(&exists); err != nil {
+			return a, err
+		}
+		if !exists {
+			return a, domain.Invalid("Choose a saved place from this trip.")
+		}
 	}
 	var position int
 	if err = tx.QueryRow(ctx, `SELECT count(*) FROM activities WHERE day_id=$1`, day).Scan(&position); err != nil {
@@ -394,7 +396,7 @@ func (s *Store) AddActivity(ctx context.Context, user, day string, in domain.Act
 	if position >= 100 {
 		return a, domain.Conflict("A day can contain at most 100 activities.")
 	}
-	a, err = scanActivity(tx.QueryRow(ctx, `INSERT INTO activities(trip_id,day_id,saved_place_id,start_time,duration_minutes,notes,position) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING `+activityCols, trip, day, in.SavedPlaceID, in.StartTime, in.DurationMinutes, in.Notes, position))
+	a, err = scanActivity(tx.QueryRow(ctx, `INSERT INTO activities(trip_id,day_id,saved_place_id,start_time,duration_minutes,notes,position,name) VALUES($1,$2,NULLIF($3,'')::uuid,$4,$5,$6,$7,$8) RETURNING `+activityCols, trip, day, in.SavedPlaceID, in.StartTime, in.DurationMinutes, in.Notes, position, in.Name))
 	if err != nil {
 		return a, err
 	}
@@ -402,12 +404,14 @@ func (s *Store) AddActivity(ctx context.Context, user, day string, in domain.Act
 }
 
 type ActivityTiming struct {
+	Name            *string `json:"name,omitempty"`
 	Notes           *string `json:"notes,omitempty"`
 	DayID           *string `json:"day_id,omitempty"`
 	StartTime       *string `json:"start_time"`
 	DurationMinutes int     `json:"duration_minutes"`
 }
 type ActivityPatch struct {
+	Name            *string         `json:"name,omitempty"`
 	DayID           *string         `json:"day_id"`
 	Expected        *ActivityTiming `json:"expected,omitempty"`
 	StartTime       json.RawMessage `json:"start_time"`
@@ -432,11 +436,14 @@ func (s *Store) UpdateActivity(ctx context.Context, user, id string, p ActivityP
 	}
 	if expected := p.Expected; expected != nil {
 		sameStart := a.StartTime == nil && expected.StartTime == nil || a.StartTime != nil && expected.StartTime != nil && *a.StartTime == *expected.StartTime
-		if !sameStart || expected.DurationMinutes != a.DurationMinutes || (expected.Notes != nil && *expected.Notes != a.Notes) || (expected.DayID != nil && *expected.DayID != a.DayID) {
+		if (expected.Name != nil && *expected.Name != a.Name) || !sameStart || expected.DurationMinutes != a.DurationMinutes || (expected.Notes != nil && *expected.Notes != a.Notes) || (expected.DayID != nil && *expected.DayID != a.DayID) {
 			return a, domain.Conflict("This stop changed. Review the current schedule and try again.")
 		}
 	}
-	in := domain.ActivityInput{SavedPlaceID: a.SavedPlaceID, StartTime: a.StartTime, DurationMinutes: a.DurationMinutes, Notes: a.Notes}
+	in := domain.ActivityInput{Name: a.Name, SavedPlaceID: a.SavedPlaceID, StartTime: a.StartTime, DurationMinutes: a.DurationMinutes, Notes: a.Notes}
+	if p.Name != nil {
+		in.Name = *p.Name
+	}
 	if p.StartTime != nil {
 		if err = json.Unmarshal(p.StartTime, &in.StartTime); err != nil {
 			return a, domain.Invalid("Start time must be HH:MM or null.")
@@ -476,7 +483,7 @@ func (s *Store) UpdateActivity(ctx context.Context, user, id string, p ActivityP
 			return a, err
 		}
 	}
-	a, err = scanActivity(tx.QueryRow(ctx, `UPDATE activities SET start_time=$2,duration_minutes=$3,notes=$4,updated_at=now() WHERE id=$1 RETURNING `+activityCols, id, in.StartTime, in.DurationMinutes, in.Notes))
+	a, err = scanActivity(tx.QueryRow(ctx, `UPDATE activities SET start_time=$2,duration_minutes=$3,notes=$4,name=$5,updated_at=now() WHERE id=$1 RETURNING `+activityCols, id, in.StartTime, in.DurationMinutes, in.Notes, in.Name))
 	if err != nil {
 		return a, err
 	}

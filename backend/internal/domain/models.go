@@ -101,6 +101,7 @@ type SavedPlace struct {
 type Activity struct {
 	ID              string  `json:"id"`
 	DayID           string  `json:"day_id"`
+	Name            string  `json:"name"`
 	SavedPlaceID    string  `json:"saved_place_id"`
 	StartTime       *string `json:"start_time"`
 	DurationMinutes int     `json:"duration_minutes"`
@@ -113,6 +114,7 @@ type Day struct {
 	Activities []Activity `json:"activities"`
 }
 type ActivityInput struct {
+	Name            string  `json:"name"`
 	SavedPlaceID    string  `json:"saved_place_id"`
 	StartTime       *string `json:"start_time"`
 	DurationMinutes int     `json:"duration_minutes"`
@@ -120,6 +122,9 @@ type ActivityInput struct {
 }
 
 func (a ActivityInput) Validate() error {
+	if len([]rune(a.Name)) > 200 {
+		return Invalid("Activity names can have up to 200 characters.")
+	}
 	if a.DurationMinutes < 1 || a.DurationMinutes > 1440 {
 		return Invalid("Duration must be between 1 and 1,440 minutes.")
 	}

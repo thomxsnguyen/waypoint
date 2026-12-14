@@ -96,7 +96,7 @@ func (w Work) optimize(ctx context.Context, tx pgx.Tx, trip, owner, day string) 
 	if !exists {
 		return "", domain.NotFound()
 	}
-	rows, err := tx.Query(ctx, `SELECT a.id::text,p.provider_place_id,a.duration_minutes,(extract(hour from start_time)*60+extract(minute from start_time))::integer FROM activities a JOIN saved_places p ON p.id=a.saved_place_id WHERE a.trip_id=$1 AND day_id=$2 ORDER BY position`, trip, day)
+	rows, err := tx.Query(ctx, `SELECT a.id::text,coalesce(p.provider_place_id,''),a.duration_minutes,(extract(hour from start_time)*60+extract(minute from start_time))::integer FROM activities a LEFT JOIN saved_places p ON p.id=a.saved_place_id WHERE a.trip_id=$1 AND day_id=$2 ORDER BY position`, trip, day)
 	if err != nil {
 		return "", err
 	}
@@ -108,6 +108,10 @@ func (w Work) optimize(ctx context.Context, tx pgx.Tx, trip, owner, day string) 
 		if err = rows.Scan(&s.ID, &id, &s.Duration, &s.FixedStart); err != nil {
 			rows.Close()
 			return "", err
+		}
+		if id == "" {
+			rows.Close()
+			return "", domain.Invalid("Walking routes require a place for every activity.")
 		}
 		stops = append(stops, s)
 		ids = append(ids, id)
