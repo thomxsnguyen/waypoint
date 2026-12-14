@@ -33,6 +33,7 @@ export const cities: Record<string, string> = {
   "Seoul, South Korea": "Asia/Seoul",
   "New York, USA": "America/New_York",
   "Los Angeles, USA": "America/Los_Angeles",
+  "Las Vegas, Nevada": "America/Los_Angeles",
   "San Francisco, USA": "America/Los_Angeles",
   "London, UK": "Europe/London",
   "Cape Town, South Africa": "Africa/Johannesburg",

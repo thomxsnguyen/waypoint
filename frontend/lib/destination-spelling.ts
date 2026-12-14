@@ -130,6 +130,11 @@ export function knownDestination(message: string, names: Map<string, string>) {
 function destinationSpan(message: string) {
   // Only replace the destination span. Dates, origins and other details
   // stay exactly as the traveler typed them.
+  const timedTrip = message.match(
+    /^(plan (?:an? )?(?:\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten)[ -](?:days?|weeks?)\s+)([\p{L}][\p{L} ’'-]*?)\s+trip\b/iu,
+  );
+  if (timedTrip)
+    return { original: timedTrip[2].trim(), start: timedTrip[1].length };
   const match = message.match(
     /^(.*?\b(?:trip to|go to|going to|travel to|travell?ing to|visit|visiting|fly to|maybe|how about|thinking (?:of|about)|plan an?(?= .+ trip\b)|from [\p{L} .'-]+ to)\s+)?([\p{L}][\p{L} ’'-]*?)(?=\s+(?:for|with|from|on|in|next|this|starting|tomorrow|today|during|departing|solo|trip)\b|[,!?.;\n]|$)/iu,
   );

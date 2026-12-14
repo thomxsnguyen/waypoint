@@ -21,6 +21,10 @@ test("destination suggestions preserve the rest of an answer", () => {
     ["Japna", "Japan"],
     ["Las Vgeas", "Las Vegas"],
     ["Plan a Kytoo trip", "Plan a Kyoto trip"],
+    [
+      "Plan a three-day Kytoo trip for two",
+      "Plan a three-day Kyoto trip for two",
+    ],
     ["Califronia", "California"],
     ["Mammoth", "Mammoth Lakes"],
     ["Maybe Mammoth next week?", "Maybe Mammoth Lakes next week?"],

@@ -108,6 +108,17 @@ test("undecided travelers can choose an idea, skip origin and keep the week and 
   await expect(page.getByText("undefined", { exact: false })).toHaveCount(0);
 });
 
+test("a group request with the duration before the city needs no model or repeated questions", async ({
+  page,
+}) => {
+  await requestTrip(page, "Plan a 4-day Las Vegas trip for 6 friends.");
+  await page.getByRole("button", { name: "Use suggested details" }).click();
+  await expect(page.getByText(/Las Vegas .*4 days.*6 · Friends/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Plan My Trip/ }),
+  ).toBeVisible();
+});
+
 test("phone day switcher adds a search result directly to the selected day", async ({
   page,
 }) => {
