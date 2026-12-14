@@ -115,9 +115,10 @@ export function extractDetails(
     checkout = time("check[ -]?out");
   if (checkin) details.arrival_time = checkin;
   if (checkout) details.departure_time = checkout;
+  // After HTML is flattened, the end of a date can precede "Guests:".
   const guests =
-    body.match(/\b(\d{1,2})\s+guests?\b/i)?.[1] ??
-    body.match(/\bguests?\s*:\s*(\d{1,2})\b/i)?.[1];
+    body.match(/\bguests?\s*:\s*(\d{1,2})\b/i)?.[1] ??
+    body.match(/(?<![-./])\b(\d{1,2})\s+guests?\b(?!\s*:)/i)?.[1];
   if (guests) details.guests = guests;
   const address = body.match(
     /\b(?:property |hotel |listing )?address:\s*(.{5,180}?)(?=\s+(?:get directions|check[ -]?(?:in|out)|view map|guests?|confirmation|directions|host|total|https?:)|$)/i,

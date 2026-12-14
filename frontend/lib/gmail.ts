@@ -544,7 +544,6 @@ function bookingKind(
 
 export function sameBooking(a: Booking, b: Booking) {
   if (a.source_hash && a.source_hash === b.source_hash) return true;
-  if (a.kind !== b.kind) return false;
   const code = (v: string) => v.toUpperCase().replace(/[\s-]/g, "");
   const left = code(a.reference),
     right = code(b.reference);
@@ -555,8 +554,39 @@ export function sameBooking(a: Booking, b: Booking) {
   // Codes can be reused by unrelated hotels. Preserve cross-provider
   // confirmations of the same stay unless their known dates disagree.
   const dated = a.date && b.date && !a.inferred && !b.inferred;
+  const title = (v: string) =>
+    v
+      .normalize("NFKC")
+      .trim()
+      .replace(/^(?:(?:re|fw|fwd):\s*)+/i, "")
+      .replace(/\s+/g, " ")
+      .replace(/\s*[-–—−]\s*/g, "-")
+      .toLowerCase();
+  if (a.kind !== b.kind) {
+    // Forwarding can strip the Airbnb sender. Merge a generic stay only
+    // when the reference, property name and explicit arrival all agree.
+    const generic = a.kind === "Hotel" ? a : b;
+    return (
+      generic.kind === "Hotel" &&
+      (a.kind === "Airbnb" || b.kind === "Airbnb") &&
+      !generic.details?.provider &&
+      !!left &&
+      left === right &&
+      !!dated &&
+      a.date === b.date &&
+      title(a.name) === title(b.name)
+    );
+  }
   if (left && right) {
     if (left !== right) return false;
+    if (
+      dated &&
+      a.date !== b.date &&
+      a.kind === "Hotel" &&
+      (!a.details?.provider || !b.details?.provider) &&
+      title(a.name) !== title(b.name)
+    )
+      return false;
     if (!differentProviders || !dated || a.date === b.date) return true;
     // An agency can send the outbound and an airline the return. Require
     // a shared airport before grouping different providers on different days.
@@ -577,14 +607,6 @@ export function sameBooking(a: Booking, b: Booking) {
   )
     return sharesFlight(a.details?.segments ?? [], b.details?.segments ?? []);
   if (differentProviders) return false;
-  const title = (v: string) =>
-    v
-      .normalize("NFKC")
-      .trim()
-      .replace(/^(?:(?:re|fw|fwd):\s*)+/i, "")
-      .replace(/\s+/g, " ")
-      .replace(/\s*[-–—−]\s*/g, "-")
-      .toLowerCase();
   const subject = title(a.name);
   if (subject !== title(b.name)) return false;
   if (dated) return a.date === b.date;
@@ -609,7 +631,9 @@ function bookingReference(text: string) {
     /\b(?:confirmation|booking|reservation)\s*#\s*([a-z0-9-]{5,24})\b/i,
   );
   const code = bracket?.[1] ?? labeled?.[1] ?? numbered?.[1] ?? "";
-  return /^(pending|unknown|unavailable|confirmed|number|details)$/i.test(code)
+  return /^(pending|unknown|unavailable|confirmed|number|details|check-?in|check-?out|guests?|address|property)$/i.test(
+    code,
+  )
     ? ""
     : code;
 }
@@ -698,7 +722,7 @@ async function parseBooking(
   );
   if (
     flight.excluded ||
-    /\b(?:your|this) flight(?: [a-z0-9]{2} ?\d{1,4})? (?:is|was|has been) cancell?ed\b/i.test(
+    /\b(?:your|this) (?:booking|reservation|stay|flight)(?: [a-z0-9]{2} ?\d{1,4})? (?:is|was|has been) cancell?ed\b/i.test(
       body,
     )
   )
