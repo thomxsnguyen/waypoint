@@ -1,5 +1,11 @@
 "use client";
-import { Suspense, useState, type ReactNode, type FormEvent } from "react";
+import {
+  Suspense,
+  useEffect,
+  useState,
+  type ReactNode,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BookingAddress, Icon, bookingSchedule } from "@/components/booking-ui";
@@ -66,6 +72,30 @@ function ReservationForm({
   const [kind, setKind] = useState(booking?.kind ?? kinds[0]);
   const [legs, setLegs] = useState(booking?.details?.segments);
   const [issue, setIssue] = useState("");
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    // Back within the app can change the route without unloading the page.
+    function checkTraversal(event: NavigateEvent) {
+      if (
+        event.navigationType === "traverse" &&
+        event.destination.sameDocument &&
+        event.cancelable &&
+        !window.confirm("Discard your unsaved reservation changes?")
+      )
+        event.preventDefault();
+    }
+    window.addEventListener("beforeunload", warn);
+    window.navigation?.addEventListener("navigate", checkTraversal);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      window.navigation?.removeEventListener("navigate", checkTraversal);
+    };
+  }, [dirty]);
   const old = booking?.details;
   const structured = !!legs?.length;
   const initial = {
@@ -76,6 +106,7 @@ function ReservationForm({
   return (
     <EntryForm
       action={booking ? "Save changes" : "Save reservation"}
+      onChange={() => setDirty(true)}
       submit={async (f) => {
         const date = structured
           ? (legs[0].departure_date ?? "")
@@ -156,10 +187,12 @@ function ReservationForm({
 function EntryForm({
   action,
   submit,
+  onChange,
   children,
 }: {
   action: string;
   submit: (form: FormData) => Promise<boolean>;
+  onChange?: () => void;
   children: ReactNode;
 }) {
   async function send(e: FormEvent<HTMLFormElement>) {
@@ -168,7 +201,7 @@ function EntryForm({
     if (await submit(new FormData(form))) form.reset();
   }
   return (
-    <form onSubmit={send}>
+    <form onSubmit={send} onChange={onChange}>
       {children}
       <button>{action}</button>
     </form>
