@@ -4,6 +4,7 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { json, useAPI, useResource } from "@/lib/api";
+import { tripLength } from "@/lib/landing-plan";
 import { dateLabel, tripTimeZoneLabel } from "@/lib/dates";
 import type { Trip } from "@/lib/types";
 import { ErrorMessage, Modal } from "./ui";
@@ -12,6 +13,7 @@ import { TripForm } from "./trip-form";
 const Context = createContext<{
   trip: Trip;
   revision: number;
+  dayMenu: HTMLDivElement | null;
   reload: () => void;
 } | null>(null);
 export function useTrip() {
@@ -27,6 +29,7 @@ export function TripLayout({ children }: { children: ReactNode }) {
     loading,
     reload,
   } = useResource<Trip>(`/api/v1/trips/${tripId}`);
+  const [dayMenu, setDayMenu] = useState<HTMLDivElement | null>(null);
   const [revision, setRevision] = useState(0);
   const [edit, setEdit] = useState(false);
   const [remove, setRemove] = useState(false);
@@ -46,7 +49,7 @@ export function TripLayout({ children }: { children: ReactNode }) {
     }
   }
   return (
-    <main className="container">
+    <main className="container trip-shell">
       <Link className="back-link" href="/trips">
         ← All trips
       </Link>
@@ -55,53 +58,60 @@ export function TripLayout({ children }: { children: ReactNode }) {
         <p role="status">Loading trip…</p>
       ) : (
         trip && (
-          <Context.Provider value={{ trip, reload, revision }}>
-            <div className="page-heading trip-heading">
-              <div>
-                <p className="eyebrow">{trip.destination}</p>
-                <h1>{trip.name}</h1>
-                <p className="muted">
-                  {dateLabel(trip.start_date)} – {dateLabel(trip.end_date)}{" "}
-                  <span className="separator">·</span>{" "}
-                  All times in {tripTimeZoneLabel(trip.timezone, trip.start_date)}
-                </p>
-              </div>
-              <div className="actions">
-                <button
-                  className="secondary small"
-                  onClick={() => setEdit(true)}
-                >
-                  Edit trip
-                </button>
-                <button
-                  className="quiet danger small"
-                  onClick={() => setRemove(true)}
-                >
-                  Delete trip
-                </button>
-              </div>
-            </div>
+          <Context.Provider value={{ trip, reload, revision, dayMenu }}>
             <div className="trip-workspace">
-              <nav className="trip-sidebar" aria-label="Trip sections">
-                {[
-                  ["", "Overview"],
-                  ["/itinerary", "Trip planner"],
-                  ["/organizer", "Organizer"],
-                  ["/jobs", "Background planning"],
-                ].map(([suffix, label]) => (
-                  <Link
-                    key={suffix}
-                    href={`/trips/${tripId}${suffix}`}
-                    aria-current={
-                      pathname === `/trips/${tripId}${suffix}`
-                        ? "page"
-                        : undefined
-                    }
+              <aside className="trip-rail">
+                <div className="trip-heading">
+                  <h1>{trip.name}</h1>
+                  <p>
+                    {tripLength(trip.start_date, trip.end_date)}{" "}
+                    {trip.start_date === trip.end_date ? "day" : "days"} ·{" "}
+                    {trip.destination}
+                  </p>
+                  <p>
+                    {dateLabel(trip.start_date)} – {dateLabel(trip.end_date)}
+                  </p>
+                  <p>
+                    All times in{" "}
+                    {tripTimeZoneLabel(trip.timezone, trip.start_date)}
+                  </p>
+                </div>
+                <nav className="trip-sidebar" aria-label="Trip sections">
+                  {[
+                    ["", "Overview"],
+                    ["/itinerary", "Trip planner"],
+                    ["/organizer", "Organizer"],
+                    ["/jobs", "Background planning"],
+                  ].map(([suffix, label]) => (
+                    <Link
+                      key={suffix}
+                      href={`/trips/${tripId}${suffix}`}
+                      aria-current={
+                        pathname === `/trips/${tripId}${suffix}`
+                          ? "page"
+                          : undefined
+                      }
+                    >
+                      {label}
+                    </Link>
+                  ))}
+                </nav>
+                <div ref={setDayMenu} />
+                <div className="actions">
+                  <button
+                    className="secondary small"
+                    onClick={() => setEdit(true)}
                   >
-                    {label}
-                  </Link>
-                ))}
-              </nav>
+                    Edit trip
+                  </button>
+                  <button
+                    className="quiet danger small"
+                    onClick={() => setRemove(true)}
+                  >
+                    Delete trip
+                  </button>
+                </div>
+              </aside>
               <div className="trip-content">{children}</div>
             </div>
             {!pathname.endsWith("/itinerary") && (

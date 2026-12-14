@@ -1,4 +1,5 @@
 "use client";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -16,7 +17,7 @@ import { json, useAPI, useResource } from "@/lib/api";
 import { crossesMidnight, dateLabel } from "@/lib/dates";
 import type { Activity, Day, SavedPlace } from "@/lib/types";
 export default function Itinerary() {
-  const { trip } = useTrip();
+  const { trip, dayMenu } = useTrip();
   const api = useAPI();
   const days = useResource<Day[]>(
     `/api/v1/trips/${trip.id}/days`,
@@ -25,7 +26,7 @@ export default function Itinerary() {
   const places = useResource<SavedPlace[]>(`/api/v1/trips/${trip.id}/places`);
   const params = useSearchParams();
   const dayId = params.get("day") || "";
-  function setDayId(id:string) {
+  function setDayId(id: string) {
     const url = new URL(window.location.href);
     url.searchParams.set("day", id);
     window.history.replaceState(null, "", url);
@@ -62,7 +63,13 @@ export default function Itinerary() {
     if (selected)
       document
         .getElementById(`activity-${selected}`)
-        ?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "nearest" });
+        ?.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches
+            ? "instant"
+            : "smooth",
+          block: "nearest",
+        });
   }, [selected]);
   async function mutate(path: string, method: string, body?: unknown) {
     setBusy(true);
@@ -94,7 +101,6 @@ export default function Itinerary() {
             <h2>Your itinerary</h2>
           </div>
           <div>
-            <p className="muted small">All times in {trip.timezone}</p>
             <Link className="text-link" href={`/trips/${trip.id}/export`}>
               Export itinerary
             </Link>
@@ -107,26 +113,33 @@ export default function Itinerary() {
             places.reload();
           }}
         />
-        <div className="day-tabs" aria-label="Choose itinerary day">
-          {days.data?.map((d, i) => (
-            <button
-              className={day?.id === d.id ? "day-tab active" : "day-tab"}
-              aria-pressed={day?.id === d.id}
-              key={d.id}
-              onClick={() => {
-                setDayId(d.id);
-                setSelected(null);
-                setNotice("");
-              }}
-            >
-              <span>Day {i + 1}</span>
-              <strong>
-                {dateLabel(d.date, { month: "short", day: "numeric" })}
-              </strong>
-              <small>{d.activities.length} activities</small>
-            </button>
-          ))}
-        </div>
+        {dayMenu && days.data?.length
+          ? createPortal(
+              <section className="day-menu" aria-label="Choose itinerary day">
+                <h2>Your trip</h2>
+                <div className="day-tabs">
+                  {days.data?.map((d, i) => (
+                    <button
+                      className={
+                        day?.id === d.id ? "day-tab active" : "day-tab"
+                      }
+                      aria-pressed={day?.id === d.id}
+                      key={d.id}
+                      onClick={() => {
+                        setDayId(d.id);
+                        setSelected(null);
+                        setNotice("");
+                      }}
+                    >
+                      Day {i + 1} ·{" "}
+                      {dateLabel(d.date, { month: "short", day: "numeric" })}
+                    </button>
+                  ))}
+                </div>
+              </section>,
+              dayMenu,
+            )
+          : null}
         {days.loading ? (
           <p role="status">Loading itinerary…</p>
         ) : (
@@ -150,13 +163,23 @@ export default function Itinerary() {
               <div className={mapOpen ? "itinerary-grid" : "timeline-only"}>
                 <section>
                   <div className="row day-heading">
-                    <h3>
-                      {dateLabel(day.date, {
-                        weekday: "long",
-                        month: "long",
-                        day: "numeric",
-                      })}
-                    </h3>
+                    <div>
+                      <h3>
+                        Day {(days.data?.indexOf(day) ?? 0) + 1} —{" "}
+                        {dateLabel(day.date, {
+                          weekday: "long",
+                          month: "long",
+                          day: "numeric",
+                        })}
+                      </h3>
+                      <p className="muted small">
+                        {trip.destination} ·{" "}
+                        {day.activities.length}{" "}
+                        {day.activities.length === 1
+                          ? "activity"
+                          : "activities"}
+                      </p>
+                    </div>
                     <button
                       className="small"
                       disabled={!places.data?.length || busy}
@@ -323,7 +346,17 @@ export default function Itinerary() {
                   />
                 )}
               </div>
-              <RoutePreview key={"route"+day.id} day={day} markers={markers} busy={busy} save={(activity_ids)=>void mutate(`/api/v1/days/${day.id}/order`, "PUT", {activity_ids})} />
+              <RoutePreview
+                key={"route" + day.id}
+                day={day}
+                markers={markers}
+                busy={busy}
+                save={(activity_ids) =>
+                  void mutate(`/api/v1/days/${day.id}/order`, "PUT", {
+                    activity_ids,
+                  })
+                }
+              />
               <DayScenario
                 key={day.id}
                 day={day}
@@ -337,7 +370,13 @@ export default function Itinerary() {
       <section id="discover" aria-label="Discover and save places">
         <DiscoverPlaces
           key={params.get("places")}
-          initialPanel={params.get("places") === "saved" ? "saved" : params.get("places") === "search" ? "search" : null}
+          initialPanel={
+            params.get("places") === "saved"
+              ? "saved"
+              : params.get("places") === "search"
+                ? "search"
+                : null
+          }
           saved={places}
           days={days}
           dayId={day?.id || ""}
