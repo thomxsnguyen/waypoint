@@ -184,10 +184,23 @@ total=400 failed=0
 
 The [Google browser token flow](https://developers.google.com/identity/oauth2/web/guides/use-token-model) grants mailbox-wide read access. Opening the importer again while connected repeats the last search automatically. The short-lived token stays in memory on the trip page. There is no offline sync. Review [Google’s restricted scope requirements](https://developers.google.com/workspace/gmail/api/auth/scopes) before public deployment.
 
-- **This trip** starts with the destination and any additional destinations in the Organizer. [Gmail search](https://developers.google.com/workspace/gmail/api/guides/filtering) can match a place in the message body as well as the subject. For Mammoth Lakes, Waypoint also includes Mammoth and June Lake. These are explicit aliases. There is no general radius search. The trip dates do not restrict the search.
+- **This trip** starts with the destination and any additional destinations in the Organizer. [Gmail search](https://developers.google.com/workspace/gmail/api/guides/filtering) can match a place in the message body as well as the subject. For Mammoth Lakes, Waypoint also includes Mammoth and June Lake. The search also includes airport codes from a local [OurAirports](https://ourairports.com/data/) index of scheduled-service municipalities and a few metro aliases, such as NRT for Tokyo. City names can be ambiguous. There is no general radius search. Trip dates do not restrict the search.
 - **All bookings** searches across destinations. Use it if the confirmation mentions only a property, a nearby town or an airport. Both modes look for booking evidence and exclude Gmail Promotions. A destination mention alone is insufficient for import.
+- **Flights** searches across destinations. Leave the field empty or narrow by airline, airport code or confirmation code. Use this when a smaller airport or nearby city is missing from **This trip**.
 - **Stays** finds lodging across destinations. Type two or more characters for provider suggestions. A search for Rakuten Travel includes its sender domain. A sub-brand such as Hampton Inn keeps the brand name in the query.
 - Entering a confirmation code of 5–24 letters, numbers or hyphens containing a digit searches for that exact code across destinations and categories. Waypoint still checks the returned messages for travel details.
+
+#### Reviewing a flight
+
+Waypoint reads [structured flight reservations](https://developers.google.com/workspace/gmail/markup/reference/flight-reservation) and common English itineraries from the message body. Each leg can include the airports, carrier, flight number, cabin, seat, and local departure and arrival dates and times. A matching confirmation code can combine outbound and return receipts. A boarding pass without a code can match by airport pair, flight number and departure date. Different known references stay separate.
+
+1. Check the airport codes and dates in the preview. The date hint checks whether any departure or arrival falls within the trip. It does not verify the destination or booking status.
+2. Select the reservation. Use **Edit details → Departure and arrival** to correct the local dates or times, then **Import selected**. If the email lacks a recognizable route, you may see a basic flight reservation instead. Attachments are skipped.
+3. Open **View details** in Overview or Organizer to see the legs and copy the confirmation code. **Manage flight** opens the airline’s lookup page for supported single-carrier itineraries (United, American, Delta, Southwest, Alaska and JetBlue). The link contains no passenger information or booking code.
+
+The itinerary lists takeoffs and landings by airport date. Automatic trip planning does not block airport-local segments as trip-zone appointments. Check for conflicts, especially on overnight flights. Refresh can fill missing details. It does not track schedule changes, rebook or cancel flights.
+
+#### Search and privacy
 
 The importer requests up to 200 IDs per page and follows older pages automatically. It skips saved IDs and reuses parsed results in memory for the current connection. For 50 or more matches it checks subjects first, switching to direct reads if too few subjects can be ruled out. The tab budgets 5,400 [Gmail API quota units](https://developers.google.com/workspace/gmail/api/guides/quotas) per rolling minute across searches and refreshes. Other tabs and apps may also use quota.
 
@@ -199,12 +212,12 @@ Review the suggestions and choose **Import selected**. Editing is optional. Wayp
 
 Within a trip, Waypoint groups matching message IDs and confirmations with the same type and normalized reference. If a code is missing, it compares the type, subject and date or stay range, keeping different known providers separate. A second confirmation may supply missing details. Review requests are skipped.
 
-With the test database configured, run the booking checks from the repo root. The tests use simulated Google responses and the real local organizer API and PostgreSQL.
+With the [disposable test database](TESTING.md) configured, run the booking checks from the repo root. The tests use simulated Google responses and the real local organizer API and PostgreSQL.
 
 ```sh
-cd frontend && QA_RUN=gmail-checks npm run test:e2e -- gmail.spec.ts gmail-recovery.spec.ts booking-qa.spec.ts stay-providers.spec.ts
+cd frontend && QA_RUN=booking-flights-final npm run test:e2e -- gmail-flights.spec.ts flight-details.spec.ts reservation-schedule.spec.ts organizer.spec.ts gmail.spec.ts gmail-recovery.spec.ts booking-qa.spec.ts stay-providers.spec.ts booking-layout.spec.ts
 ```
 
-Local result for `2b75aae` across Chromium, Firefox and WebKit was `114 passed (1.7m)`. A fixture with 137 promotional messages and three confirmations required 140 subject reads and three full reads. Repeating the search made one list request and zero additional message reads. A separate test simulated repeated 403 rate limits and verified that resuming kept the edited, selected booking. These tests measure importer behavior with fixtures. They do not measure live inbox coverage.
+Local result for `e3c261a` across the Chromium, Firefox and WebKit projects was `180 passed (2.2m)`. The round-trip fixture combined a boarding pass, an outbound confirmation and a structured return receipt into one reviewed booking with two legs. It checked zero saves before approval, one organizer write on import, a preserved arrival-time edit after refresh and no repeat import. A fixture with 137 promotional messages and three confirmations required 140 subject reads and three full reads. Repeating the search made one list request and zero additional message reads. A separate test simulated repeated 403 rate limits and verified that resuming kept the edited, selected booking. These tests measure importer behavior with fixtures. They do not measure live inbox coverage.
 
 On **View details**, an imported stay can include check-in and checkout dates and times, guests, address, total, and a provider reservation link. **Refresh from Gmail** looks for matching confirmations and fills gaps in an existing saved record. It does not check live booking status. Only supported provider URLs with recognized paths appear as direct links. Airbnb Trips is a general fallback. **Find original in Gmail** searches for the reference or subject.
