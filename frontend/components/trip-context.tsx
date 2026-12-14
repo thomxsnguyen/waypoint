@@ -80,7 +80,6 @@ export function TripLayout({ children }: { children: ReactNode }) {
                         ["", "Overview"],
                         ["/itinerary", "Trip planner"],
                         ["/organizer", "Organizer"],
-                        ["/jobs", "Background planning"],
                       ].map(([suffix, label]) => (
                         <Link
                           key={suffix}
