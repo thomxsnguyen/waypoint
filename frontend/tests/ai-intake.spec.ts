@@ -404,5 +404,7 @@ test("day assistant guides unsupported changes without inventing a replacement o
   await log.getByRole("button", { name: "Apply change" }).click();
   expect((await patch).ok()).toBeTruthy();
   schedule[0].activities[0].start_time = "11:30";
+  schedule[0].activities[0].revision++;
+  schedule[0].revision++;
   expect(await days()).toEqual(schedule);
 });

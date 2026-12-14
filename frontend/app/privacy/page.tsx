@@ -8,7 +8,16 @@ export default function Privacy() {
         Waypoint stores an authentication account identifier, your trips, saved
         place identifiers, activity schedules, notes, budgets, expenses,
         reservations, packing lists, and destinations so you can reopen your
-        plans. Trips are accessible only through the owning account.
+        plans. New trips are private.
+      </p>
+      <p>
+        If you share a trip, the first other signed-in account to accept each
+        invitation can see the trip name, destination, dates, itinerary, saved
+        places and their notes. Editors can also change the itinerary and add
+        places. The Organizer, imported bookings and trip description stay
+        private to the owner. Only the owner sees the name you enter when joining.
+        The owner can remove access, but copies already printed or exported
+        remain with the recipient.
       </p>
       <p>
         Clerk manages account registration and sign-in. Its processing is
@@ -37,7 +46,7 @@ export default function Privacy() {
         destination to the configured model server.
       </p>
       <p>
-        Deleting a trip removes its organizer, saved places, days, and
+        Deleting a trip removes its invitations, memberships, organizer, saved places, days, and
         activities from the active database. Database backups may retain older
         records until they expire under the deployment operator’s retention
         policy. Operational logs record request status and timing without

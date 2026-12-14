@@ -168,6 +168,8 @@ try {
   expect((await patch).ok()).toBeTruthy();
   const saved = await days();
   schedule[0].activities[0].start_time = "11:30";
+  schedule[0].activities[0].revision++;
+  schedule[0].revision++;
   expect(saved).toEqual(schedule);
   expect(await organizer()).toEqual(commitments);
   await page.reload();
