@@ -44,7 +44,7 @@ func TestRedisReplica(t *testing.T) {
 	}
 	cache := redis.NewClient(opts)
 	defer cache.Close()
-	api := &API{Store: &store.Store{Pool: pool}, Auth: proofAuth{}, Redis: cache, Places: testPlaces{}}
+	api := &API{Store: &store.Store{Pool: pool}, Auth: proofAuth{}, Redis: cache, Places: testPlaces{}, Origin: "http://localhost:3000"}
 	server := httptest.NewServer(api.Router())
 	defer server.Close()
 	fmt.Println(server.URL)
@@ -52,6 +52,11 @@ func TestRedisReplica(t *testing.T) {
 }
 
 func replica(t *testing.T, schema string) string {
+	url, _ := startReplica(t, schema)
+	return url
+}
+
+func startReplica(t *testing.T, schema string) (string, func()) {
 	cmd := exec.Command(os.Args[0], "-test.run=^TestRedisReplica$")
 	cmd.Env = append(os.Environ(), "WAYPOINT_PROOF_SCHEMA="+schema)
 	in, err := cmd.StdinPipe()
@@ -65,9 +70,10 @@ func replica(t *testing.T, schema string) string {
 	if err = cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
+	killed := false
 	t.Cleanup(func() {
 		in.Close()
-		if err := cmd.Wait(); err != nil {
+		if err := cmd.Wait(); err != nil && !killed {
 			t.Error(err)
 		}
 	})
@@ -75,7 +81,12 @@ func replica(t *testing.T, schema string) string {
 	if !scanner.Scan() {
 		t.Fatal("replica did not start")
 	}
-	return scanner.Text()
+	return scanner.Text(), func() {
+		if err := cmd.Process.Kill(); err != nil {
+			t.Fatal(err)
+		}
+		killed = true
+	}
 }
 
 func TestRedisProof(t *testing.T) {

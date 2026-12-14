@@ -29,6 +29,7 @@ type API struct {
 	Places      places.Provider
 	Origin      string
 	limits      limiter
+	live        tripHub
 	Redis       *redis.Client
 	JobsEnabled bool
 }
@@ -104,8 +105,29 @@ func (a *API) protected(fn endpoint) http.HandlerFunc {
 		return fn(w, r.WithContext(context.WithValue(r.Context(), userKey{}, id)))
 	})
 }
+
+// Publish only successful changes. Nested resources resolve their parent
+// during the transaction, including activities which no longer exist after DELETE.
+func (a *API) sharedWrite(fn endpoint) http.HandlerFunc {
+	return a.protected(func(w http.ResponseWriter, r *http.Request) error {
+		trip := r.PathValue("trip")
+		if trip == "" {
+			r = r.WithContext(store.TrackParent(r.Context(), &trip))
+		}
+		if err := fn(w, r); err != nil {
+			return err
+		}
+		if trip != "" {
+			a.publishTrip(r.Context(), trip)
+		}
+		return nil
+	})
+}
+
 func (a *API) Router() http.Handler {
 	mux := http.NewServeMux()
+	a.registerSharing(mux)
+	mux.HandleFunc("GET /api/v1/trips/{trip}/live", a.liveTrip)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		write(w, 200, map[string]string{"status": "ok"})
 	})
@@ -126,14 +148,14 @@ func (a *API) Router() http.Handler {
 	mux.HandleFunc("GET /api/v1/trips", a.protected(a.listTrips))
 	mux.HandleFunc("POST /api/v1/trips", a.protected(a.createTrip))
 	mux.HandleFunc("GET /api/v1/trips/{trip}", a.protected(a.getTrip))
-	mux.HandleFunc("PATCH /api/v1/trips/{trip}", a.protected(a.updateTrip))
-	mux.HandleFunc("DELETE /api/v1/trips/{trip}", a.protected(a.deleteTrip))
+	mux.HandleFunc("PATCH /api/v1/trips/{trip}", a.sharedWrite(a.updateTrip))
+	mux.HandleFunc("DELETE /api/v1/trips/{trip}", a.sharedWrite(a.deleteTrip))
 	mux.HandleFunc("GET /api/v1/places/photo", a.protected(a.photo))
 	mux.HandleFunc("GET /api/v1/places/search", a.protected(a.search))
 	mux.HandleFunc("GET /api/v1/trips/{trip}/places", a.protected(a.listPlaces))
-	mux.HandleFunc("POST /api/v1/trips/{trip}/places", a.protected(a.savePlace))
-	mux.HandleFunc("PATCH /api/v1/trips/{trip}/places/{place}", a.protected(a.updatePlace))
-	mux.HandleFunc("DELETE /api/v1/trips/{trip}/places/{place}", a.protected(a.deletePlace))
+	mux.HandleFunc("POST /api/v1/trips/{trip}/places", a.sharedWrite(a.savePlace))
+	mux.HandleFunc("PATCH /api/v1/trips/{trip}/places/{place}", a.sharedWrite(a.updatePlace))
+	mux.HandleFunc("DELETE /api/v1/trips/{trip}/places/{place}", a.sharedWrite(a.deletePlace))
 	mux.HandleFunc("GET /api/v1/trips/{trip}/suggestions", a.protected(a.suggestions))
 	mux.HandleFunc("POST /api/v1/trips/{trip}/suggestions", a.protected(a.suggestions))
 	mux.HandleFunc("GET /api/v1/trips/{trip}/organizer", a.protected(a.organizer))
@@ -141,13 +163,13 @@ func (a *API) Router() http.Handler {
 	mux.HandleFunc("GET /api/v1/trips/{trip}/days", a.protected(a.days))
 	mux.HandleFunc("POST /api/v1/planner-chat", a.wrap(a.intake))
 	mux.HandleFunc("POST /api/v1/trip-chat", a.protected(a.tripChat))
-	mux.HandleFunc("POST /api/v1/trips/{trip}/days/{day}/generate-plan", a.protected(a.generateLandingDay))
-	mux.HandleFunc("POST /api/v1/days/{day}/assistant-plan", a.protected(a.applyDayPlan))
+	mux.HandleFunc("POST /api/v1/trips/{trip}/days/{day}/generate-plan", a.sharedWrite(a.generateLandingDay))
+	mux.HandleFunc("POST /api/v1/days/{day}/assistant-plan", a.sharedWrite(a.applyDayPlan))
 	mux.HandleFunc("POST /api/v1/trips/{trip}/days/{day}/assistant", a.protected(a.dayAssistant))
-	mux.HandleFunc("POST /api/v1/days/{day}/activities", a.protected(a.addActivity))
-	mux.HandleFunc("PATCH /api/v1/activities/{activity}", a.protected(a.updateActivity))
-	mux.HandleFunc("DELETE /api/v1/activities/{activity}", a.protected(a.deleteActivity))
-	mux.HandleFunc("PUT /api/v1/days/{day}/order", a.protected(a.order))
+	mux.HandleFunc("POST /api/v1/days/{day}/activities", a.sharedWrite(a.addActivity))
+	mux.HandleFunc("PATCH /api/v1/activities/{activity}", a.sharedWrite(a.updateActivity))
+	mux.HandleFunc("DELETE /api/v1/activities/{activity}", a.sharedWrite(a.deleteActivity))
+	mux.HandleFunc("PUT /api/v1/days/{day}/order", a.sharedWrite(a.order))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { failure(w, domain.NotFound()) })
 	return a.middleware(mux)
 }
@@ -188,7 +210,7 @@ func (a *API) createTrip(w http.ResponseWriter, r *http.Request) error {
 	return err
 }
 func (a *API) getTrip(w http.ResponseWriter, r *http.Request) error {
-	data, err := a.Store.Trip(r.Context(), user(r), r.PathValue("trip"))
+	data, err := a.Store.VisibleTrip(r.Context(), user(r), r.PathValue("trip"))
 	if err == nil {
 		write(w, 200, data)
 	}
@@ -241,7 +263,7 @@ func (a *API) search(w http.ResponseWriter, r *http.Request) error {
 	if len(q) < 2 || len(q) > 200 {
 		return domain.Invalid("Search must contain 2–200 characters.")
 	}
-	trip, err := a.Store.Trip(r.Context(), user(r), r.URL.Query().Get("trip_id"))
+	trip, err := a.Store.VisibleTrip(r.Context(), user(r), r.URL.Query().Get("trip_id"))
 	if err != nil {
 		return err
 	}
@@ -343,7 +365,7 @@ func (a *API) deletePlace(w http.ResponseWriter, r *http.Request) error {
 	return err
 }
 func (a *API) days(w http.ResponseWriter, r *http.Request) error {
-	data, err := a.Store.Days(r.Context(), user(r), r.PathValue("trip"))
+	data, err := a.Store.VisibleDays(r.Context(), user(r), r.PathValue("trip"))
 	if err == nil {
 		write(w, 200, data)
 	}
@@ -372,7 +394,15 @@ func (a *API) updateActivity(w http.ResponseWriter, r *http.Request) error {
 	return err
 }
 func (a *API) deleteActivity(w http.ResponseWriter, r *http.Request) error {
-	err := a.Store.DeleteActivity(r.Context(), user(r), r.PathValue("activity"))
+	var revision *int64
+	if values := r.URL.Query(); values.Has("revision") {
+		n, err := strconv.ParseInt(values.Get("revision"), 10, 64)
+		if err != nil || n < 0 {
+			return domain.Invalid("Invalid activity revision.")
+		}
+		revision = &n
+	}
+	err := a.Store.DeleteActivity(r.Context(), user(r), r.PathValue("activity"), revision)
 	if err == nil {
 		write(w, 204, nil)
 	}
@@ -380,7 +410,8 @@ func (a *API) deleteActivity(w http.ResponseWriter, r *http.Request) error {
 }
 func (a *API) order(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
-		IDs []string `json:"activity_ids"`
+		IDs      []string `json:"activity_ids"`
+		Revision *int64   `json:"revision"`
 	}
 	if err := decode(w, r, &in); err != nil {
 		return err
@@ -388,7 +419,7 @@ func (a *API) order(w http.ResponseWriter, r *http.Request) error {
 	if in.IDs == nil {
 		return domain.Invalid("activity_ids must be an array.")
 	}
-	err := a.Store.Reorder(r.Context(), user(r), r.PathValue("day"), in.IDs)
+	err := a.Store.Reorder(r.Context(), user(r), r.PathValue("day"), in.IDs, in.Revision)
 	if err == nil {
 		write(w, 200, map[string]bool{"saved": true})
 	}
@@ -437,6 +468,8 @@ type responseWriter struct {
 	http.ResponseWriter
 	status int
 }
+
+func (w *responseWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
 func (w *responseWriter) WriteHeader(status int) {
 	w.status = status

@@ -65,7 +65,7 @@ func (s *Store) ApplyDayChange(ctx context.Context, user, day string, visits []P
 		return err
 	}
 	defer tx.Rollback(ctx)
-	trip, _, err := lockParent(ctx, tx, user, day, false)
+	trip, _, err := lockParent(ctx, tx, user, day, planDay, nil)
 	if err != nil {
 		return err
 	}

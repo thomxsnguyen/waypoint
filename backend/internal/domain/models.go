@@ -17,13 +17,16 @@ func NotFound() error               { return &Error{404, "NOT_FOUND", "Resource 
 func Conflict(message string) error { return &Error{409, "CONFLICT", message} }
 
 type Trip struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Destination string `json:"destination"`
-	StartDate   string `json:"start_date"`
-	EndDate     string `json:"end_date"`
-	Timezone    string `json:"timezone"`
-	Description string `json:"description"`
+	ID           string `json:"id"`
+	Role         string `json:"role"`
+	Shared       bool   `json:"shared"`
+	LiveRevision int64  `json:"live_revision"`
+	Name         string `json:"name"`
+	Destination  string `json:"destination"`
+	StartDate    string `json:"start_date"`
+	EndDate      string `json:"end_date"`
+	Timezone     string `json:"timezone"`
+	Description  string `json:"description"`
 }
 type TripInput struct {
 	BudgetCents int64  `json:"budget_cents,omitempty"`
@@ -106,6 +109,7 @@ type SavedPlace struct {
 }
 type Activity struct {
 	ID              string  `json:"id"`
+	Revision        int64   `json:"revision"`
 	DayID           string  `json:"day_id"`
 	Name            string  `json:"name"`
 	SavedPlaceID    string  `json:"saved_place_id"`
@@ -116,6 +120,7 @@ type Activity struct {
 }
 type Day struct {
 	ID         string     `json:"id"`
+	Revision   int64      `json:"revision"`
 	Date       string     `json:"date"`
 	Activities []Activity `json:"activities"`
 }
