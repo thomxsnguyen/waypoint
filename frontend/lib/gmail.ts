@@ -1,6 +1,7 @@
 import { airportCodes } from "./airport-search";
 import { flightTitle, sharesFlight } from "./flight-bookings";
 import { extractFlight } from "./flight-details";
+import { providerItinerary } from "./flight-providers";
 import { getGmail } from "./gmail-reader";
 import { extractDetails, monthIndex } from "./booking-details";
 import { providerQuery, staySender } from "./stay-providers";
@@ -308,7 +309,9 @@ const stays = [
 ];
 const flights = [
   "flight",
+  "flights",
   "airline",
+  "airlines",
   "airport",
   '"boarding pass"',
   '"e-ticket"',
@@ -322,6 +325,9 @@ const flights = [
     "alaskaair.com",
     "jetblue.com",
     "spirit.com",
+    "airpremia.com",
+    "flyairseoul.com",
+    "koreanair.com",
   ].map((domain) => "from:" + domain),
 ];
 const travel = [
@@ -357,9 +363,27 @@ const travel = [
     "enterprise.com",
   ].map((domain) => "from:" + domain),
 ];
+// Keep flight searches independent of stay signals like “check-out”,
+// which also match newsletters, job alerts and unrelated shopping mail.
+const flightSignals = [
+  "subject:itinerary",
+  "subject:confirmation",
+  "subject:confirmed",
+  "subject:reservation",
+  'subject:"boarding pass"',
+  'subject:"e-ticket"',
+  'subject:"ticket receipt"',
+  "subject:eticket",
+  "subject:전자항공권",
+  '"airline booking reference"',
+  '"record locator"',
+  '"PNR"',
+  '"ticket number"',
+];
 const bookingSignals = [
   "reservation",
   "booking",
+  "전자항공권",
   "confirmed",
   "booked",
   "confirmation",
@@ -424,13 +448,15 @@ async function bookingQuery({
           ...words.map((word) => '"' + word + '"'),
           ...(!places?.length ? ["{" + terms.join(" ") + "}"] : []),
         ]),
-    "{" +
-      bookingSignals.join(" ") +
-      ' "confirmation code" "confirmation number" "booking reference" "booking ID" "reservation number" "record locator" "PNR" "ticket number" "trip ID" "check-out"' +
-      (places?.length
-        ? ' "check-in" "reservation confirmed" "pickup time" "rental agreement" "lift ticket" "ski pass" "ticket holder" subject:tickets subject:voucher'
-        : "") +
-      "}",
+    flightsOnly
+      ? "{" + flightSignals.join(" ") + "}"
+      : "{" +
+        bookingSignals.join(" ") +
+        ' "confirmation code" "confirmation number" "booking reference" "booking ID" "reservation number" "record locator" "PNR" "ticket number" "trip ID" "check-out"' +
+        (places?.length
+          ? ' "check-in" "reservation confirmed" "pickup time" "rental agreement" "lift ticket" "ski pass" "ticket holder" subject:tickets subject:voucher'
+          : "") +
+        "}",
     '-category:promotions -subject:canceled -subject:cancelled -subject:cancellation -subject:newsletter -subject:deals -subject:survey -subject:feedback -subject:"would you recommend" -subject:"rate your" -subject:"price drops"',
   ];
   return filters.join(" ");
@@ -441,6 +467,9 @@ async function bookingQuery({
 function skipSubject(subject: string) {
   return (
     !subject ||
+    /\b(?:your flight is approaching|your flight departs soon|online check-in now open|important information for your flight|payment successful|track flight status)\b/i.test(
+      subject,
+    ) ||
     /\b(cancelled|canceled|verification code|password reset|cancellation|deals?|newsletter|sale|promo code|save up to|price (alerts?|drops?)|fare (alerts?|drops?|sales?)|flight deals?|miles offer|book now|special offers?|bonus points|password|sign.in|transfer confirmation|account confirmation|membership confirmation|subscription confirmation|appointment reminder|applying|score changed|would you recommend|how was your|rate your|review your|leave a review|write a review|share your experience|feedback|survey|tell us about your|review reminder)\b|%\s*off/i.test(
       subject,
     )
@@ -655,20 +684,23 @@ async function parseBooking(
     )
   )
     return;
-  const { segments } = flight;
+  const itinerary = providerItinerary(name, rawBody, header(msg, "from"));
+  const segments = itinerary?.segments ?? flight.segments;
+  if (segments.length > 24) return;
   const match = bookingKind(name, header(msg, "from"), text, body, {
     reference,
     datedStay,
     hasFlight:
-      segments.length > 0 &&
-      Boolean(
-        flight.reference ||
-        reference ||
-        jsonLD.length ||
-        /\b(?:confirmed|confirmation|boarding pass|e-ticket|itinerary|ticket receipt)\b/i.test(
-          name,
-        ),
-      ),
+      !!itinerary ||
+      (segments.length > 0 &&
+        Boolean(
+          flight.reference ||
+          reference ||
+          jsonLD.length ||
+          /\b(?:confirmed|confirmation|boarding pass|e-ticket|itinerary|ticket receipt)\b/i.test(
+            name,
+          ),
+        )),
   });
   if (!match) return;
   const { kind, provider } = match;
@@ -679,15 +711,21 @@ async function parseBooking(
   const subject =
     name.replace(/^(?:(?:re|fw|fwd):\s*)+/i, "").slice(0, 120) ||
     name.slice(0, 120);
-  if (kind === "Flight" && segments.length) {
+  const agency = itinerary?.provider ?? staySender(header(msg, "from"))?.name;
+  if (kind === "Flight" && (segments.length || itinerary)) {
     return {
-      name: flightTitle(segments),
+      name: segments.length ? flightTitle(segments) : agency + " e-ticket",
       originalSubject: subject,
       kind,
-      date: segments[0].departure_date ?? "",
-      reference: flight.reference || reference,
+      date: segments[0]?.departure_date ?? "",
+      reference: itinerary
+        ? (itinerary.reference ?? "")
+        : flight.reference || reference,
       source_hash,
-      details: { segments },
+      details: {
+        provider: agency,
+        segments: segments.length ? segments : undefined,
+      },
     };
   }
   const title = confirmationName(kind, rawBody);

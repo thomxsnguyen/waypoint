@@ -1,7 +1,10 @@
 import { mixedSites, staySites } from "./stay-sites";
 
 type Provider = { name: string; specialist: boolean };
-const byDomain = new Map<string, Provider>();
+const byDomain = new Map<string, Provider>([
+  ["chasetravel.com", { name: "Chase Travel", specialist: false }],
+  ["travel.chase", { name: "Chase Travel", specialist: false }],
+]);
 const byName = new Map<string, string>();
 const names = new Set<string>();
 const formerNames = new Set([
