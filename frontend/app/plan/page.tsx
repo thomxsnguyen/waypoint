@@ -111,7 +111,6 @@ export default function Planner() {
     const result = await currentCity();
     if (requestId !== lookup.current) return;
     setLocation(result);
-    if (result.status === "found") setDraft(result.city);
   }
 
   function send(e: FormEvent) {
@@ -123,10 +122,6 @@ export default function Planner() {
       return;
     }
     if (askingDestination) {
-      if (location?.status === "found" && location.city === message) {
-        void answer(message, message);
-        return;
-      }
       const match = suggestDestination(message, names);
       if (match) {
         clearLocation();
@@ -435,12 +430,16 @@ export default function Planner() {
                   previous={turns.at(-2)?.text ?? ""}
                 />
               )}
-            {!busy && !correction && (askingDestination || askingOrigin) && (
+            {!busy && !ready && !correction && askingOrigin && (
               <div className="location-choice">
                 <button
                   type="button"
                   disabled={location?.status === "finding"}
-                  onClick={locate}
+                  onClick={
+                    location?.status === "found"
+                      ? () => void answer(location.city)
+                      : locate
+                  }
                 >
                   <svg
                     aria-hidden="true"
@@ -467,17 +466,15 @@ export default function Planner() {
                     : location?.status === "error"
                       ? "Try again"
                       : location?.status === "found"
-                        ? "Refresh location"
-                        : askingDestination
-                          ? "Plan near me"
-                          : "Use my current location"}
+                        ? `Leave from ${location.city}`
+                        : "Use my current location"}
                 </button>
                 <p role="status">
                   {location?.status === "error"
                     ? location.message
                     : location?.status === "found"
-                      ? `Nearby city found · ${location.city}. You can edit it before sending.`
-                      : "Only the city is shared when you send."}
+                      ? `Are you leaving from ${location.city}? Confirm above or type another city.`
+                      : "We’ll suggest a departure city for you to confirm."}
                 </p>
               </div>
             )}
@@ -493,7 +490,9 @@ export default function Planner() {
                     ? "Kyoto for a week with my partner…"
                     : ready
                       ? "Anything you’d like to change?"
-                      : "Your reply…"
+                      : askingOrigin
+                        ? "Enter your departure city"
+                        : "Your reply…"
                 }
                 value={draft}
                 onChange={(e) => {

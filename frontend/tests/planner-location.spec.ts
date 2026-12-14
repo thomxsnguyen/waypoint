@@ -4,38 +4,27 @@ import { expect, test, type Page } from "./fixtures/test";
 const location = { latitude: 34.052271, longitude: -118.243857, accuracy: 5 };
 test.use({ geolocation: location, permissions: [] });
 
-test("Plan near me uses the nearest city even when another city shares its name", async ({
+test("Cypress is only suggested as a departure and must be confirmed", async ({
   page,
   context,
 }) => {
   await context.grantPermissions(["geolocation"]);
-  // The smaller Cypress in California is separate from Cypress in Texas.
   await context.setGeolocation({ latitude: 33.81696, longitude: -118.03729 });
-  await page.route("**/api/v1/planner-chat", (route) =>
-    route.fulfill({
-      json: {
-        data: {
-          brief: route.request().postDataJSON().brief,
-          question:
-            "Where will you be traveling from for your trip to Cypress?",
-          ready: false,
-        },
-      },
-    }),
-  );
-  await page.goto("/plan");
-  await page.getByRole("button", { name: "Plan near me" }).click();
-  const input = page.getByLabel("Message Waypoint");
-  await expect(input).toHaveValue("Cypress");
-  const submitted = page.waitForRequest("**/api/v1/planner-chat");
-  await input.press("Enter");
-  expect((await submitted).postDataJSON()).toMatchObject({
-    brief: { destination: "Cypress" },
+  const { input, locate, requests } = await openDeparture(page);
+  await locate.click();
+  const confirm = page.getByRole("button", { name: "Leave from Cypress" });
+  await expect(confirm).toBeVisible();
+  await expect(input).toHaveValue("");
+  expect(requests).toHaveLength(1);
+  await confirm.click();
+  await expect(
+    page.getByText("When would you like your trip to start?"),
+  ).toBeVisible();
+  expect(requests[1]).toMatchObject({
+    brief: { destination: "Kyoto", origin: "Cypress" },
     message: "Cypress",
   });
-  await expect(
-    page.getByRole("button", { name: "Use my current location" }),
-  ).toBeVisible();
+  await expect(page.locator(".location-choice")).toHaveCount(0);
 });
 
 async function openDeparture(page: Page) {
@@ -59,6 +48,8 @@ async function openDeparture(page: Page) {
   });
   await page.goto("/plan");
   const input = page.getByLabel("Message Waypoint");
+  await expect(input).toBeVisible();
+  await expect(page.locator(".location-choice")).toHaveCount(0);
   await input.fill("Kyoto");
   await input.press("Enter");
   await expect(page.getByRole("heading", { name: departure })).toBeVisible();
@@ -86,17 +77,21 @@ test("location is opt-in and only the reviewed departure city reaches the planne
     );
   expect(await count()).toBe(0);
   await locate.click();
-  await expect(input).toHaveValue("Los Angeles");
+  await expect(
+    page.getByRole("button", { name: "Leave from Los Angeles" }),
+  ).toBeVisible();
   await expect(input).toBeEditable();
   expect(await count()).toBe(1);
   expect(requests).toHaveLength(1);
+  await input.fill("Seattle");
+  await expect(page.getByText("Leave from Los Angeles")).toHaveCount(0);
   await input.press("Enter");
   await expect(
     page.getByText("When would you like your trip to start?"),
   ).toBeVisible();
   expect(requests.map((request) => request.message)).toEqual([
     "Kyoto",
-    "Los Angeles",
+    "Seattle",
   ]);
   const storage = await page.evaluate(() =>
     JSON.stringify([localStorage, sessionStorage]),
@@ -128,7 +123,10 @@ test("declining location preserves a typed city and allows retry after granting 
     await expect(input).toHaveValue("Seattle");
     await locate.click();
   }
-  await expect(input).toHaveValue("Los Angeles");
+  await expect(
+    page.getByRole("button", { name: "Leave from Los Angeles" }),
+  ).toBeVisible();
+  await expect(input).toHaveValue("Seattle");
 });
 
 test("a late position cannot overwrite a manual edit", async ({
