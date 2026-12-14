@@ -235,11 +235,19 @@ export default function BookingDetails() {
             <span>{trip.name}</span>
           </div>
           <h2>{stay ? dates.title : booking.name}</h2>
-          {details?.address && (
-            <p className={styles.address}>
+          {details?.address?.trim() && (
+            <a
+              className={styles.address}
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(details.address.trim())}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Open ${details.address} in Google Maps`}
+              title="Open in Google Maps"
+            >
               <Icon name="pin" />
-              {details.address}
-            </p>
+              <span>{details.address}</span>
+              <Icon name="external" />
+            </a>
           )}
           <div className={styles.schedule}>
             <dl className={styles.dates}>

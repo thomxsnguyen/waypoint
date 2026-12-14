@@ -54,9 +54,30 @@ test("booking details keep the stay and actions readable at narrow widths", asyn
   await expect(
     card.getByRole("button", { name: "Refresh from Gmail" }),
   ).toBeEnabled();
+  const mapLink = card.getByRole("link", {
+    name: `Open ${booking.details.address} in Google Maps`,
+  });
+  await page
+    .context()
+    .route("https://www.google.com/maps/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "Map preview" }),
+    );
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [1280, 390, 320, 960, 961, 1024]) {
     await page.setViewportSize({ width, height: 950 });
+    if (width === 1280 || width === 320) {
+      const popup = page.waitForEvent("popup");
+      await mapLink.click();
+      const map = await popup;
+      await map.waitForLoadState();
+      const target = new URL(map.url());
+      expect(target.origin + target.pathname).toBe(
+        "https://www.google.com/maps/search/",
+      );
+      expect(target.searchParams.get("api")).toBe("1");
+      expect(target.searchParams.get("query")).toBe(booking.details.address);
+      await map.close();
+    }
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(
       card.getByRole("link", { name: "Manage reservations" }),
