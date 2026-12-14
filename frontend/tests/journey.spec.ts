@@ -36,6 +36,11 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   });
   await expect(page.getByRole("heading", { name: tripName })).toBeVisible();
   const tripURL = page.url();
+  const overview = page.locator(".overview-hero");
+  await expect(overview.getByRole("heading")).toHaveText("Tokyo, Japan");
+  await expect(overview.locator(".overview-dates")).toContainText("5 days");
+  await expect(overview.locator("time")).toHaveText(["Nov 12, 2026", "Nov 16, 2026"]);
+  await expect(overview).toContainText("All times in Japan Standard Time");
   await expect(page.getByText("Food and museums")).toBeVisible();
   await page.getByRole("link", { name: "Trip planner" }).click();
   const sections = page.getByRole("navigation", { name: "Trip sections" });

@@ -554,6 +554,7 @@ button.small {
 }
 .overview-hero {
   background: #e8eeeb;
+  border-radius: 1rem;
   padding: 35px 40px;
   display: flex;
   align-items: center;
@@ -561,9 +562,41 @@ button.small {
   gap: 24px;
   border-color: var(--line);
 }
-.overview-hero h2 {
-  font-size: 32px;
-  margin-top: 15px;
+.overview-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.overview-copy h2 {
+  margin: 0 0 1rem;
+  text-wrap: balance;
+}
+.overview-dates, .overview-zone {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  font-size: .9rem;
+}
+.overview-dates {
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+.overview-dates span {
+  background: var(--green);
+  color: white;
+  padding: .15rem .65rem;
+  border-radius: 2rem;
+  font-size: .8rem;
+}
+.overview-dates time {white-space: nowrap;}
+.overview-zone {
+  margin-top: .55rem;
+  color: var(--muted);
+}
+.overview-zone svg {flex: none;}
+.overview-copy p {
+  margin: 1rem 0 0;
+  padding-top: .9rem;
+  border-top: 1px solid #ccd9d0;
 }
 .overview-hero p:not(.eyebrow) {
   max-width: 600px;
@@ -1414,6 +1447,7 @@ footer a {
 }
 .overview-photo {
   position: relative;
+  border-radius: .85rem;
   overflow: hidden;
   display: grid;
   place-items: center;

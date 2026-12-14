@@ -4,11 +4,13 @@ import { PlaceThumbnail } from "@/components/place-thumbnail";
 import Link from "next/link";
 import { useTrip } from "@/components/trip-context";
 import { useResource } from "@/lib/api";
-import { dateLabel } from "@/lib/dates";
+import { dateLabel, tripTimeZoneLabel } from "@/lib/dates";
+import { tripLength } from "@/lib/landing-plan";
 import type { Day, SavedPlace } from "@/lib/types";
 import { ErrorMessage } from "@/components/ui";
 export default function Dashboard() {
   const { trip, revision } = useTrip();
+  const duration = tripLength(trip.start_date, trip.end_date);
   const days = useResource<Day[]>(
     `/api/v1/trips/${trip.id}/days`,
     `${trip.start_date}:${trip.end_date}:${revision}`,
@@ -22,13 +24,25 @@ export default function Dashboard() {
   return (
     <>
       <section className="overview-hero panel">
-        <div>
-          <p className="eyebrow">The plan is taking shape</p>
-          <h2>Your {trip.destination} chapter.</h2>
-          <p>
-            {trip.description ||
-              "Good trips start with a few places you can’t wait to see."}
-          </p>
+        <div className="overview-copy">
+          <h2>{trip.destination}</h2>
+          <div className="overview-dates">
+            <span>{duration} {duration === 1 ? "day" : "days"}</span>
+            <div>
+              <time dateTime={trip.start_date}>{dateLabel(trip.start_date)}</time>
+              {duration > 1 && (
+                <> – <time dateTime={trip.end_date}>{dateLabel(trip.end_date)}</time></>
+              )}
+            </div>
+          </div>
+          <div className="overview-zone">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            All times in {tripTimeZoneLabel(trip.timezone, trip.start_date)}
+          </div>
+          {trip.description && <p>{trip.description}</p>}
           <Link
             className="button"
             href={`/trips/${trip.id}/itinerary#discover`}
