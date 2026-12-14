@@ -1,4 +1,4 @@
-import type { Organizer, Trip } from "./types";
+import type { Organizer } from "./types";
 
 export type Booking = Organizer["reservations"][number];
 export const kinds = [
@@ -69,23 +69,15 @@ function classify(text: string) {
   return "Other";
 }
 
-function findDate(text: string, trip: Trip) {
+function findDate(text: string) {
   const matches =
     text.match(
-      /\b(?:\d{4}-\d\d-\d\d|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2}(?:,?\s+\d{4})?)\b/gi,
+      /\b(?:\d{4}-\d\d-\d\d|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{4})\b/gi,
     ) ?? [];
   for (const match of matches) {
-    const dates = /\d{4}/.test(match)
-      ? [match]
-      : [trip.start_date, trip.end_date].map(
-          (d) => match + " " + d.slice(0, 4),
-        );
-    for (const d of dates) {
-      const ms = Date.parse(d.includes("-") ? d : d + " 00:00 UTC");
-      if (!Number.isFinite(ms)) continue;
-      const iso = new Date(ms).toISOString().slice(0, 10);
-      if (iso >= trip.start_date && iso <= trip.end_date) return iso;
-    }
+    // No trip year is implied when scanning the whole mailbox.
+    const ms = Date.parse(match.includes("-") ? match : match + " 00:00 UTC");
+    if (Number.isFinite(ms)) return new Date(ms).toISOString().slice(0, 10);
   }
   return "";
 }
@@ -160,18 +152,86 @@ const stays = [
   'subject:"arrival instructions"',
   'subject:"your accommodation"',
 ];
-const confirmations = [
+const travel = [
+  ...stays,
+  "airbnb",
+  "vrbo",
+  "hotel",
+  "lodging",
+  "resort",
+  "flight",
+  "airline",
+  "airport",
+  "train",
+  "rail",
+  "ferry",
+  "cruise",
+  "bus",
+  "restaurant",
+  "tour",
+  "museum",
+  "attraction",
+  "excursion",
+  "activity",
+  "itinerary",
+  '"car rental"',
+  '"rental car"',
+  '"boarding pass"',
+  '"your trip"',
+  '"your stay"',
+  '"check-in"',
+  '"e-ticket"',
+  ...[
+    "opentable.com",
+    "resy.com",
+    "getyourguide.com",
+    "viator.com",
+    "amtrak.com",
+    "delta.com",
+    "united.com",
+    "aa.com",
+    "southwest.com",
+    "hertz.com",
+    "enterprise.com",
+  ].map((domain) => "from:" + domain),
+];
+const bookingSignals = [
   "reservation",
   "booking",
   "confirmed",
   "confirmation",
   "itinerary",
   "tickets",
-].map((word) => "subject:" + word);
+  "ticket",
+  '"boarding pass"',
+  '"your stay"',
+  '"your trip"',
+  '"check-in"',
+  '"arrival instructions"',
+  '"table for"',
+  '"pick-up details"',
+];
+
+function bookingQuery(keyword: string, staysOnly: boolean) {
+  // Both groups must match in Gmail, including text beyond the snippet.
+  const terms = staysOnly ? stays : travel;
+  const search = keyword
+    .trim()
+    .replace(/["{}()]/g, " ")
+    .trim();
+  const prefix = search ? '"' + search + '" ' : "";
+  return (
+    prefix +
+    "{" +
+    terms.join(" ") +
+    "} {" +
+    bookingSignals.join(" ") +
+    "} -in:sent -subject:canceled -subject:cancelled -subject:cancellation -subject:newsletter -subject:deals"
+  );
+}
 
 export async function discover(
   token: string,
-  trip: Trip,
   signal: AbortSignal,
   options: { keyword: string; staysOnly: boolean; pageToken?: string },
 ) {
@@ -194,18 +254,11 @@ export async function discover(
     return response.json();
   }
   const { keyword, staysOnly, pageToken } = options;
-  // A custom search can find a property name or reference in the body even
-  // when the subject and snippet don't mention the destination.
-  const terms = staysOnly ? stays : [...stays, ...confirmations];
-  const query =
-    keyword && !staysOnly ? keyword : `{${terms.join(" ")}} ${keyword}`;
   const list = await get<{
     messages?: { id: string }[];
     nextPageToken?: string;
   }>("", {
-    q:
-      query.trim() +
-      " -subject:canceled -subject:cancelled -subject:cancellation",
+    q: bookingQuery(keyword, staysOnly),
     maxResults: "30",
     fields: "messages(id),nextPageToken",
     ...(pageToken ? { pageToken } : {}),
@@ -232,15 +285,13 @@ export async function discover(
         /cancelled|canceled|verification code|password reset/i.test(text)
       )
         continue;
-      const date = findDate(text, trip);
-      const city = trip.destination.split(",")[0].trim();
       if (
-        !keyword &&
-        !staysOnly &&
-        !date &&
-        (!city || !text.toLowerCase().includes(city.toLowerCase()))
+        /\b(deals?|newsletter|sale|promo code|save up to|price alert|book now|special offer|password|sign.in|order confirmation|appointment reminder)\b/i.test(
+          name,
+        )
       )
         continue;
+      const date = findDate(text);
       const hash = await crypto.subtle.digest(
         "SHA-256",
         new TextEncoder().encode(msg.id),

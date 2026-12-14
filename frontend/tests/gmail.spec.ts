@@ -54,9 +54,42 @@ test("only reviewed Gmail bookings persist and repeat imports skip saved message
     const request = route.request();
     expect(request.headers().authorization).toBe("Bearer test-only");
     const id = new URL(request.url()).pathname.split("/").pop();
+    if (id === "messages") {
+      const q = new URL(request.url()).searchParams.get("q")!;
+      expect(q).toContain("flight");
+      expect(q).toContain("from:airbnb.com");
+      expect(q).toContain("} {reservation");
+      expect(q).not.toContain("Mammoth");
+    }
+    if (id === "ad" || id === "account")
+      return route.fulfill({
+        json: {
+          id,
+          snippet: "Mammoth Lakes Jan 5, 2027",
+          payload: {
+            headers: [
+              {
+                name: "Subject",
+                value:
+                  id === "ad"
+                    ? "Hotel deals for your trip"
+                    : "Verification code",
+              },
+            ],
+          },
+        },
+      });
     const json =
       id === "messages"
-        ? { messages: [{ id: "a" }, { id: "b" }, { id: "c" }] }
+        ? {
+            messages: [
+              { id: "a" },
+              { id: "b" },
+              { id: "c" },
+              { id: "ad" },
+              { id: "account" },
+            ],
+          }
         : {
             id,
             snippet:
@@ -90,7 +123,11 @@ test("only reviewed Gmail bookings persist and repeat imports skip saved message
     ).toBeVisible();
   }
   await scan();
-  await expect(card.getByRole("checkbox")).toHaveCount(2);
+  await expect(card.getByRole("checkbox")).toHaveCount(3);
+  await expect(
+    card.getByRole("checkbox", { name: /Hotel in Paris/ }),
+  ).toBeVisible();
+  await expect(card.getByText(/Mar 2, 2028/)).toBeVisible();
   await card.getByRole("checkbox", { name: "Airbnb confirmed" }).check();
   await expect(card.getByLabel("Date", { exact: true })).toHaveValue(
     "2027-01-05",
@@ -103,7 +140,7 @@ test("only reviewed Gmail bookings persist and repeat imports skip saved message
   await expect(card.getByText("Snow cabin")).toBeVisible();
   await expect(card.getByText("Flight confirmed")).toHaveCount(0);
   await scan();
-  await expect(card.getByRole("checkbox")).toHaveCount(1);
+  await expect(card.getByRole("checkbox")).toHaveCount(2);
 });
 
 test("stay search accepts missing dates, pages older results and supports direct lookup", async ({
@@ -119,7 +156,7 @@ test("stay search accepts missing dates, pages older results and supports direct
       const older = url.searchParams.get("pageToken") === "older";
       return route.fulfill({
         json:
-          older || q.startsWith("CABIN234")
+          older || q.includes('"CABIN234"')
             ? { messages: [{ id: "stay" }] }
             : { messages: [], nextPageToken: "older" },
       });
@@ -151,7 +188,7 @@ test("stay search accepts missing dates, pages older results and supports direct
   await card.getByLabel("Search Gmail").fill("CABIN234");
   await card.getByText("Search again").click();
   await stay.check();
-  expect(queries[2]).toMatch(/^CABIN234 /);
+  expect(queries[2]).toContain('"CABIN234"');
   await expect(card.getByRole("combobox", { name: "Type" })).toHaveValue(
     "Airbnb",
   );

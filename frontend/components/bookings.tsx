@@ -65,12 +65,11 @@ export function Bookings({ trip }: { trip: Trip }) {
           until: Date.now() + (auth.expires_in - 60) * 1000,
         };
       }
-      const results = await discover(
-        grant.current.token,
-        trip,
-        controller.signal,
-        { keyword: keyword.trim(), staysOnly, pageToken },
-      );
+      const results = await discover(grant.current.token, controller.signal, {
+        keyword: keyword.trim(),
+        staysOnly,
+        pageToken,
+      });
       setNextPage(results.nextPageToken);
       const fresh = results.candidates.filter(
         (r) =>
@@ -86,7 +85,7 @@ export function Bookings({ trip }: { trip: Trip }) {
       setNotice(
         fresh.length
           ? "Check the details and select the bookings you want to save."
-          : "No new matches on this page. Try Stays or search by property name or booking code.",
+          : "No new travel bookings on this page. Try a different search or check older emails.",
       );
     } catch (e) {
       setConnected(false);
@@ -160,8 +159,8 @@ export function Bookings({ trip }: { trip: Trip }) {
                 }
               />
               <p>
-                Search Gmail for {trip.destination} or your trip dates. Choose
-                Stays to see lodging emails even when the dates are missing.
+                Find travel bookings across all destinations and dates. Select
+                only the ones you want to add to {trip.destination}.
               </p>
               <form
                 className="gmail-search"
@@ -199,8 +198,8 @@ export function Bookings({ trip }: { trip: Trip }) {
                 </button>
               </form>
               <small>
-                Gmail grants inbox read access. Keywords search across dates.
-                Only selected bookings are saved.
+                Google grants inbox read access. Waypoint searches for travel
+                emails in this browser. Only selected bookings are saved.
               </small>
               {nextPage && (
                 <button
@@ -246,6 +245,10 @@ export function Bookings({ trip }: { trip: Trip }) {
                     onChange={(e) => update({ selected: e.target.checked })}
                   />{" "}
                   {row.name}
+                  <small>
+                    {row.kind} ·{" "}
+                    {row.date ? dateLabel(row.date) : "Date needed"}
+                  </small>
                 </label>
                 {row.selected && (
                   <div className="booking-fields">
