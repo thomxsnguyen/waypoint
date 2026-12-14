@@ -60,6 +60,21 @@ function Field({
     </label>
   );
 }
+// Fields available when creating a manual reservation. The API omits
+// empty optional fields and may return keys in a different order.
+function matchesDraft(saved: Booking, draft: Booking) {
+  return (
+    saved.kind === draft.kind &&
+    saved.name === draft.name &&
+    saved.date === draft.date &&
+    saved.reference === draft.reference &&
+    saved.details?.address === draft.details?.address &&
+    saved.details?.checkout === draft.details?.checkout &&
+    saved.details?.arrival_time === draft.details?.arrival_time &&
+    saved.details?.departure_time === draft.details?.departure_time
+  );
+}
+
 function ReservationForm({
   trip,
   booking,
@@ -69,6 +84,9 @@ function ReservationForm({
   booking?: Booking;
   submit: (next: Booking) => Promise<boolean>;
 }) {
+  // Keep the identity of this draft through a retry, even without a
+  // confirmation code. A new dialog always gets a new identity.
+  const [draftID] = useState(() => booking?.id ?? crypto.randomUUID());
   const [kind, setKind] = useState(booking?.kind ?? kinds[0]);
   const [legs, setLegs] = useState(booking?.details?.segments);
   const [issue, setIssue] = useState("");
@@ -138,6 +156,7 @@ function ReservationForm({
         setIssue("");
         return submit({
           ...booking,
+          id: draftID,
           kind,
           date,
           name: value(f, "Reservation name"),
@@ -389,7 +408,7 @@ function Workspace({ trip }: { trip: Trip }) {
       </>
     );
   const current = o;
-  async function save(change: Partial<Organizer>) {
+  async function save(change: Partial<Organizer>, creation?: Booking) {
     setBusy(true);
     setError("");
     try {
@@ -398,9 +417,25 @@ function Workspace({ trip }: { trip: Trip }) {
       );
       return true;
     } catch (e) {
-      setError((e as Error).message);
-      setSaved(current);
-      if (e instanceof APIError && e.status === 409) resource.reload();
+      setError(
+        e instanceof TypeError
+          ? "We couldn’t confirm the save. Check your connection and try again."
+          : (e as Error).message,
+      );
+      if (e instanceof APIError && e.status === 409) {
+        const latest = await api<Organizer>(path).catch(() => null);
+        if (!latest) {
+          resource.reload();
+          return false;
+        }
+        setSaved(latest);
+        // A prior PUT may have committed before its response was lost.
+        // Only acknowledge the same draft with the same saved values.
+        if (creation) {
+          const row = latest.reservations.find((r) => r.id === creation.id);
+          if (row && matchesDraft(row, creation)) return true;
+        }
+      }
       return false;
     } finally {
       setBusy(false);
@@ -670,7 +705,10 @@ function Workspace({ trip }: { trip: Trip }) {
                 trip={trip}
                 booking={editing}
                 submit={async (next) => {
-                  if (editing && !o.reservations.includes(editing)) {
+                  if (
+                    (editing && !o.reservations.includes(editing)) ||
+                    (!editing && o.reservations.some((r) => r.id === next.id))
+                  ) {
                     setError(
                       "The organizer changed. Close this dialog and review the latest booking.",
                     );
@@ -691,11 +729,14 @@ function Workspace({ trip }: { trip: Trip }) {
                     );
                     return false;
                   }
-                  const ok = await save({
-                    reservations: editing
-                      ? o.reservations.map((r) => (r === editing ? next : r))
-                      : [...o.reservations, next],
-                  });
+                  const ok = await save(
+                    {
+                      reservations: editing
+                        ? o.reservations.map((r) => (r === editing ? next : r))
+                        : [...o.reservations, next],
+                    },
+                    editing ? undefined : next,
+                  );
                   if (ok) closeEntry();
                   return ok;
                 }}
