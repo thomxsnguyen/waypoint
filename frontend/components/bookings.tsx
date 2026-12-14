@@ -18,6 +18,7 @@ import { APIError, json, useAPI, useResource } from "@/lib/api";
 import { dateLabel } from "@/lib/dates";
 import { BookingTimes, timingError } from "@/components/booking-times";
 import { Icon, bookingSchedule } from "./booking-ui";
+import { FlightSummary, FlightTimes } from "./flight-itinerary";
 import { Modal, ErrorMessage } from "./ui";
 import { GmailLogo } from "@/components/booking-logos";
 import { providerNames } from "@/lib/stay-providers";
@@ -106,30 +107,39 @@ export function Bookings({ trip }: { trip: Trip }) {
               .map((r, i) => {
                 const { stay, dates, startTime, endDate, endTime } =
                   bookingSchedule(r);
+                const segments = r.kind === "Flight" && r.details?.segments;
                 const checkout = endDate ? dateLabel(endDate) : dates.endLabel;
                 const title =
                   stay && r.source_hash && r.date ? dates.title : r.name;
                 return (
                   <div className="booking-row" key={r.id ?? i}>
                     <div className="booking-symbol">
-                      <Icon name={stay ? "moon" : "trip"} />
+                      <Icon
+                        name={
+                          stay ? "moon" : r.kind === "Flight" ? "plane" : "trip"
+                        }
+                      />
                     </div>
                     <div className="booking-summary">
                       <strong>{title}</strong>
-                      <div>
-                        {r.details?.provider || r.kind}
-                        {r.date && (
-                          <>
-                            {" "}
-                            ·{" "}
-                            <time dateTime={r.date}>
-                              {dateLabel(r.date)}
-                              {stay && startTime && ` at ${startTime}`}
-                              {r.inferred && " (estimated year)"}
-                            </time>
-                          </>
-                        )}
-                      </div>
+                      {segments && segments.length ? (
+                        <FlightSummary segments={segments} />
+                      ) : (
+                        <div>
+                          {r.details?.provider || r.kind}
+                          {r.date && (
+                            <>
+                              {" "}
+                              ·{" "}
+                              <time dateTime={r.date}>
+                                {dateLabel(r.date)}
+                                {stay && startTime && ` at ${startTime}`}
+                                {r.inferred && " (estimated year)"}
+                              </time>
+                            </>
+                          )}
+                        </div>
+                      )}
                       {stay && (checkout || endTime) && (
                         <div>
                           Check-out ·{" "}
@@ -403,7 +413,8 @@ export function GmailImport({
         }),
       );
       for (const booking of additions) {
-        if (booking.kind !== "Flight") continue;
+        if (booking.kind !== "Flight" || booking.details?.segments?.length)
+          continue;
         const issue = timingError(booking.kind, booking.date, booking.details);
         if (issue) {
           setNotice(`${booking.name}. ${issue}`);
@@ -610,6 +621,7 @@ export function GmailImport({
           }}
         >
           {pending.map((row) => {
+            const segments = row.kind === "Flight" && row.details?.segments;
             const update = (patch: Partial<typeof row>) =>
               setRows((old) =>
                 old.map((r) =>
@@ -626,9 +638,15 @@ export function GmailImport({
                   />{" "}
                   <span>{row.name}</span>
                   <small>
-                    {row.details?.provider || row.kind}
-                    {row.date && " · " + dateLabel(row.date)}
-                    {row.inferred && " (estimated year)"}
+                    {segments && segments.length ? (
+                      <FlightSummary segments={segments} />
+                    ) : (
+                      <>
+                        {row.details?.provider || row.kind}
+                        {row.date && " · " + dateLabel(row.date)}
+                        {row.inferred && " (estimated year)"}
+                      </>
+                    )}
                   </small>
                 </label>
                 {row.selected && (
@@ -658,6 +676,7 @@ export function GmailImport({
                                   arrival_time: undefined,
                                   departure_time: undefined,
                                   checkout: undefined,
+                                  segments: undefined,
                                 },
                               });
                             } else update({ kind });
@@ -668,16 +687,18 @@ export function GmailImport({
                           ))}
                         </select>
                       </label>
-                      <label>
-                        Date
-                        <input
-                          type="date"
-                          value={row.date}
-                          onChange={(e) =>
-                            update({ date: e.target.value, inferred: false })
-                          }
-                        />
-                      </label>
+                      {!(segments && segments.length) && (
+                        <label>
+                          Date
+                          <input
+                            type="date"
+                            value={row.date}
+                            onChange={(e) =>
+                              update({ date: e.target.value, inferred: false })
+                            }
+                          />
+                        </label>
+                      )}
                       <label>
                         Confirmation reference
                         <input
@@ -689,13 +710,26 @@ export function GmailImport({
                         />
                       </label>
                     </div>
-                    {row.kind === "Flight" && (
-                      <BookingTimes
-                        trip={trip}
-                        kind={row.kind}
-                        details={row.details}
-                        onChange={(details) => update({ details })}
+                    {segments && segments.length ? (
+                      <FlightTimes
+                        segments={segments}
+                        onChange={(legs) =>
+                          update({
+                            details: { ...row.details, segments: legs },
+                            date: legs[0].departure_date || "",
+                            inferred: false,
+                          })
+                        }
                       />
+                    ) : (
+                      row.kind === "Flight" && (
+                        <BookingTimes
+                          trip={trip}
+                          kind={row.kind}
+                          details={row.details}
+                          onChange={(details) => update({ details })}
+                        />
+                      )
                     )}
                   </details>
                 )}

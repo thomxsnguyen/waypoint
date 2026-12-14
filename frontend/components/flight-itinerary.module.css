@@ -1,0 +1,43 @@
+.summary {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--muted);
+  font-size: 0.87rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  margin-top: 0.3rem;
+}
+.leg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.6rem;
+}
+.leg b {
+  color: var(--green);
+  margin-right: 0.2rem;
+}
+.note {
+  font-size: 0.78rem;
+}
+.edit {
+  color: var(--green);
+  font-size: 0.875rem;
+  margin-top: 0.8rem;
+}
+.edit p {
+  margin-block: 0.5rem;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.75rem;
+  margin-block: 1rem;
+}
+.fields b {
+  grid-column: 1/-1;
+}
+.fields input,
+.fields label {
+  min-width: 0;
+  margin: 0;
+}

@@ -30,6 +30,7 @@ export function bookingSchedule(booking: Organizer["reservations"][number]) {
 
 const paths = {
   plus: "M5 12h14M12 5v14",
+  plane: "M2 8v3l2 1-2 1v3l4-2h4l-2 7h2l5-7h5a2 2 0 1 0 0-4h-5l-5-7H8l2 7H6Z",
   calendar:
     "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18",
   trash:
