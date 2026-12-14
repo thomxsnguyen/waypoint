@@ -1685,3 +1685,6 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
 .gmail-search select {width:auto; flex:0 1 auto;}
 .gmail-search input {flex:1 1 16rem; min-width:0;}
 .booking-review small {display:block; color:var(--muted);}
+.bookings .gmail-match {display:grid;grid-template-columns:auto 1fr;gap:.25rem .7rem;align-items:center;cursor:pointer;}
+.gmail-match input {grid-row:span 2;}
+.gmail-match small {grid-column:2;color:var(--muted);font-weight:400;}

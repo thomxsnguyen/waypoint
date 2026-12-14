@@ -159,8 +159,8 @@ export function Bookings({ trip }: { trip: Trip }) {
                 }
               />
               <p>
-                Find travel bookings across all destinations and dates. Select
-                only the ones you want to add to {trip.destination}.
+                Search for a confirmation or leave the search blank to find
+                bookings across all trips.
               </p>
               <form
                 className="gmail-search"
@@ -185,7 +185,7 @@ export function Bookings({ trip }: { trip: Trip }) {
                   type="search"
                   aria-label="Search Gmail"
                   disabled={!!busy}
-                  placeholder="Airbnb, hotel name or booking code"
+                  placeholder="Destination, provider or booking code"
                   maxLength={160}
                   value={keyword}
                   onChange={(e) => {
@@ -194,7 +194,7 @@ export function Bookings({ trip }: { trip: Trip }) {
                   }}
                 />
                 <button disabled={!ready || !!busy || !organizer}>
-                  {connected ? "Search again" : "Connect Gmail"}
+                  {connected ? "Search Gmail" : "Connect Gmail"}
                 </button>
               </form>
               <small>
@@ -238,13 +238,13 @@ export function Bookings({ trip }: { trip: Trip }) {
               );
             return (
               <fieldset key={row.source_hash} disabled={!!busy}>
-                <label>
+                <label className="gmail-match">
                   <input
                     type="checkbox"
                     checked={row.selected}
                     onChange={(e) => update({ selected: e.target.checked })}
                   />{" "}
-                  {row.name}
+                  <span>{row.name}</span>
                   <small>
                     {row.kind} ·{" "}
                     {row.date ? dateLabel(row.date) : "Date needed"}

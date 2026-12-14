@@ -58,7 +58,7 @@ test("only reviewed Gmail bookings persist and repeat imports skip saved message
       const q = new URL(request.url()).searchParams.get("q")!;
       expect(q).toContain("flight");
       expect(q).toContain("from:airbnb.com");
-      expect(q).toContain("} {reservation");
+      expect(q).toContain("} {subject:reservation");
       expect(q).not.toContain("Mammoth");
     }
     if (id === "ad" || id === "account")
@@ -105,7 +105,7 @@ test("only reviewed Gmail bookings persist and repeat imports skip saved message
                       ? "Airbnb confirmed"
                       : id === "b"
                         ? "Flight confirmed"
-                        : "Hotel in Paris",
+                        : "Hotel in Paris confirmed",
                 },
               ],
             },
@@ -116,7 +116,7 @@ test("only reviewed Gmail bookings persist and repeat imports skip saved message
   async function scan() {
     await card.getByText("Import from Gmail").click();
     await card
-      .getByRole("button", { name: /Connect Gmail|Search again/ })
+      .getByRole("button", { name: /Connect Gmail|Search Gmail/ })
       .click();
     await expect(
       card.getByRole("checkbox", { name: "Flight confirmed" }),
@@ -186,11 +186,73 @@ test("stay search accepts missing dates, pages older results and supports direct
   expect(queries[0]).toContain("subject:stay");
   await card.getByLabel("Booking search").selectOption("all");
   await card.getByLabel("Search Gmail").fill("CABIN234");
-  await card.getByText("Search again").click();
+  await card.getByText("Search Gmail").click();
   await stay.check();
   expect(queries[2]).toContain('"CABIN234"');
   await expect(card.getByRole("combobox", { name: "Type" })).toHaveValue(
     "Airbnb",
   );
   await expect(card.getByLabel("Date", { exact: true })).toHaveValue("");
+});
+
+test("travel keywords in marketing and unrelated messages do not qualify as bookings", async ({
+  page,
+}) => {
+  const noise = [
+    "Take a look at your latest report",
+    "Top price drops in Tokyo, selected for you!",
+    "We Did Our Big One With 40% Off",
+    "40% Off Everything—Cross Off Your List",
+    "Thank you for applying to Genius Sports",
+    "Just 2 days to get more for less!",
+    "Pizza + sides? Yes please!",
+    "Earn 750 bonus points, but not for long",
+    "New Perk: Give them their first turns",
+    "Your Weekend Movie Guide",
+    "Meet Cora",
+    "Thanks for placing a mobile order!",
+    "Confirm the accuracy of your 6 open account(s)",
+    "Warped Tour Returns in 2027!",
+    "Happening Right Now — Holiday in the Park",
+    "See Slayyyter in San Diego!",
+    "Enjoy Spectacular Winter Blooms",
+    "Follow us in merry measure!",
+    "Your score changed. Check in to see.",
+    "Your car, delivered wherever you are",
+    "Create happy memories with these special offers!",
+    "The Morning: Annual review",
+    "Two Days Only: $1 to Join",
+    "Hotel in Paris",
+    "Airbnb recommendations",
+  ];
+  const subjects = [
+    ...noise,
+    "Your hotel reservation is confirmed",
+    "Boarding pass for flight 128",
+  ];
+  await page.route("https://gmail.googleapis.com/**", (route) => {
+    const url = new URL(route.request().url());
+    const id = url.pathname.split("/").pop()!;
+    if (id === "messages") {
+      expect(url.searchParams.get("q")).toContain("-category:promotions");
+      return route.fulfill({
+        json: { messages: subjects.map((_, i) => ({ id: String(i) })) },
+      });
+    }
+    return route.fulfill({
+      json: {
+        id,
+        snippet: "Tokyo hotel and flight tickets · Jan 5, 2027",
+        payload: {
+          headers: [{ name: "Subject", value: subjects[Number(id)] }],
+        },
+      },
+    });
+  });
+  const card = page.getByRole("region", { name: "Your bookings" });
+  await card.getByText("Import from Gmail").click();
+  await card.getByText("Connect Gmail", { exact: true }).click();
+  await expect(card.getByRole("checkbox")).toHaveCount(2);
+  for (const subject of subjects.slice(noise.length))
+    await expect(card.getByText(subject)).toBeVisible();
 });

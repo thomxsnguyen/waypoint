@@ -60,12 +60,13 @@ function classify(text: string) {
     return "Car rental";
   if (/restaurant|opentable|resy\b|table for/i.test(text)) return "Restaurant";
   if (
-    /hotel|check.in|your stay|lodging|vrbo|booking\.com|agoda|marriott|hilton|hyatt/i.test(
+    /hotel|check-in|your stay|lodging|resort|vacasa|accommodation|vrbo|booking\.com|agoda|marriott|hilton|hyatt/i.test(
       text,
     )
   )
     return "Hotel";
-  if (/ticket|activity|tour\b/i.test(text)) return "Activity";
+  if (/\b(tickets?|activity|tour|museum|excursion)\b/i.test(text))
+    return "Activity";
   return "Other";
 }
 
@@ -201,33 +202,66 @@ const bookingSignals = [
   "confirmed",
   "confirmation",
   "itinerary",
-  "tickets",
-  "ticket",
   '"boarding pass"',
   '"your stay"',
+  '"your tickets"',
   '"your trip"',
   '"check-in"',
   '"arrival instructions"',
-  '"table for"',
-  '"pick-up details"',
-];
+  '"e-ticket"',
+  '"ticket receipt"',
+].map((term) => "subject:" + term);
 
 function bookingQuery(keyword: string, staysOnly: boolean) {
-  // Both groups must match in Gmail, including text beyond the snippet.
   const terms = staysOnly ? stays : travel;
-  const search = keyword
-    .trim()
-    .replace(/["{}()]/g, " ")
-    .trim();
-  const prefix = search ? '"' + search + '" ' : "";
-  return (
-    prefix +
+  const words = keyword.match(/[\p{L}\p{N}-]+/gu) ?? [];
+  const filters = [
+    ...words.map((word) => '"' + word + '"'),
+    "{" + terms.join(" ") + "}",
     "{" +
-    terms.join(" ") +
-    "} {" +
-    bookingSignals.join(" ") +
-    "} -in:sent -subject:canceled -subject:cancelled -subject:cancellation -subject:newsletter -subject:deals"
-  );
+      bookingSignals.join(" ") +
+      ' "confirmation code" "booking reference" "reservation number"}',
+    "-category:promotions -subject:canceled -subject:cancelled -subject:cancellation -subject:newsletter -subject:deals",
+  ];
+  return filters.join(" ");
+}
+
+// Gmail can match travel words in footers. Require independent evidence
+// from the subject, sender and preview before offering an import.
+function bookingKind(
+  subject: string,
+  sender: string,
+  text: string,
+  reference: string,
+  staysOnly: boolean,
+) {
+  if (
+    /\b(cancelled|canceled|verification code|password reset)\b/i.test(text) ||
+    /\b(cancellation|deals?|newsletter|sale|promo code|save up to|price (alerts?|drops?)|book now|special offers?|bonus points|password|sign.in|order confirmation|appointment reminder|applying|score changed)\b|%\s*off/i.test(
+      subject,
+    )
+  )
+    return;
+  const kind = classify(sender + " " + text);
+  const lodging = kind === "Airbnb" || kind === "Hotel";
+  if (staysOnly && !lodging) return;
+  const travelContext =
+    kind !== "Other" ||
+    /\b(train|rail|amtrak|cruise|ferry|bus|expedia|priceline|itinerary|your trip|your stay|accommodation|lodge|resort|vacasa|travel)\b/i.test(
+      sender + " " + text,
+    );
+  if (!travelContext) return;
+  const confirmed =
+    /\b(confirmed|confirmation|boarding pass|e-ticket|ticket receipt|your (?:flight |travel )?itinerary|your tickets|your (?:hotel |flight )?(?:reservation|booking)|reservation for|booking for)\b/i.test(
+      subject,
+    );
+  const details =
+    /\b(booking confirmed|reservation confirmed|(?:booking|reservation|trip|flight|stay) is confirmed|check-in instructions|arrival instructions|boarding pass)\b/i.test(
+      text,
+    );
+  const stay =
+    lodging && /\byour (?:upcoming )?stay (at|in|with)\b/i.test(subject);
+  if (confirmed || details || stay || reference) return kind;
 }
 
 export async function discover(
@@ -280,17 +314,19 @@ export async function discover(
           ?.value ?? "";
       const name = header("subject").trim();
       const text = name + " " + (msg.snippet ?? "");
-      if (
-        !name ||
-        /cancelled|canceled|verification code|password reset/i.test(text)
-      )
-        continue;
-      if (
-        /\b(deals?|newsletter|sale|promo code|save up to|price alert|book now|special offer|password|sign.in|order confirmation|appointment reminder)\b/i.test(
-          name,
-        )
-      )
-        continue;
+      if (!name) continue;
+      const reference =
+        text.match(
+          /(?:confirmation|booking|reservation)\s*(?:code|number|reference|#|ID)[: #]+([a-z0-9-]{5,20})\b/i,
+        )?.[1] ?? "";
+      const kind = bookingKind(
+        name,
+        header("from"),
+        text,
+        reference,
+        staysOnly,
+      );
+      if (!kind) continue;
       const date = findDate(text);
       const hash = await crypto.subtle.digest(
         "SHA-256",
@@ -299,13 +335,9 @@ export async function discover(
       const source_hash = Array.from(new Uint8Array(hash), (x) =>
         x.toString(16).padStart(2, "0"),
       ).join("");
-      const reference =
-        text.match(
-          /(?:confirmation|booking|reservation)\s*(?:code|number|reference|#|ID)[: #]+([a-z0-9-]{5,20})\b/i,
-        )?.[1] ?? "";
       candidates.push({
         name: name.slice(0, 120),
-        kind: classify(header("from") + " " + text),
+        kind,
         date,
         reference,
         source_hash,
