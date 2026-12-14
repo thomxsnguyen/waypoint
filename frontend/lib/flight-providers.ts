@@ -24,9 +24,29 @@ const airlines = new Map([
   ["jal.co.jp", "JL"],
   ["lufthansa.com", "LH"],
   ["singaporeair.com", "SQ"],
+  ["flyfrontier.com", "F9"],
+  ["klm.com", "KL"],
+  ["emirates.com", "EK"],
+  ["qatarairways.com", "QR"],
+  ["vietnamairlines.com", "VN"],
+  ["evaair.com", "BR"],
+  ["china-airlines.com", "CI"],
+  ["turkishairlines.com", "TK"],
+  ["qantas.com", "QF"],
+  ["ryanair.com", "FR"],
+  ["easyjet.com", "U2"],
+  ["airasia.com", "AK"],
+  ["vietjetair.com", "VJ"],
 ]);
 
 export const airlineDomains = Array.from(airlines.keys());
+
+// Resolve flight-only agencies without treating their domains as carriers
+// in flight-number lookups or as hotels in the stay directory.
+const flightAgencies = new Map([
+  ["cheapoair.com", "CheapOair"],
+  ["kiwi.com", "Kiwi.com"],
+]);
 
 export function airlineSender(sender: string) {
   const host = sender
@@ -36,6 +56,9 @@ export function airlineSender(sender: string) {
   if (!host) return;
   for (const [domain, code] of airlines) {
     if (host === domain || host.endsWith("." + domain)) return carriers[code];
+  }
+  for (const [domain, agency] of flightAgencies) {
+    if (host === domain || host.endsWith("." + domain)) return agency;
   }
 }
 

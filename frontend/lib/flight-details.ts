@@ -186,6 +186,19 @@ export const carriers: Record<string, string> = {
   JL: "Japan Airlines",
   NH: "All Nippon Airways",
   SQ: "Singapore Airlines",
+  F9: "Frontier Airlines",
+  KL: "KLM",
+  EK: "Emirates",
+  QR: "Qatar Airways",
+  VN: "Vietnam Airlines",
+  BR: "EVA Air",
+  CI: "China Airlines",
+  TK: "Turkish Airlines",
+  QF: "Qantas",
+  FR: "Ryanair",
+  U2: "easyJet",
+  AK: "AirAsia",
+  VJ: "VietJet Air",
 };
 
 function route(block: string) {

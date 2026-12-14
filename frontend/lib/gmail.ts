@@ -1,6 +1,6 @@
 import { airportCodes } from "./airport-search";
 import { flightTitle, sharesFlight } from "./flight-bookings";
-import { extractFlight } from "./flight-details";
+import { dates, extractFlight } from "./flight-details";
 import {
   airlineDomains,
   airlineQuery,
@@ -129,6 +129,18 @@ function mailText(
   }
 }
 
+// A named month is unambiguous in either order. Do not infer the locale
+// of a numeric day/month pair or search beyond the labelled field.
+function labeledDate(body: string, checkout = false) {
+  const pattern =
+    /\b(check[ -]?in|check[ -]?out|arrival|departure|departing|pick[ -]?up)(?: date)?\b[:\s,–-]*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?([a-z]+\s+\d{1,2},?\s+\d{4}|\d{4}-\d\d-\d\d|\d{1,2}[ -][a-z]{3,9}[ -]\d{4})\b/gi;
+  for (const [, label, value] of body.matchAll(pattern)) {
+    if (/out$/i.test(label) !== checkout) continue;
+    const date = dates(value)[0];
+    if (date) return { label, date };
+  }
+}
+
 function arrivalDate(
   subject: string,
   snippet: string,
@@ -138,12 +150,12 @@ function arrivalDate(
   const range = subject.match(
     /\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*)\s+(\d{1,2})\s*[-–—]\s*\d{1,2}\b/i,
   );
-  const arrival = body.match(
-    /\b(check[ -]?in|arrival|departure|departing|pick[ -]?up)(?: date)?\b[:\s,–-]*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?((?:[a-z]+\s+\d{1,2},?\s+\d{4})|\d{4}-\d{2}-\d{2})/i,
-  );
-  const labeled = findDate(arrival?.[2] ?? "");
-  if (arrival && labeled)
-    return { date: labeled, checkIn: /^(?:check|arrival)/i.test(arrival[1]) };
+  const arrival = labeledDate(body);
+  if (arrival?.date)
+    return {
+      date: arrival.date,
+      checkIn: /^(?:check|arrival)/i.test(arrival.label),
+    };
   const explicit = findDate(subject);
   if (explicit) return { date: explicit };
   if (!range)
@@ -678,10 +690,7 @@ async function parseBooking(
     body,
     msg.internalDate,
   );
-  const out = body.match(
-    /\bcheck[ -]?out(?: date)?\b[:\s,–-]*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?((?:[a-z]+\s+\d{1,2},?\s+\d{4})|\d{4}-\d{2}-\d{2})/i,
-  );
-  const checkout = findDate(out?.[1] ?? "");
+  const checkout = labeledDate(body, true)?.date ?? "";
   const datedStay = Boolean(checkIn && checkout > date);
   const flight = extractFlight(
     name + "\n" + (body ? rawBody : (msg.snippet ?? "")),

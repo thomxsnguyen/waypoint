@@ -129,7 +129,7 @@ export function extractDetails(
   )
     details.address = address;
   const total = body.match(
-    /\b(?:total paid|total price|grand total|total amount|amount paid)\s*:?\s*((?:USD|EUR|GBP|CAD|AUD|[$€£])\s*[\d,.]+(?:\s*(?:USD|EUR|GBP|CAD|AUD))?)/i,
+    /\b(?:total paid|total price|grand total|total amount|amount paid)\s*:?\s*((?:USD|EUR|GBP|CAD|AUD|JPY|[$€£¥])\s*[\d,.]+(?:\s*(?:USD|EUR|GBP|CAD|AUD|JPY))?)/i,
   )?.[1];
   if (total) details.total = total;
   return details;
