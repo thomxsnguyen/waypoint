@@ -1,6 +1,6 @@
 "use client";
 // Development-only test adapter selected by next.config.ts, never a production login.
-import Link from "next/link";
+import { Header } from "@/components/workspace-header";
 import { useCallback, useSyncExternalStore, type ReactNode } from "react";
 import { APIContext, request } from "@/lib/api";
 const subscribe = (cb: () => void) => {
@@ -22,17 +22,15 @@ export function AppSession({ children }: { children: ReactNode }) {
   );
   return (
     <>
-      <header className="topbar">
-        <Link className="brand" href="/trips">
-          <span className="brand-mark">↗</span>waypoint.
-        </Link>
-        <span>Browser test session</span>
-        {user && (
-          <button className="small secondary" onClick={() => change("")}>
-            Sign out
-          </button>
-        )}
-      </header>
+      <Header
+        account={
+          user && (
+            <button className="small secondary" onClick={() => change("")}>
+              Sign out
+            </button>
+          )
+        }
+      />
       {user ? (
         <APIContext.Provider key={user} value={api}>
           {children}

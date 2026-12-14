@@ -8,27 +8,11 @@ import {
   useClerk,
 } from "@clerk/nextjs";
 import { AssistantEntry } from "./assistant-entry";
-import { Brand } from "@/components/brand";
+import { Header } from "./workspace-header";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { APIContext, APIError, request } from "@/lib/api";
 
-function Header({ account }: { account?: ReactNode }) {
-  return (
-    <header className="topbar">
-      <Brand href="/trips" />
-      <div className="topbar-right">
-        <nav aria-label="Main navigation" className="workspace-controls">
-          <Link href="/">Home</Link>
-          <Link href="/trips">My Trips</Link>
-          <Link href="/trips/explore">Explore</Link>
-          <Link href="/trips/saved">Saved places</Link>
-        </nav>
-        {account}
-      </div>
-    </header>
-  );
-}
 export function AppSession({ children }: { children: ReactNode }) {
   const key = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
   if (!key)

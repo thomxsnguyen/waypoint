@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures/test";
 import { openTrip } from "./fixtures/trip";
 
 test("booking details keep the stay and actions readable at narrow widths", async ({

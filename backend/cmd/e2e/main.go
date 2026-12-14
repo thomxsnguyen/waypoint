@@ -6,12 +6,14 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"log"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/signal"
 	"strings"
@@ -25,10 +27,12 @@ import (
 )
 
 type testAuth struct{}
+type trialKey struct{}
 
-func (testAuth) Verify(_ context.Context, token string) (string, error) {
+func (testAuth) Verify(ctx context.Context, token string) (string, error) {
 	if token == "e2e-user-a" || token == "e2e-user-b" {
-		return token, nil
+		trial, _ := ctx.Value(trialKey{}).(string)
+		return token + trial, nil
 	}
 	return "", errors.New("invalid test session")
 }
@@ -120,9 +124,44 @@ func run() error {
 		return err
 	}
 	api := &httpapi.API{Store: &store.Store{Pool: pool}, Auth: testAuth{}, Places: testPlaces{}, Origin: "http://localhost:3100"}
-	server := &http.Server{Addr: "127.0.0.1:18080", Handler: api.Router(), ReadHeaderTimeout: 5 * time.Second}
+	port := "18080"
+	if os.Getenv("WAYPOINT_LIVE_E2E") == "1" {
+		port = "18081"
+		api.ModelURL = "http://127.0.0.1:18434"
+		api.ModelName = "qwen2.5:1.5b"
+	}
+	router := api.Router()
+	// Only the day generator gets an extraction fixture. Leave the offline
+	// assistant available for tests of its fallback and recovery behaviour.
+	if port == "18080" {
+		model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var body struct{ Prompt string }
+			if json.NewDecoder(r.Body).Decode(&body) != nil || !strings.HasPrefix(body.Prompt, "Extract a single day plan") {
+				http.Error(w, "unexpected model request", 400)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"done": true, "response": `{"Date":"","Start":"09:00","End":"17:00","Search":"local attractions"}`})
+		}))
+		defer model.Close()
+		planning := &httpapi.API{Store: api.Store, Auth: api.Auth, Places: api.Places, Origin: api.Origin, ModelURL: model.URL, ModelName: "fixture"}
+		mux := http.NewServeMux()
+		mux.Handle("/api/v1/trips/{trip}/days/{day}/generate-plan", planning.Router())
+		mux.Handle("/", router)
+		router = mux
+	}
+	// Browser and setup requests share a per-test suffix. Keep both travelers
+	// isolated across cases without changing the production authentication path.
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, raw, ok := strings.Cut(r.UserAgent(), "WaypointQA/"); ok {
+			if trial, err := uuid.Parse(raw); err == nil {
+				r = r.WithContext(context.WithValue(r.Context(), trialKey{}, trial.String()))
+			}
+		}
+		router.ServeHTTP(w, r)
+	})
+	server := &http.Server{Addr: "127.0.0.1:" + port, Handler: handler, ReadHeaderTimeout: 5 * time.Second}
 	errs := make(chan error, 1)
-	go func() { fmt.Println("E2E API ready on 18080"); errs <- server.ListenAndServe() }()
+	go func() { fmt.Println("E2E API ready on " + port); errs <- server.ListenAndServe() }()
 	select {
 	case err = <-errs:
 		return err

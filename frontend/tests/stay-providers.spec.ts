@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures/test";
 import { sameBooking } from "../lib/gmail";
 import { mixedSites, staySites } from "../lib/stay-sites";
 import { providerQuery, staySender } from "../lib/stay-providers";

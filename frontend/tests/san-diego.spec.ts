@@ -1,5 +1,5 @@
 import { openTrip } from "./fixtures/trip";
-import { test, expect } from "@playwright/test";
+import { test, expect, fetchForPage } from "./fixtures/test";
 
 import { mapsScript } from "./fixtures/maps";
 
@@ -41,7 +41,7 @@ test("schedule five San Diego venues directly from discovery", async ({
   ];
   // Exercise the photo UI with a deterministic image and provider attribution.
   await page.route("**/places/search?**", async (route) => {
-    const response = await route.fetch();
+    const response = await fetchForPage(route,page);
     const body = await response.json();
     if (body.data?.[0]?.name === "Balboa Park") {
       body.data[0].photo = {
@@ -58,7 +58,7 @@ test("schedule five San Diego venues directly from discovery", async ({
   });
   await page.route("**/trips/*/places", async (route) => {
     if (route.request().method() !== "GET") return route.continue();
-    const response = await route.fetch();
+    const response = await fetchForPage(route,page);
     const body = await response.json();
     for (const place of body.data ?? [])
       if (place.details?.name === "Balboa Park")

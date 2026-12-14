@@ -1,6 +1,6 @@
 import { openTrip } from "./fixtures/trip";
 import { mapsScript } from "./fixtures/maps";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures/test";
 
 test.beforeEach(async ({ page }) => {
   await page.route("https://maps.googleapis.com/maps/api/js?**", (route) =>

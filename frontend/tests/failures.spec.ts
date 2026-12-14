@@ -1,5 +1,5 @@
 import { openSavedPlaces } from "./fixtures/trip";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures/test";
 import { mapsScript } from "./fixtures/maps";
 
 test("provider outages preserve editable activities and date changes refresh days", async ({

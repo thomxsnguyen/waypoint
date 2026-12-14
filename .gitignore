@@ -16,3 +16,4 @@ backend/waypoint
 *.tfstate.*
 *.tfvars
 *.tfplan
+/qa-evidence/runs/

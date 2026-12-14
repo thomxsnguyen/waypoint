@@ -1,4 +1,5 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig } from "@playwright/test";
+const out = "../qa-evidence/runs/" + (process.env.QA_RUN || "regression");
 export default defineConfig({
   testDir: "./tests",
   testMatch: "**/*.spec.ts",
@@ -6,14 +7,24 @@ export default defineConfig({
   workers: 1,
   timeout: 60000,
   expect: { timeout: 10000 },
-  retries: process.env.CI ? 1 : 0,
-  reporter: "list",
-  use: { baseURL: "http://localhost:3100", trace: "retain-on-failure" },
+  retries: 0,
+  outputDir: out + "/results",
+  reporter: [
+    ["list"],
+    ["html", { outputFolder: out + "/html", open: "never" }],
+    ["json", { outputFile: out + "/results.json" }],
+  ],
+  use: {
+    baseURL: "http://localhost:3100",
+    timezoneId: "America/Los_Angeles",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+    video: "retain-on-failure",
+  },
   projects: [
-    {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"], timezoneId: "America/Los_Angeles" },
-    },
+    { name: "chromium", use: { browserName: "chromium" } },
+    { name: "firefox", use: { browserName: "firefox" } },
+    { name: "webkit", use: { browserName: "webkit" } },
   ],
   webServer: [
     {
