@@ -197,6 +197,12 @@ test("Flights searches across destinations and rejects ads, cancellation and hot
   const { card, queries } = await inbox(page, [
     { ...outbound, body: outbound.body.replaceAll("2027", "2026") },
     {
+      subject: "Your flight update",
+      body:
+        "Your flight has been cancelled. " +
+        outbound.body.replace("K8LM9P", "VOID33"),
+    },
+    {
       subject: "Your hotel reservation",
       body: "Check-in: Jan 5, 2027. Check-out: Jan 9, 2027. Booking reference: HOTEL55",
     },
@@ -215,7 +221,7 @@ test("Flights searches across destinations and rejects ads, cancellation and hot
   await card.getByLabel("Search Gmail").fill("United");
   await card.getByText("Connect Gmail").click();
   await expect(card.getByRole("status")).toContainText(
-    "4 emails checked · 1 new booking",
+    "5 emails checked · 1 new booking",
   );
   expect(queries[0]).toContain('"United"');
   expect(queries[0]).toContain("from:united.com");
@@ -263,6 +269,17 @@ test("separate references or routes survive even when subject and date agree", (
   });
   expect(merged.details?.segments).toEqual([{ ...segment, seat: "24A" }]);
   expect(booking.details?.segments).toEqual([segment]);
+  const corrected = { ...segment, departure_date: "2027-01-06" };
+  const refreshed = mergeFlight(
+    {
+      ...booking,
+      id: "saved",
+      date: corrected.departure_date,
+      details: { segments: [corrected] },
+    },
+    merged,
+  );
+  expect(refreshed.details?.segments).toEqual([{ ...corrected, seat: "24A" }]);
 });
 
 test("the day view shows each leg on its airport date, including connections", () => {

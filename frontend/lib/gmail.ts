@@ -648,7 +648,13 @@ async function parseBooking(
     name + "\n" + (body ? rawBody : (msg.snippet ?? "")),
     jsonLD,
   );
-  if (flight.excluded) return;
+  if (
+    flight.excluded ||
+    /\b(?:your|this) flight(?: [a-z0-9]{2} ?\d{1,4})? (?:is|was|has been) cancell?ed\b/i.test(
+      body,
+    )
+  )
+    return;
   const { segments } = flight;
   const match = bookingKind(name, header(msg, "from"), text, body, {
     reference,

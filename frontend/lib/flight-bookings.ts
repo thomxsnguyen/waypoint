@@ -55,7 +55,7 @@ export function sharesFlight(a: FlightSegment[], b: FlightSegment[]) {
 export function mergeFlight(primary: Booking, extra: Booking): Booking {
   const segments = [...(primary.details?.segments ?? [])];
   for (const leg of extra.details?.segments ?? []) {
-    const index = segments.findIndex(
+    let index = segments.findIndex(
       (s) =>
         sameRoute(s, leg) &&
         (!s.flight_number ||
@@ -65,6 +65,14 @@ export function mergeFlight(primary: Booking, extra: Booking): Booking {
           !leg.departure_date ||
           s.departure_date === leg.departure_date),
     );
+    // Refresh may encounter the old date after a manual correction. Only
+    // fill gaps when the saved route and flight number identify one leg.
+    if (index < 0 && primary.id && leg.flight_number) {
+      const matches = segments.filter(
+        (s) => sameRoute(s, leg) && s.flight_number === leg.flight_number,
+      );
+      if (matches.length === 1) index = segments.indexOf(matches[0]);
+    }
     if (index >= 0) {
       const current = { ...leg };
       for (const [key, value] of Object.entries(segments[index])) {

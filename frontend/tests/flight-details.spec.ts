@@ -192,3 +192,18 @@ test("a flight with labeled endpoints needs no assumed carrier or flight number"
     },
   ]);
 });
+
+test("recognize a carrier written in full in an itinerary", () => {
+  const { segments } = extractFlight(
+    "Flight confirmation\nDelta Air Lines Flight 426 SEA to JFK Feb 21, 2027 09:10 - 17:20",
+  );
+  expect(segments).toMatchObject([
+    {
+      flight_number: "DL426",
+      airline: "Delta Air Lines",
+      origin: "SEA",
+      destination: "JFK",
+      departure_date: "2027-02-21",
+    },
+  ]);
+});

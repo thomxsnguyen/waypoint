@@ -205,7 +205,17 @@ function route(block: string) {
 function fromText(text: string): Flight {
   if (/\b(?:price|fare) (?:alerts?|drops?)\b/i.test(text.split("\n", 1)[0]))
     return { segments: [] };
-  const body = text.replace(/\s+/g, " ");
+  const body = text
+    .replace(/\s+/g, " ")
+    .replace(
+      /\b(United(?: Airlines)?|American Airlines|Delta(?: Air Lines)?|Alaska Airlines|Southwest(?: Airlines)?|JetBlue|Spirit Airlines) (?:flight )?#?(\d{1,4})\b(?!:)/gi,
+      (original, name: string, number: string) => {
+        const code = Object.keys(carriers).find((key) =>
+          carriers[key].toLowerCase().startsWith(name.toLowerCase()),
+        );
+        return code ? code + number : original;
+      },
+    );
   const references = new Set(
     [
       ...body.matchAll(
