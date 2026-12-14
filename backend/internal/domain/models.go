@@ -26,6 +26,7 @@ type Trip struct {
 	Description string `json:"description"`
 }
 type TripInput struct {
+	BudgetCents int64  `json:"budget_cents,omitempty"`
 	RequestID   string `json:"request_id,omitempty"`
 	Name        string `json:"name"`
 	Destination string `json:"destination"`
@@ -36,6 +37,9 @@ type TripInput struct {
 }
 
 func (t *TripInput) Validate() error {
+	if t.BudgetCents < 0 || t.BudgetCents > MaxMoneyCents {
+		return Invalid("Check the trip budget.")
+	}
 	t.Name = strings.TrimSpace(t.Name)
 	t.Destination = strings.TrimSpace(t.Destination)
 	if len(t.Name) == 0 || len([]rune(t.Name)) > 120 {
@@ -116,6 +120,7 @@ type Day struct {
 	Activities []Activity `json:"activities"`
 }
 type ActivityInput struct {
+	ProviderPlaceID string  `json:"provider_place_id,omitempty"`
 	Name            string  `json:"name"`
 	SavedPlaceID    string  `json:"saved_place_id"`
 	StartTime       *string `json:"start_time"`
@@ -124,6 +129,14 @@ type ActivityInput struct {
 }
 
 func (a ActivityInput) Validate() error {
+	if a.ProviderPlaceID != "" {
+		if a.SavedPlaceID != "" {
+			return Invalid("Choose a search result or a saved place.")
+		}
+		if err := ValidatePlaceID(a.ProviderPlaceID); err != nil {
+			return err
+		}
+	}
 	if len([]rune(a.Name)) > 200 {
 		return Invalid("Activity names can have up to 200 characters.")
 	}

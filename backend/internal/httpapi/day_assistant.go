@@ -130,8 +130,7 @@ func (a *API) dayAssistant(w http.ResponseWriter, r *http.Request) error {
 		if edit.Stop < 1 || edit.Stop > len(day.Activities) {
 			return domain.Invalid("Please choose a stop from this day.")
 		}
-		write(w, 200, edit)
-		return nil
+		return a.previewTiming(w, r, day, edit)
 	}
 	switch strings.ToLower(strings.TrimRight(strings.TrimSpace(in.Message), ".!?")) {
 	case "show my schedule", "show today's schedule", "show the schedule", "what's on my itinerary", "what is my schedule":
@@ -264,6 +263,9 @@ When the last traveler request was to add a venue and the new request says "modi
 		if e != nil || minutes < 1 || t.Hour()*60+t.Minute()+minutes > 1440 {
 			return domain.Invalid("Choose a visit window within the selected day.")
 		}
+		if e = a.checkReservationTime(r, day.ID, t, minutes); e != nil {
+			return e
+		}
 		trip, e := a.Store.Trip(r.Context(), user(r), r.PathValue("trip"))
 		if e != nil {
 			return e
@@ -311,14 +313,47 @@ When the last traveler request was to add a venue and the new request says "modi
 		if out.Stop == 0 || out.Minutes < 0 || out.Minutes > 1440 || (out.Start == "" && out.Minutes == 0) {
 			return domain.Invalid("Specify a stop and its new start time or duration.")
 		}
-		if out.Start != "" {
-			if _, err := time.Parse("15:04", out.Start); err != nil || len(out.Start) != 5 {
-				return domain.Invalid("Please specify a start time such as 14:30.")
-			}
-		}
+		return a.previewTiming(w, r, day, out)
 	} else if out.Action != "schedule" && out.Action != "help" {
 		return domain.Invalid("Please rephrase your request.")
 	}
 	write(w, 200, out)
+	return nil
+}
+
+func (a *API) previewTiming(w http.ResponseWriter, r *http.Request, day *domain.Day, edit assistantIntent) error {
+	target := day.Activities[edit.Stop-1]
+	start, minutes := edit.Start, edit.Minutes
+	if start == "" && target.StartTime != nil {
+		start = *target.StartTime
+	}
+	if minutes == 0 {
+		minutes = target.DurationMinutes
+	}
+	if start != "" {
+		t, err := time.Parse("15:04", start)
+		if err != nil || len(start) != 5 {
+			return domain.Invalid("Please specify a start time such as 14:30.")
+		}
+		if err = a.checkReservationTime(r, day.ID, t, minutes); err != nil {
+			return err
+		}
+	}
+	write(w, 200, edit)
+	return nil
+}
+
+func (a *API) checkReservationTime(r *http.Request, day string, t time.Time, minutes int) error {
+	busy, err := a.Store.ReservationBlocks(r.Context(), user(r), day)
+	if err != nil {
+		return err
+	}
+	start := t.Hour()*60 + t.Minute()
+	if start+minutes > len(busy) {
+		return domain.Invalid("Choose a visit that finishes within the selected day.")
+	}
+	if busy.Overlaps(start, minutes) {
+		return domain.Invalid("That time overlaps a booking or its 15-minute travel buffer. Try a different time.")
+	}
 	return nil
 }

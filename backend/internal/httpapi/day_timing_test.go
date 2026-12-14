@@ -32,3 +32,23 @@ func TestFullDayTiming(t *testing.T) {
 		}
 	}
 }
+
+func TestGeneratedTravelWindows(t *testing.T) {
+	origin := domain.Place{Name: "First", Location: &domain.Location{Lat: 35, Lng: 139}}
+	far := domain.Place{Name: "Distant", Location: &domain.Location{Lat: 35.2, Lng: 139}}
+	near := domain.Place{Name: "Nearby", Location: &domain.Location{Lat: 35.001, Lng: 139}}
+	var busy domain.DayBlocks
+	visits := scheduleVisits([]domain.Place{origin, far}, 9*60, 12*60, busy[:])
+	if len(visits) != 2 || visits[1].Start != "10:45" || visits[1].Minutes != 60 {
+		t.Fatalf("expected 45 minutes of travel for 22 km, got %+v", visits)
+	}
+	visits = scheduleVisits([]domain.Place{origin, far, near}, 9*60, 11*60+15, busy[:])
+	if len(visits) != 2 || visits[1].Start != "10:15" || visits[1].Name != "Nearby" {
+		t.Fatalf("distant stop should not fit this window: %+v", visits)
+	}
+	busy.Reserve(10*60+45, 11*60+15)
+	visits = scheduleVisits([]domain.Place{origin, far}, 9*60, 12*60+15, busy[:])
+	if len(visits) != 2 || visits[1].Start != "11:30" || visits[1].Minutes != 45 {
+		t.Fatalf("travel must respect booking margins and day end: %+v", visits)
+	}
+}

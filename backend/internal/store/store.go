@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"time"
 	"waypoint/internal/domain"
 )
 
@@ -143,6 +144,12 @@ func (s *Store) CreateTrip(ctx context.Context, user string, in domain.TripInput
 	if err != nil {
 		return t, err
 	}
+	// Seed only the newly inserted trip. Replays must preserve any later organizer edits.
+	if in.BudgetCents > 0 {
+		if _, err = tx.Exec(ctx, `UPDATE trips SET organizer=jsonb_set(organizer,'{budget}',to_jsonb($2::bigint)) WHERE id=$1`, t.ID, in.BudgetCents); err != nil {
+			return t, err
+		}
+	}
 	if err = reconcileDays(ctx, tx, t.ID, in.StartDate, in.EndDate); err != nil {
 		return t, err
 	}
@@ -267,9 +274,19 @@ func (s *Store) SavePlace(ctx context.Context, user, trip, providerID, notes str
 	if err = lockTrip(ctx, tx, user, trip); err != nil {
 		return p, err
 	}
-	err = tx.QueryRow(ctx, `SELECT id::text,trip_id::text,provider_place_id,notes FROM saved_places WHERE trip_id=$1 AND provider_place_id=$2`, trip, providerID).Scan(&p.ID, &p.TripID, &p.ProviderPlaceID, &p.Notes)
+	p, err = savePlaceLocked(ctx, tx, trip, providerID, notes)
+	if err != nil {
+		return p, err
+	}
+	return p, tx.Commit(ctx)
+}
+
+// Callers hold the trip lock so saving and scheduling can commit together.
+func savePlaceLocked(ctx context.Context, tx pgx.Tx, trip, providerID, notes string) (domain.SavedPlace, error) {
+	var p domain.SavedPlace
+	err := tx.QueryRow(ctx, `SELECT id::text,trip_id::text,provider_place_id,notes FROM saved_places WHERE trip_id=$1 AND provider_place_id=$2`, trip, providerID).Scan(&p.ID, &p.TripID, &p.ProviderPlaceID, &p.Notes)
 	if err == nil {
-		return p, tx.Commit(ctx)
+		return p, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return p, err
@@ -285,7 +302,7 @@ func (s *Store) SavePlace(ctx context.Context, user, trip, providerID, notes str
 	if err != nil {
 		return p, err
 	}
-	return p, tx.Commit(ctx)
+	return p, nil
 }
 func (s *Store) ChangePlace(ctx context.Context, user, trip, id string, notes *string) error {
 	if err := validID(id); err != nil {
@@ -388,9 +405,13 @@ func lockParent(ctx context.Context, tx pgx.Tx, user, id string, activity bool) 
 const activityCols = `id::text,day_id::text,name,coalesce(saved_place_id::text,''),to_char(start_time,'HH24:MI'),duration_minutes,notes,position`
 
 func scanActivity(row pgx.Row) (domain.Activity, error) {
+	a, err := readActivity(row)
+	return a, mapped(err)
+}
+func readActivity(row pgx.Row) (domain.Activity, error) {
 	var a domain.Activity
 	err := row.Scan(&a.ID, &a.DayID, &a.Name, &a.SavedPlaceID, &a.StartTime, &a.DurationMinutes, &a.Notes, &a.Position)
-	return a, mapped(err)
+	return a, err
 }
 func (s *Store) AddActivity(ctx context.Context, user, day string, in domain.ActivityInput) (domain.Activity, error) {
 	var a domain.Activity
@@ -409,7 +430,22 @@ func (s *Store) AddActivity(ctx context.Context, user, day string, in domain.Act
 	if err != nil {
 		return a, err
 	}
-	if in.SavedPlaceID != "" {
+	if in.ProviderPlaceID != "" {
+		// Quick add means one visit to this place on the selected day. A repeated
+		// click never changes an existing stop. The manual editor allows revisits.
+		place, err := savePlaceLocked(ctx, tx, trip, in.ProviderPlaceID, "")
+		if err != nil {
+			return a, err
+		}
+		in.SavedPlaceID = place.ID
+		a, err = readActivity(tx.QueryRow(ctx, `SELECT `+activityCols+` FROM activities WHERE day_id=$1 AND saved_place_id=$2 ORDER BY position LIMIT 1`, day, place.ID))
+		if err == nil {
+			return a, tx.Commit(ctx)
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return a, err
+		}
+	} else if in.SavedPlaceID != "" {
 		var exists bool
 		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM saved_places WHERE id=$1 AND trip_id=$2)`, in.SavedPlaceID, trip).Scan(&exists); err != nil {
 			return a, err
@@ -440,12 +476,13 @@ type ActivityTiming struct {
 	DurationMinutes int     `json:"duration_minutes"`
 }
 type ActivityPatch struct {
-	Name            *string         `json:"name,omitempty"`
-	DayID           *string         `json:"day_id"`
-	Expected        *ActivityTiming `json:"expected,omitempty"`
-	StartTime       json.RawMessage `json:"start_time"`
-	DurationMinutes *int            `json:"duration_minutes"`
-	Notes           *string         `json:"notes"`
+	RespectReservations bool            `json:"respect_reservations,omitempty"`
+	Name                *string         `json:"name,omitempty"`
+	DayID               *string         `json:"day_id"`
+	Expected            *ActivityTiming `json:"expected,omitempty"`
+	StartTime           json.RawMessage `json:"start_time"`
+	DurationMinutes     *int            `json:"duration_minutes"`
+	Notes               *string         `json:"notes"`
 }
 
 func (s *Store) UpdateActivity(ctx context.Context, user, id string, p ActivityPatch) (domain.Activity, error) {
@@ -510,6 +547,27 @@ func (s *Store) UpdateActivity(ctx context.Context, user, id string, p ActivityP
 		}
 		if _, err = tx.Exec(ctx, `UPDATE activities SET position=position-1 WHERE day_id=$1 AND position>$2`, sourceDay, a.Position); err != nil {
 			return a, err
+		}
+	}
+	if p.RespectReservations && in.StartTime != nil {
+		day := sourceDay
+		if p.DayID != nil {
+			day = *p.DayID
+		}
+		// An undo can restore an overnight activity. Check both dates while
+		// holding the trip lock, even when it ends beyond the last trip day.
+		t, _ := time.Parse("15:04", *in.StartTime)
+		start, left := t.Hour()*60+t.Minute(), in.DurationMinutes
+		for offset := 0; left > 0; offset++ {
+			busy, err := reservationBlocks(ctx, tx, user, day, offset)
+			if err != nil {
+				return a, err
+			}
+			minutes := min(left, len(busy)-start)
+			if busy.Overlaps(start, minutes) {
+				return a, domain.Conflict("Choose another time that leaves room for your reservations.")
+			}
+			start, left = 0, left-minutes
 		}
 	}
 	a, err = scanActivity(tx.QueryRow(ctx, `UPDATE activities SET start_time=$2,duration_minutes=$3,notes=$4,name=$5,updated_at=now() WHERE id=$1 RETURNING `+activityCols, id, in.StartTime, in.DurationMinutes, in.Notes, in.Name))

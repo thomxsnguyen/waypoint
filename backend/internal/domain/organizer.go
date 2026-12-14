@@ -6,6 +6,8 @@ import (
 	"unicode/utf8"
 )
 
+const MaxMoneyCents = 99999999999
+
 type Expense struct {
 	Name     string `json:"name"`
 	Category string `json:"category"`
@@ -46,12 +48,11 @@ type Organizer struct {
 
 func (o Organizer) Validate() error {
 	label := func(s string) bool { return strings.TrimSpace(s) != "" && utf8.RuneCountInString(s) <= 200 }
-	const maxCents = 99999999999
-	if o.Revision < 0 || o.Budget < 0 || o.Budget > maxCents || o.Expenses == nil || o.Reservations == nil || o.Packing == nil || o.Destinations == nil {
+	if o.Revision < 0 || o.Budget < 0 || o.Budget > MaxMoneyCents || o.Expenses == nil || o.Reservations == nil || o.Packing == nil || o.Destinations == nil {
 		return Invalid("Provide a valid budget and organizer lists.")
 	}
 	for _, e := range o.Expenses {
-		if !label(e.Name) || !label(e.Category) || e.Cents <= 0 || e.Cents > maxCents {
+		if !label(e.Name) || !label(e.Category) || e.Cents <= 0 || e.Cents > MaxMoneyCents {
 			return Invalid("Each expense needs a name, category and positive amount.")
 		}
 	}

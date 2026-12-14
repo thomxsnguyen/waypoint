@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"regexp"
 	"slices"
@@ -14,7 +15,7 @@ import (
 )
 
 var explicitPlanWindow = regexp.MustCompile(`(?i)\b((?:1[0-2]|0?[1-9])(?::[0-5][0-9])?\s*(?:am|pm))\s*(?:to|until|through|[-–—])\s*((?:1[0-2]|0?[1-9])(?::[0-5][0-9])?\s*(?:am|pm))\b`)
-var dayPlanRequest = regexp.MustCompile(`(?i)\b(?:plan|build|create|book|schedule|organize|organise)\s+(?:(?:out|me|my|a|an|the|full|whole|entire|new|trip|museum|sightseeing)\s+)*(?:day|itinerary)\b`)
+var dayPlanRequest = regexp.MustCompile(`(?i)\b(?:plan|build|create|book|schedule|organize|organise)\s+(?:(?:out|me|my|a|an|the|this|full|whole|entire|new|trip|museum|sightseeing)\s+)*(?:day|today|itinerary)\b`)
 
 func planClock(value string) string {
 	value = strings.ToUpper(strings.Join(strings.Fields(value), ""))
@@ -100,7 +101,7 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 		spec.Start = planClock(window[1])
 		spec.End = planClock(window[2])
 	}
-	if mode != previewDay {
+	if mode != previewDay || spec.Date == "" {
 		spec.Date = selected.Date
 	}
 	var day *domain.Day
@@ -145,7 +146,11 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 			}
 		}
 	}
-	var occupied [1440]bool
+	occupied, err := a.Store.ReservationBlocks(r.Context(), user(r), day.ID)
+	if err != nil {
+		return err
+	}
+	hasBookings := slices.Contains(occupied[:], true)
 	for _, act := range day.Activities {
 		used[providerIDs[act.SavedPlaceID]] = true
 		if act.StartTime != nil {
@@ -154,9 +159,7 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 				continue
 			}
 			m := 60*t.Hour() + t.Minute()
-			for j := max(0, m-transferMinutes); j < min(m+act.DurationMinutes+transferMinutes, 1440); j++ {
-				occupied[j] = true
-			}
+			occupied.Reserve(m, m+act.DurationMinutes)
 		}
 	}
 	if mode == saveDay {
@@ -190,6 +193,16 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 	}
 	visits := scheduleVisits(candidates, first, last, occupied[:])
 	if len(visits) == 0 {
+		// A travel day can be fully booked. Leave it alone so multi-day
+		// planning can continue with the next day. An interactive preview
+		// still asks the traveler to choose a different window.
+		if mode == saveDay && hasBookings {
+			write(w, http.StatusOK, map[string]string{"skipped": "reservations"})
+			return nil
+		}
+		if hasBookings {
+			return domain.Invalid("There’s too little time around your bookings and stops. Try a wider time window or another day.")
+		}
 		return domain.Invalid("Your scheduled stops leave too little room. Tell me which stop to replace, or ask to spend the whole day at the new place.")
 	}
 	if mode == saveDay {
@@ -207,9 +220,6 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 	return nil
 }
 
-// Leave a transfer buffer when no live travel estimate is available.
-const transferMinutes = 15
-
 func visitMinutes(kind string) int {
 	switch kind {
 	case "cafe", "coffee_shop", "bakery", "ice_cream_shop", "observation_deck", "scenic_spot":
@@ -223,8 +233,24 @@ func visitMinutes(kind string) int {
 	}
 }
 
+// Mirror the map's fallback of 30 km/h over the great-circle distance.
+// Round up to five minutes and keep the usual margin for nearby stops.
+func estimatedTransfer(from, to *domain.Location) int {
+	if from == nil || to == nil {
+		return domain.TransferMinutes
+	}
+	const rad = math.Pi / 180
+	lat := math.Sin((to.Lat - from.Lat) * rad / 2)
+	lng := math.Sin((to.Lng - from.Lng) * rad / 2)
+	h := lat*lat + math.Cos(from.Lat*rad)*math.Cos(to.Lat*rad)*lng*lng
+	km := 12742 * math.Asin(math.Sqrt(min(1, h)))
+	return max(domain.TransferMinutes, 5*int(math.Ceil(km*60/30/5)))
+}
+
 func scheduleVisits(places []domain.Place, start, end int, occupied []bool) []store.PlannedVisit {
 	var visits []store.PlannedVisit
+	var previous *domain.Location
+	var lastEnd int
 	for start < end && len(places) > 0 {
 		if occupied[start] {
 			start++
@@ -235,16 +261,20 @@ func scheduleVisits(places []domain.Place, start, end int, occupied []bool) []st
 			until++
 		}
 		// Prefer a full visit. In a short gap allow a shorter stay, in quarter hours.
-		available := (until - start) / 15 * 15
-		choice := -1
+		choice, arrival, duration := -1, 0, 0
 		for i, p := range places {
+			at := start
+			if previous != nil {
+				at = max(at, lastEnd+estimatedTransfer(previous, p.Location))
+			}
+			available := (until - at) / 15 * 15
 			target := visitMinutes(p.PrimaryType)
 			if target <= available {
-				choice = i
+				choice, arrival, duration = i, at, target
 				break
 			}
 			if choice < 0 && available >= max(30, target*3/4) {
-				choice = i
+				choice, arrival, duration = i, at, available
 			}
 		}
 		if choice < 0 {
@@ -252,13 +282,13 @@ func scheduleVisits(places []domain.Place, start, end int, occupied []bool) []st
 			continue
 		}
 		p := places[choice]
-		duration := min(available, visitMinutes(p.PrimaryType))
 		visits = append(visits, store.PlannedVisit{
 			ProviderID: p.ProviderPlaceID, Name: p.Name,
-			Start: fmt.Sprintf("%02d:%02d", start/60, start%60), Minutes: duration,
+			Start: fmt.Sprintf("%02d:%02d", arrival/60, arrival%60), Minutes: duration,
 		})
 		places = slices.Delete(places, choice, choice+1)
-		start += duration + transferMinutes
+		previous, lastEnd = p.Location, arrival+duration
+		start = lastEnd + domain.TransferMinutes
 	}
 	return visits
 }

@@ -4,6 +4,8 @@ import (
 	"context"
 	"reflect"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 	"waypoint/internal/domain"
 )
 
@@ -12,6 +14,26 @@ type PlannedVisit struct {
 	Name       string `json:"name"`
 	Start      string `json:"start"`
 	Minutes    int    `json:"minutes"`
+}
+
+// Only the time mask leaves the store. In particular, no confirmation codes,
+// addresses or other private details are included in prompts or previews.
+func (s *Store) ReservationBlocks(ctx context.Context, user, day string) (domain.DayBlocks, error) {
+	return reservationBlocks(ctx, s.Pool, user, day, 0)
+}
+
+func reservationBlocks(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, user, day string, offset int) (domain.DayBlocks, error) {
+	var date string
+	var bookings []domain.Reservation
+	err := q.QueryRow(ctx, `SELECT (d.date + $3::int)::text, t.organizer->'reservations'
+ FROM itinerary_days d JOIN trips t ON t.id=d.trip_id
+ WHERE d.id=$1 AND t.user_id=$2`, day, user, offset).Scan(&date, &bookings)
+	if err != nil {
+		return domain.DayBlocks{}, mapped(err)
+	}
+	return domain.ReservationBlocks(date, bookings), nil
 }
 
 // Append the entire proposal under the same trip lock as ordinary activity edits.
@@ -74,6 +96,12 @@ func (s *Store) ApplyDayChange(ctx context.Context, user, day string, visits []P
 	if len(visits) == 0 || len(visits) > 8 {
 		return domain.Invalid("A plan needs one to eight stops.")
 	}
+	// Saving a reservation also writes this trip row. Recheck after obtaining
+	// its lock, without invalidating idempotent replays of committed plans.
+	busy, err := reservationBlocks(ctx, tx, user, day, 0)
+	if err != nil {
+		return err
+	}
 	for _, expected := range remove {
 		actual, err := scanActivity(tx.QueryRow(ctx, "SELECT "+activityCols+" FROM activities WHERE day_id=$1 AND id=$2", day, expected.ID))
 		if err != nil || !reflect.DeepEqual(actual, expected) {
@@ -97,6 +125,9 @@ func (s *Store) ApplyDayChange(ctx context.Context, user, day string, visits []P
 		t, e := time.Parse("15:04", v.Start)
 		if e != nil || len(v.Start) != 5 || v.Minutes < 1 || v.Minutes+t.Hour()*60+t.Minute() > 1440 {
 			return domain.Invalid("Invalid visit time.")
+		}
+		if busy.Overlaps(t.Hour()*60+t.Minute(), v.Minutes) {
+			return domain.Conflict("A reservation now overlaps this visit or its travel time. Ask for a fresh plan.")
 		}
 		var conflict bool
 		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM activities a LEFT JOIN saved_places p ON p.id=a.saved_place_id WHERE a.day_id=$1 AND (p.provider_place_id=$2 OR (a.start_time IS NOT NULL AND extract(epoch from a.start_time)/60 < $3::int+$4::int AND extract(epoch from a.start_time)/60+a.duration_minutes > $3)))`, day, v.ProviderID, t.Hour()*60+t.Minute(), v.Minutes).Scan(&conflict)
