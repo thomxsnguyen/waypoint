@@ -155,6 +155,12 @@ func run() error {
 		if _, raw, ok := strings.Cut(r.UserAgent(), "WaypointQA/"); ok {
 			if trial, err := uuid.Parse(raw); err == nil {
 				r = r.WithContext(context.WithValue(r.Context(), trialKey{}, trial.String()))
+				// Public intake counts by client address, before authentication.
+				// Give each synthetic browser its own address so concurrent cases
+				// don't spend each other's quota. Keep the live model on loopback.
+				if port == "18080" && r.URL.Path == "/api/v1/planner-chat" {
+					r.RemoteAddr = fmt.Sprintf("[2001:db8::%x:%x]:1", trial[0:2], trial[2:4])
+				}
 			}
 		}
 		router.ServeHTTP(w, r)

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "./fixtures/test";
-import { create, login, read } from "./fixtures/traveler";
+import { base, create, login, read } from "./fixtures/traveler";
 import type { Day, Organizer } from "../lib/types";
 import {
   destinationInRequest,
@@ -7,6 +7,17 @@ import {
 } from "../lib/destination-spelling";
 
 import { budgetMention, plannedUSD } from "../app/plan/choices";
+
+test("each test traveler retains the public 15-turn intake allowance", async ({
+  request,
+}) => {
+  for (let turn = 1; turn <= 16; turn++) {
+    const reply = await request.post(base + "/planner-chat", {
+      data: { message: "Where should I go?", today: "2030-04-01" },
+    });
+    expect(reply.status(), "turn " + turn).toBe(turn <= 15 ? 200 : 429);
+  }
+});
 
 test("only an explicit USD total seeds the budget", () => {
   expect(plannedUSD("Trip budget $1,250.30. Take it easy.")).toBe(125030);
