@@ -93,6 +93,25 @@ export default function Itinerary() {
   }
   return (
     <>
+      <section id="discover" aria-label="Discover and save places">
+        <DiscoverPlaces
+          key={params.get("places")}
+          initialPanel={
+            params.get("places") === "saved"
+              ? "saved"
+              : params.get("places") === "search"
+                ? "search"
+                : null
+          }
+          saved={places}
+          days={days}
+          dayId={day?.id || ""}
+          onScheduled={(id) => {
+            setDayId(id);
+            days.reload();
+          }}
+        />
+      </section>
       <section id="schedule" aria-label="Daily itinerary">
         <div className="section-heading">
           <div>
@@ -144,9 +163,6 @@ export default function Itinerary() {
           day && (
             <>
               <div className="workspace-controls">
-                <a className="text-link" href="#discover">
-                  Explore places
-                </a>
                 <button
                   className="secondary small"
                   aria-expanded={mapOpen}
@@ -344,25 +360,6 @@ export default function Itinerary() {
             </>
           )
         )}
-      </section>
-      <section id="discover" aria-label="Discover and save places">
-        <DiscoverPlaces
-          key={params.get("places")}
-          initialPanel={
-            params.get("places") === "saved"
-              ? "saved"
-              : params.get("places") === "search"
-                ? "search"
-                : null
-          }
-          saved={places}
-          days={days}
-          dayId={day?.id || ""}
-          onScheduled={(id) => {
-            setDayId(id);
-            days.reload();
-          }}
-        />
       </section>
       {day && (
         <TripAssistant
