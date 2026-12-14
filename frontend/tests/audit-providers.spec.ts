@@ -192,6 +192,10 @@ test("attachments, unrelated mail, referral ads and cancellations never offer an
     "No new travel bookings",
   );
   await expect(boxes).toHaveCount(0);
+  await test.info().attach("canceled-stay-filter", {
+    body: await card.screenshot(),
+    contentType: "image/png",
+  });
 });
 
 test("group confirmations by identity without merging distinct rooms, passengers or dates", async ({
@@ -237,6 +241,14 @@ test("group confirmations by identity without merging distinct rooms, passengers
   ];
   const { save, card } = await review(page, messages);
   const rows = await save();
+  await test.info().attach("separate-stays", {
+    body: await card.screenshot(),
+    contentType: "image/png",
+  });
+  expect(rows.find((r) => r.kind === "Hotel")).toMatchObject({
+    name: "Linden Motel",
+    details: { provider: "Booking.com", checkout: "2027-01-09" },
+  });
   const identities = rows
     .map((r) =>
       [r.kind, r.reference, r.date, r.details?.segments?.[0]?.seat ?? ""].join(
