@@ -97,6 +97,14 @@ export function Bookings({ trip }: { trip: Trip }) {
   );
 }
 
+function placeList(places: string[]) {
+  // Keep short aliases in the query without repeating them in the hint.
+  const names = places.filter(
+    (name) => !places.some((other) => other.startsWith(name + " ")),
+  );
+  return new Intl.ListFormat("en", { type: "disjunction" }).format(names);
+}
+
 export function GmailImport({
   trip,
   organizer,
@@ -330,7 +338,8 @@ export function GmailImport({
       <div className="booking-heading">
         {heading}
         <button
-          className="small secondary"
+          className={open ? "gmail-close" : "small secondary"}
+          aria-label={open ? "Close" : undefined}
           disabled={!!busy}
           aria-expanded={open}
           onClick={() => {
@@ -345,8 +354,21 @@ export function GmailImport({
             setNotice("");
           }}
         >
-          {!open && <GmailLogo />}
-          {open ? "Close" : "Import from Gmail"}
+          {open ? (
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24">
+              <path
+                d="m6 6 12 12M6 18 18 6"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
+          ) : (
+            <>
+              <GmailLogo />
+              Import from Gmail
+            </>
+          )}
         </button>
       </div>
       {open && (
@@ -362,14 +384,14 @@ export function GmailImport({
                   )
                 }
               />
-              <p>
+              <p className="gmail-scope">
                 {isBookingCode(term)
-                  ? "Booking codes search across all destinations."
+                  ? "Booking codes search all trips."
                   : places?.length
-                    ? `Look for bookings mentioning ${new Intl.ListFormat("en", { type: "disjunction" }).format(places)}, including in the email body. Choose All bookings to search everywhere.`
+                    ? `Find bookings for ${placeList(places)}.`
                     : staysOnly
-                      ? "Find stays booked directly, through a travel portal or with rewards. Type a provider name or leave the search blank."
-                      : "Search for a confirmation or leave the search blank to find bookings across all trips."}
+                      ? "Find stays across all trips."
+                      : "Find bookings across all trips."}
               </p>
               <form
                 className="gmail-search"
@@ -378,30 +400,45 @@ export function GmailImport({
                   void search();
                 }}
               >
-                <select
-                  aria-label="Booking search"
-                  disabled={!!busy}
-                  value={scope}
-                  onChange={(e) => {
-                    setScope(e.target.value);
-                  }}
-                >
-                  <option value="trip">This trip</option>
-                  <option value="all">All bookings</option>
-                  <option value="stays">Stays</option>
-                </select>
-                <input
-                  type="search"
-                  aria-label="Search Gmail"
-                  list={staysOnly ? "stay-providers" : undefined}
-                  disabled={!!busy}
-                  placeholder="Destination, provider or booking code"
-                  maxLength={160}
-                  value={keyword}
-                  onChange={(e) => {
-                    setKeyword(e.target.value);
-                  }}
-                />
+                <div className="gmail-query">
+                  <svg
+                    aria-hidden="true"
+                    width="19"
+                    height="19"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  >
+                    <circle cx="10" cy="10" r="7" />
+                    <path d="m15 15 6 6" />
+                  </svg>
+                  <input
+                    type="search"
+                    aria-label="Search Gmail"
+                    list={staysOnly ? "stay-providers" : undefined}
+                    disabled={!!busy}
+                    placeholder="Place, provider or code"
+                    maxLength={160}
+                    value={keyword}
+                    onChange={(e) => {
+                      setKeyword(e.target.value);
+                    }}
+                  />
+                  <select
+                    aria-label="Booking search"
+                    disabled={!!busy}
+                    value={scope}
+                    onChange={(e) => {
+                      setScope(e.target.value);
+                    }}
+                  >
+                    <option value="trip">This trip</option>
+                    <option value="all">All bookings</option>
+                    <option value="stays">Stays</option>
+                  </select>
+                </div>
                 {staysOnly && (
                   <datalist id="stay-providers">
                     {suggestions.map((provider) => (
@@ -410,6 +447,7 @@ export function GmailImport({
                   </datalist>
                 )}
                 <button disabled={!ready || !!busy || !organizer}>
+                  {!connected && <GmailLogo />}
                   {paused?.key === searchKey
                     ? "Resume search"
                     : connected
@@ -417,10 +455,21 @@ export function GmailImport({
                       : "Connect Gmail"}
                 </button>
               </form>
-              <small>
-                Waypoint reads matching emails in this browser to fill in
-                booking details. Selected bookings can include stay times,
-                address, guests, total and a provider link.
+              <small className="gmail-privacy">
+                <svg
+                  aria-hidden="true"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                >
+                  <rect x="5" y="10" width="14" height="11" rx="2" />
+                  <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
+                </svg>
+                Read-only Gmail access in this browser. Only bookings you select
+                are saved.
               </small>
               {searching && (
                 <button

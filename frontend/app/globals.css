@@ -1718,11 +1718,73 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
   .booking-review, .booking-fields {animation:chat-arrive .24s ease-out;}
 }
 
-.gmail-search {display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-bottom:.65rem;}
-.gmail-search :is(input,select,button) {margin:0; min-height:46px; border-radius:12px;}
-.gmail-search select {width:auto; flex:0 1 auto;}
-.gmail-search input {flex:1 1 16rem; min-width:0;}
-.booking-review small {display:block; color:var(--muted);}
+.booking-heading button.gmail-close {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  color: var(--muted);
+  background: #f3f5f2;
+}
+.booking-heading button.gmail-close:hover:not(:disabled) { background: var(--pale); color: var(--green); }
+.booking-review { container-type: inline-size; }
+.booking-review .gmail-scope { margin: .25rem 0 1rem; font-size: .94rem; color: var(--muted); }
+.booking-review .gmail-search { display:flex; flex-wrap:wrap; gap:.65rem; margin:0 0 .75rem; }
+.gmail-query {
+  display:flex;
+  align-items:center;
+  gap:.6rem;
+  flex:1 1 23rem;
+  min-width:0;
+  background:#f7f9f6;
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:0 .75rem;
+  color:var(--muted);
+}
+.gmail-query svg, .gmail-privacy svg { flex:none; }
+.gmail-query:focus-within { border-color:var(--green); box-shadow:0 0 0 2px var(--pale); }
+.gmail-search .gmail-query :is(input,select) {
+  background:transparent;
+  margin:0;
+  border:0;
+  border-radius:0;
+  padding:0;
+  font-size:.9rem;
+  color:var(--ink);
+  min-height:46px;
+  min-width:0;
+}
+.gmail-search .gmail-query input { flex:1; }
+.gmail-search .gmail-query select {
+  width:auto;
+  font-weight:600;
+  color:var(--green);
+  cursor:pointer;
+  padding-left:.7rem;
+  border-left:1px solid var(--line);
+  min-height:26px;
+}
+.gmail-search button {
+  flex:0 0 auto;
+  min-height:48px;
+  border-radius:12px;
+  padding:.55rem 1rem;
+  font-size:.9rem;
+}
+.gmail-search button:hover:not(:disabled) { background:#18452f; }
+.gmail-search button svg { background:white; padding:4px; border-radius:6px; width:24px; height:24px; }
+.booking-review small.gmail-privacy { display:flex; gap:.4rem; align-items:flex-start; font-size:.8rem; color:var(--muted); }
+.gmail-privacy svg { margin-top:.15rem; }
+.bookings > a { color:var(--green); font-weight:600; }
+@container (max-width: 36rem) {
+  .gmail-search button { width:100%; }
+}
+@container (max-width: 23rem) {
+  .gmail-query { flex-wrap:wrap; gap:0 .5rem; }
+  .gmail-search .gmail-query select { width:100%; min-height:44px; border:0; border-top:1px solid var(--line); padding:0; }
+}
 .bookings .gmail-match {display:grid;grid-template-columns:auto 1fr;gap:.25rem .7rem;align-items:center;cursor:pointer;}
 .gmail-match input {grid-row:span 2;}
 .gmail-match small {grid-column:2;color:var(--muted);font-weight:400;}

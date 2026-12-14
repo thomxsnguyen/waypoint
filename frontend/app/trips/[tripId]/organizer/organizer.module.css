@@ -287,9 +287,6 @@
   padding: 0;
   margin: 0;
 }
-.importer :global(.gmail-search) input {
-  flex-basis: 100%;
-}
 .expenses > .row {
   justify-content: flex-start;
 }
