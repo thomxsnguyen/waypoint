@@ -27,6 +27,9 @@ export function Bookings({ trip }: { trip: Trip }) {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
+  const [keyword, setKeyword] = useState("");
+  const [staysOnly, setStaysOnly] = useState(false);
+  const [nextPage, setNextPage] = useState<string>();
   const [rows, setRows] = useState<(Booking & { selected: boolean })[]>([]);
   const grant = useRef<{ token: string; until: number } | null>(null);
   const scan = useRef<AbortController | null>(null);
@@ -43,12 +46,15 @@ export function Bookings({ trip }: { trip: Trip }) {
   );
   const selected = pending.filter((row) => row.selected);
 
-  async function search() {
+  async function search(pageToken?: string) {
     const controller = new AbortController();
     scan.current = controller;
     setBusy("Looking for bookings…");
     setNotice("");
-    setRows([]);
+    if (!pageToken) {
+      setRows([]);
+      setNextPage(undefined);
+    }
     try {
       if (!grant.current || grant.current.until <= Date.now()) {
         const auth = await authorize();
@@ -63,16 +69,24 @@ export function Bookings({ trip }: { trip: Trip }) {
         grant.current.token,
         trip,
         controller.signal,
+        { keyword: keyword.trim(), staysOnly, pageToken },
       );
-      const fresh = results.filter(
+      setNextPage(results.nextPageToken);
+      const fresh = results.candidates.filter(
         (r) =>
+          !(
+            pageToken && rows.some((row) => row.source_hash === r.source_hash)
+          ) &&
           !organizer?.reservations.some((b) => r.source_hash === b.source_hash),
       );
-      setRows(fresh.map((r) => ({ ...r, selected: false })));
+      setRows((previous) => [
+        ...(pageToken ? previous : []),
+        ...fresh.map((r) => ({ ...r, selected: false })),
+      ]);
       setNotice(
         fresh.length
           ? "Check the details and select the bookings you want to save."
-          : "No new matches among the latest 30 confirmation emails.",
+          : "No new matches on this page. Try Stays or search by property name or booking code.",
       );
     } catch (e) {
       setConnected(false);
@@ -124,6 +138,7 @@ export function Bookings({ trip }: { trip: Trip }) {
           aria-expanded={open}
           onClick={() => {
             setOpen(!open);
+            setNextPage(undefined);
             setRows([]);
             setNotice("");
           }}
@@ -145,16 +160,55 @@ export function Bookings({ trip }: { trip: Trip }) {
                 }
               />
               <p>
-                Google grants read access to your inbox. Waypoint checks up to
-                30 recent confirmation emails in this browser for your
-                destination or trip dates. Only bookings you approve are saved.
+                Search Gmail for {trip.destination} or your trip dates. Choose
+                Stays to see lodging emails even when the dates are missing.
               </p>
-              {!pending.length && (
-                <button
-                  disabled={!ready || !!busy || !organizer}
-                  onClick={search}
+              <form
+                className="gmail-search"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void search();
+                }}
+              >
+                <select
+                  aria-label="Booking search"
+                  disabled={!!busy}
+                  value={staysOnly ? "stays" : "all"}
+                  onChange={(e) => {
+                    setStaysOnly(e.target.value === "stays");
+                    setNextPage(undefined);
+                  }}
                 >
+                  <option value="all">All bookings</option>
+                  <option value="stays">Stays</option>
+                </select>
+                <input
+                  type="search"
+                  aria-label="Search Gmail"
+                  disabled={!!busy}
+                  placeholder="Airbnb, hotel name or booking code"
+                  maxLength={160}
+                  value={keyword}
+                  onChange={(e) => {
+                    setKeyword(e.target.value);
+                    setNextPage(undefined);
+                  }}
+                />
+                <button disabled={!ready || !!busy || !organizer}>
                   {connected ? "Search again" : "Connect Gmail"}
+                </button>
+              </form>
+              <small>
+                Gmail grants inbox read access. Keywords search across dates.
+                Only selected bookings are saved.
+              </small>
+              {nextPage && (
+                <button
+                  className="quiet small"
+                  disabled={!!busy}
+                  onClick={() => void search(nextPage)}
+                >
+                  Show older emails
                 </button>
               )}
             </>

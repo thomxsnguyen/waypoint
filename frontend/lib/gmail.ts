@@ -59,7 +59,12 @@ function classify(text: string) {
   if (/rental car|car rental|rent.a.car|hertz|avis\b/i.test(text))
     return "Car rental";
   if (/restaurant|opentable|resy\b|table for/i.test(text)) return "Restaurant";
-  if (/hotel|check.in|your stay|lodging/i.test(text)) return "Hotel";
+  if (
+    /hotel|check.in|your stay|lodging|vrbo|booking\.com|agoda|marriott|hilton|hyatt/i.test(
+      text,
+    )
+  )
+    return "Hotel";
   if (/ticket|activity|tour\b/i.test(text)) return "Activity";
   return "Other";
 }
@@ -131,7 +136,45 @@ async function gmailError(response: Response, readingMessage: boolean) {
   return new Error(prefix + hint);
 }
 
-export async function discover(token: string, trip: Trip, signal: AbortSignal) {
+const stayDomains = [
+  "airbnb.com",
+  "booking.com",
+  "vrbo.com",
+  "expedia.com",
+  "hotels.com",
+  "agoda.com",
+  "trip.com",
+  "priceline.com",
+  "marriott.com",
+  "hilton.com",
+  "hyatt.com",
+  "ihg.com",
+  "vacasa.com",
+];
+const stays = [
+  ...stayDomains.map((domain) => "from:" + domain),
+  "subject:stay",
+  "subject:hotel",
+  'subject:"check-in"',
+  'subject:"check in"',
+  'subject:"arrival instructions"',
+  'subject:"your accommodation"',
+];
+const confirmations = [
+  "reservation",
+  "booking",
+  "confirmed",
+  "confirmation",
+  "itinerary",
+  "tickets",
+].map((word) => "subject:" + word);
+
+export async function discover(
+  token: string,
+  trip: Trip,
+  signal: AbortSignal,
+  options: { keyword: string; staysOnly: boolean; pageToken?: string },
+) {
   async function get<T>(
     suffix: string,
     params: Record<string, string>,
@@ -150,10 +193,22 @@ export async function discover(token: string, trip: Trip, signal: AbortSignal) {
     if (!response.ok) throw await gmailError(response, Boolean(suffix));
     return response.json();
   }
-  const list = await get<{ messages?: { id: string }[] }>("", {
-    q: "{subject:reservation subject:booking subject:confirmed subject:confirmation subject:itinerary subject:tickets from:airbnb.com} -subject:canceled -subject:cancelled -subject:cancellation",
+  const { keyword, staysOnly, pageToken } = options;
+  // A custom search can find a property name or reference in the body even
+  // when the subject and snippet don't mention the destination.
+  const terms = staysOnly ? stays : [...stays, ...confirmations];
+  const query =
+    keyword && !staysOnly ? keyword : `{${terms.join(" ")}} ${keyword}`;
+  const list = await get<{
+    messages?: { id: string }[];
+    nextPageToken?: string;
+  }>("", {
+    q:
+      query.trim() +
+      " -subject:canceled -subject:cancelled -subject:cancellation",
     maxResults: "30",
-    fields: "messages(id)",
+    fields: "messages(id),nextPageToken",
+    ...(pageToken ? { pageToken } : {}),
   });
   const candidates: Booking[] = [];
   const messages = list.messages ?? [];
@@ -179,7 +234,12 @@ export async function discover(token: string, trip: Trip, signal: AbortSignal) {
         continue;
       const date = findDate(text, trip);
       const city = trip.destination.split(",")[0].trim();
-      if (!date && (!city || !text.toLowerCase().includes(city.toLowerCase())))
+      if (
+        !keyword &&
+        !staysOnly &&
+        !date &&
+        (!city || !text.toLowerCase().includes(city.toLowerCase()))
+      )
         continue;
       const hash = await crypto.subtle.digest(
         "SHA-256",
@@ -201,5 +261,5 @@ export async function discover(token: string, trip: Trip, signal: AbortSignal) {
       });
     }
   }
-  return candidates;
+  return { candidates, nextPageToken: list.nextPageToken };
 }

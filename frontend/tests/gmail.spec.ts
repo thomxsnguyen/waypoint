@@ -105,3 +105,55 @@ test("only reviewed Gmail bookings persist and repeat imports skip saved message
   await scan();
   await expect(card.getByRole("checkbox")).toHaveCount(1);
 });
+
+test("stay search accepts missing dates, pages older results and supports direct lookup", async ({
+  page,
+}) => {
+  const queries: string[] = [];
+  await page.route("https://gmail.googleapis.com/**", async (route) => {
+    const url = new URL(route.request().url());
+    const id = url.pathname.split("/").pop();
+    if (id === "messages") {
+      const q = url.searchParams.get("q")!;
+      queries.push(q);
+      const older = url.searchParams.get("pageToken") === "older";
+      return route.fulfill({
+        json:
+          older || q.startsWith("CABIN234")
+            ? { messages: [{ id: "stay" }] }
+            : { messages: [], nextPageToken: "older" },
+      });
+    }
+    return route.fulfill({
+      json: {
+        id,
+        snippet: "Welcome! Your instructions are inside.",
+        payload: {
+          headers: [
+            { name: "Subject", value: "Your stay at Pine Lodge" },
+            { name: "From", value: "host@airbnb.com" },
+          ],
+        },
+      },
+    });
+  });
+  const card = page.getByRole("region", { name: "Your bookings" });
+  await card.getByText("Import from Gmail").click();
+  await card.getByLabel("Booking search").selectOption("stays");
+  await card.getByText("Connect Gmail", { exact: true }).click();
+  await card.getByText("Show older emails").click();
+  const stay = card.getByRole("checkbox", { name: "Your stay at Pine Lodge" });
+  await expect(stay).toBeVisible();
+  expect(queries[0]).toContain("from:booking.com");
+  expect(queries[0]).toContain("from:airbnb.com");
+  expect(queries[0]).toContain("subject:stay");
+  await card.getByLabel("Booking search").selectOption("all");
+  await card.getByLabel("Search Gmail").fill("CABIN234");
+  await card.getByText("Search again").click();
+  await stay.check();
+  expect(queries[2]).toMatch(/^CABIN234 /);
+  await expect(card.getByRole("combobox", { name: "Type" })).toHaveValue(
+    "Airbnb",
+  );
+  await expect(card.getByLabel("Date", { exact: true })).toHaveValue("");
+});
