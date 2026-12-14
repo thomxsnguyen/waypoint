@@ -380,6 +380,13 @@
 }
 .chat-page {
   min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.chat-page > .land-nav {
+  width: 100%;
+  margin-block: 0;
 }
 .chat-sheet {
   max-width: 42rem;
@@ -509,9 +516,14 @@
   font-size: 0.75rem;
 }
 .travel-chat {
-  max-width: 42rem;
+  width: min(100%, 42rem);
   margin: auto;
-  padding: clamp(2rem, 6vh, 5rem) 0 4rem;
+  padding-block: clamp(1.5rem, 5vh, 4rem);
+}
+.travel-chat > header,
+.travel-chat > .departure-hint,
+.travel-message:has(h2) {
+  text-align: center;
 }
 .travel-chat h1 {
   font:
