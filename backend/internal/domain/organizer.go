@@ -1,12 +1,14 @@
 package domain
 
 import (
+	"encoding/json"
 	"strings"
 	"time"
 	"unicode/utf8"
 )
 
 const MaxMoneyCents = 99999999999
+const MaxOrganizerBytes = 2 << 20
 
 type Expense struct {
 	Name     string `json:"name"`
@@ -109,6 +111,12 @@ func (o Organizer) Validate() error {
 			return Invalid("Enter distinct destination names.")
 		}
 		seen[k] = true
+	}
+	// The client sends the entire document back on every change. Count
+	// generated IDs, omitted fields and space for the next revision too.
+	body, err := json.Marshal(o)
+	if err != nil || len(body)+20 > MaxOrganizerBytes {
+		return Invalid("This organizer exceeds 2 MiB. Save fewer items or shorten the details.")
 	}
 	return nil
 }

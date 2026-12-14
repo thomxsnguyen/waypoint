@@ -60,13 +60,19 @@ func failure(w http.ResponseWriter, err error) {
 	_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]string{"code": e.Code, "message": e.Message}})
 }
 func decode(w http.ResponseWriter, r *http.Request, out any) error {
+	return decodeLimited(w, r, out, 32<<10)
+}
+func decodeLimited(w http.ResponseWriter, r *http.Request, out any, limit int64) error {
 	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 		return domain.Invalid("Content-Type must be application/json.")
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 32<<10)
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	body, err := io.ReadAll(r.Body)
+	if limit == domain.MaxOrganizerBytes && errors.As(err, new(*http.MaxBytesError)) {
+		return domain.Invalid("This organizer exceeds 2 MiB. Save fewer items or shorten the details.")
+	}
 	if err != nil || !bytes.HasPrefix(bytes.TrimSpace(body), []byte("{")) {
-		return domain.Invalid("Body must be a JSON object smaller than 32 KiB.")
+		return domain.Invalid("Body must be a JSON object no larger than " + strconv.FormatInt(limit>>10, 10) + " KiB.")
 	}
 	dec := json.NewDecoder(bytes.NewReader(body))
 	dec.DisallowUnknownFields()
@@ -516,7 +522,7 @@ func (a *API) organizer(w http.ResponseWriter, r *http.Request) error {
 	var o domain.Organizer
 	var err error
 	if r.Method == "PUT" {
-		if err = decode(w, r, &o); err != nil {
+		if err = decodeLimited(w, r, &o, domain.MaxOrganizerBytes); err != nil {
 			return err
 		}
 		o, err = a.Store.SaveOrganizer(r.Context(), user(r), r.PathValue("trip"), o)

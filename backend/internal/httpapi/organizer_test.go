@@ -105,3 +105,27 @@ func TestTripOrganizer(t *testing.T) {
 	api.ModelName = ""
 	a.call("POST", base+"/suggestions", "", 503)
 }
+
+func TestOrganizerRemainsWritable(t *testing.T) {
+	_, owner, _, id := sharedItinerary(t)
+	path := "/api/v1/trips/" + id + "/organizer"
+	body := func(count int) string {
+		return `{"budget":0,"expenses":[],"packing":[],"destinations":[],"reservations":[` +
+			strings.TrimSuffix(strings.Repeat(`{"name":"Suite","date":"2027-01-06","kind":"Hotel"},`, count), ",") + `]}`
+	}
+	saved := decodeData[domain.Organizer](t, owner.call("PUT", path, body(500), 200))
+	saved.Reservations = saved.Reservations[:499]
+	raw, _ := json.Marshal(saved)
+	next := decodeData[domain.Organizer](t, owner.call("PUT", path, string(raw), 200))
+	if len(next.Reservations) != 499 || next.Revision != 2 {
+		t.Fatal("large organizer update lost")
+	}
+	// This compact input fits under 2 MiB, but exceeds that once IDs are assigned.
+	owner.call("PUT", path, body(20000), 400)
+	owner.call("PUT", path, body(42000), 400)
+	owner.call("POST", "/api/v1/trips", tripBody+strings.Repeat(" ", 32<<10), 400)
+	after := decodeData[domain.Organizer](t, owner.call("GET", path, "", 200))
+	if !reflect.DeepEqual(next, after) {
+		t.Fatal("rejected write changed saved reservations")
+	}
+}
