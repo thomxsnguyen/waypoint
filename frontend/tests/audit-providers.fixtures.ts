@@ -240,6 +240,35 @@ export const rooms: Sample[] = stays.map(([provider, domain, label], n) => {
 // importer does not manufacture titles, fields or dates from adjacent labels.
 export const stress: Sample[] = [
   {
+    id: "meal",
+    provider: "Restaurant",
+    format: "text",
+    sender: "bookings@example.test",
+    subject: "Your restaurant reservation is confirmed",
+    body: "Restaurant: Garden Table\nReservation date: April 12, 2030\nReservation time: 10:00 AM\nConfirmation code: MEAL55",
+    expected: {
+      kind: "Restaurant",
+      name: "Garden Table",
+      date: "2030-04-12",
+      arrival_time: "10:00",
+      reference: "MEAL55",
+    },
+  },
+  {
+    id: "policy",
+    provider: "Cancellation terms",
+    format: "text",
+    sender: "hotel@example.test",
+    subject: "Your hotel reservation",
+    body: "Property: Blue House\nCheck-in: Jan 7, 2027\nIf your reservation is canceled before January 5, you will receive a full refund.",
+    expected: {
+      kind: "Hotel",
+      name: "Blue House",
+      date: "2027-01-07",
+      reference: "",
+    },
+  },
+  {
     id: "forward",
     provider: "Forwarded twice",
     format: "text",
