@@ -18,7 +18,7 @@ export default function Dashboard() {
   );
   const places = useResource<SavedPlace[]>(
     `/api/v1/trips/${trip.id}/places`,
-    String(revision),
+    String(trip.places_revision),
   );
   const byId = new Map(places.data?.map((place) => [place.id, place.details]));
   const cover = days.data?.flatMap((day) => day.activities).map((activity) => byId.get(activity.saved_place_id)).find((place) => place?.photo);

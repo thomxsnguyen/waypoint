@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useEffectEvent } from "react";
+import { useContext, useEffect, useEffectEvent, useState } from "react";
 import { apiBase, TokenContext } from "./api";
 import type { Trip } from "./types";
 
@@ -8,6 +8,7 @@ import type { Trip } from "./types";
 // Check the snapshot on every reconnect so missed Pub/Sub messages don't matter.
 export function useTripLive(trip: Trip | null, reload: () => void) {
   const id = trip?.id;
+  const [denied, setDenied] = useState<string>();
   const getToken = useContext(TokenContext);
   const check = useEffectEvent((revision: number) => {
     if (revision !== trip?.live_revision) reload();
@@ -25,7 +26,7 @@ export function useTripLive(trip: Trip | null, reload: () => void) {
       // A denial invalidates previously rendered data. A temporary network
       // failure gets a normal GET as a fallback while the socket reconnects.
       if (code === 4404) {
-        reload();
+        setDenied(id);
         return;
       }
       const delay =
@@ -74,4 +75,5 @@ export function useTripLive(trip: Trip | null, reload: () => void) {
       socket?.close();
     };
   }, [id, getToken, reload]);
+  return !!id && denied === id;
 }

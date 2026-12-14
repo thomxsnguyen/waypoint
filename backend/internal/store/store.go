@@ -37,14 +37,14 @@ func (s *Store) User(ctx context.Context, subject string) (string, error) {
 }
 
 const tripCols = `id::text,name,destination,start_date::text,end_date::text,timezone,description,
-	'owner',EXISTS (SELECT FROM trip_members m WHERE m.trip_id=trips.id),live_revision`
+	'owner',EXISTS (SELECT FROM trip_members m WHERE m.trip_id=trips.id),live_revision,places_revision`
 
 // A trip description can include private answers from the planning assistant.
 // Use the same projection for both the trip list and direct member links.
 const visibleTripCols = `t.id::text,t.name,t.destination,t.start_date::text,t.end_date::text,t.timezone,
 	CASE WHEN t.user_id=$1 THEN t.description ELSE '' END AS description,
 	CASE WHEN t.user_id=$1 THEN 'owner' ELSE m.role END AS role,
-	EXISTS (SELECT FROM trip_members member WHERE member.trip_id=t.id) AS shared,t.live_revision`
+	EXISTS (SELECT FROM trip_members member WHERE member.trip_id=t.id) AS shared,t.live_revision,t.places_revision`
 const visibleTrips = ` FROM trips t LEFT JOIN trip_members m ON m.trip_id=t.id AND m.user_id=$1
 	WHERE (t.user_id=$1 OR m.user_id IS NOT NULL)`
 
@@ -55,7 +55,7 @@ func scanTrip(row pgx.Row) (domain.Trip, error) {
 
 func readTrip(row pgx.Row, extra ...any) (domain.Trip, error) {
 	var t domain.Trip
-	fields := []any{&t.ID, &t.Name, &t.Destination, &t.StartDate, &t.EndDate, &t.Timezone, &t.Description, &t.Role, &t.Shared, &t.LiveRevision}
+	fields := []any{&t.ID, &t.Name, &t.Destination, &t.StartDate, &t.EndDate, &t.Timezone, &t.Description, &t.Role, &t.Shared, &t.LiveRevision, &t.PlacesRevision}
 	err := row.Scan(append(fields, extra...)...)
 	return t, err
 }
@@ -66,7 +66,7 @@ type TripSummary struct {
 }
 
 func (s *Store) Trips(ctx context.Context, user string, offset int, query, status string) ([]TripSummary, error) {
-	rows, err := s.Pool.Query(ctx, `SELECT id,name,destination,start_date,end_date,timezone,description,role,shared,live_revision,planned_days FROM (
+	rows, err := s.Pool.Query(ctx, `SELECT id,name,destination,start_date,end_date,timezone,description,role,shared,live_revision,places_revision,planned_days FROM (
         SELECT `+visibleTripCols+`, (SELECT count(*) FROM itinerary_days d WHERE d.trip_id=t.id AND EXISTS (SELECT 1 FROM activities a WHERE a.day_id=d.id)) AS planned_days,
         CASE WHEN (now() AT TIME ZONE t.timezone)::date < t.start_date THEN 'Upcoming' WHEN (now() AT TIME ZONE t.timezone)::date > t.end_date THEN 'Past' ELSE 'In progress' END AS status
         `+visibleTrips+` AND ($3='' OR strpos(lower(t.name || ' ' || t.destination),lower($3))>0)

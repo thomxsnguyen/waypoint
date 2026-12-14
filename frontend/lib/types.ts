@@ -2,6 +2,7 @@ export type Trip = {
   role?: "owner" | "editor" | "viewer";
   shared?: boolean;
   live_revision?: number;
+  places_revision?: number;
   id: string;
   name: string;
   destination: string;
@@ -10,7 +11,10 @@ export type Trip = {
   timezone: string;
   description: string;
 };
-export type TripInput = Omit<Trip, "id" | "role" | "shared" | "live_revision">;
+export type TripInput = Omit<
+  Trip,
+  "id" | "role" | "shared" | "live_revision" | "places_revision"
+>;
 export type Place = {
   photo?: { name: string; authors: { name: string; url: string }[] };
   rating?: number;

@@ -27,6 +27,7 @@ export function ActivityForm({
     activity: initial,
     draft: initial,
   });
+  const dayRemoved = !activity && days && !days.some((d) => d.id === dayId);
   const [conflict, setConflict] = useState(false);
   const latestDay =
     conflict && activity
@@ -77,6 +78,7 @@ export function ActivityForm({
   }, [dirty]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (dayRemoved) return;
     setBusy(true);
     setError("");
     const form = new FormData(e.currentTarget);
@@ -139,7 +141,13 @@ export function ActivityForm({
       onSubmit={submit}
       onChange={() => setDirty(true)}
     >
-      <ErrorMessage message={error} />
+      <ErrorMessage
+        message={
+          dayRemoved
+            ? "This day was removed. Copy your draft before choosing another day."
+            : error
+        }
+      />
       {latest && latest.revision !== activity?.revision && (
         <section className="conflict-review" aria-label="Latest saved version">
           <strong>Latest saved version</strong>
@@ -239,6 +247,7 @@ export function ActivityForm({
       <button
         disabled={
           busy ||
+          dayRemoved ||
           (conflict && !!latest && latest.revision !== activity?.revision)
         }
       >

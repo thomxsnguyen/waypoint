@@ -122,3 +122,47 @@ test("the editor catches up after a dropped live connection", async ({
   await expect(guest.locator("body")).toHaveAttribute("data-connections", "2");
   await expect(stops(guest)).toContainText("Sunset walk");
 });
+
+test("an open draft stays on its original day and a date change avoids place detail lookups", async ({
+  page,
+  context,
+}) => {
+  const guest = await context.newPage();
+  const path = await sharedTrip(page, guest);
+  const lookups: string[] = [];
+  guest.on("request", (req) => {
+    if (new URL(req.url()).pathname === "/api/v1" + path + "/places")
+      lookups.push(req.url());
+  });
+  await guest.getByRole("button", { name: "Add activity" }).click();
+  const draft = guest.getByRole("dialog", { name: "Add to your day" });
+  await draft.getByLabel("Name the activity").fill("Breakfast on the 10th");
+  const change = await page.request.patch(base + path, {
+    headers,
+    data: { start_date: "2030-04-11" },
+  });
+  expect(change.status()).toBe(200);
+  await expect(draft.getByRole("alert")).toContainText("This day was removed");
+  await expect(draft.getByLabel("Name the activity")).toHaveValue(
+    "Breakfast on the 10th",
+  );
+  await expect(
+    draft.getByRole("button", { name: "Add activity" }),
+  ).toBeDisabled();
+  expect(lookups).toHaveLength(0);
+  await draft.getByRole("button", { name: "Close dialog" }).click();
+  const refresh = guest.waitForResponse(
+    (r) => r.url() === base + path + "/places",
+  );
+  const save = await page.request.post(base + path + "/places", {
+    headers,
+    data: { provider_place_id: "sensoji" },
+  });
+  expect(save.status()).toBe(201);
+  expect((await (await refresh).json()).data[0].provider_place_id).toBe(
+    "sensoji",
+  );
+  await add(page, "Tea");
+  await expect(stops(guest)).toContainText("Tea");
+  expect(lookups).toHaveLength(1);
+});

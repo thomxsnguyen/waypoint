@@ -9,7 +9,7 @@ import type { Day, SavedPlace } from "@/lib/types";
 export default function ExportPage() {
   const { trip, revision } = useTrip();
   const days = useResource<Day[]>(`/api/v1/trips/${trip.id}/days`, String(revision));
-  const places = useResource<SavedPlace[]>(`/api/v1/trips/${trip.id}/places`, String(revision));
+  const places = useResource<SavedPlace[]>(`/api/v1/trips/${trip.id}/places`, String(trip.places_revision));
   const byId = new Map(places.data?.map((p) => [p.id, p]));
   const ready = days.data && places.data && !days.error && !places.error;
   return (

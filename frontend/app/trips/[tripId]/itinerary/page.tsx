@@ -26,7 +26,7 @@ export default function Itinerary() {
   );
   const places = useResource<SavedPlace[]>(
     `/api/v1/trips/${trip.id}/places`,
-    String(revision),
+    String(trip.places_revision),
   );
   const organizer = useResource<Organizer>(
     owner ? `/api/v1/trips/${trip.id}/organizer` : null,
@@ -40,7 +40,10 @@ export default function Itinerary() {
   }
   const [selected, setSelected] = useState<string | null>(null);
   const [mapOpen, setMapOpen] = useState(true);
-  const [editing, setEditing] = useState<{ activity?: Activity } | null>(null);
+  const [editing, setEditing] = useState<{
+    dayId: string;
+    activity?: Activity;
+  } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -272,7 +275,7 @@ export default function Itinerary() {
                       <button
                         className="small"
                         disabled={busy}
-                        onClick={() => setEditing({})}
+                        onClick={() => setEditing({ dayId: day.id })}
                       >
                         ＋ Add activity
                       </button>
@@ -416,7 +419,9 @@ export default function Itinerary() {
                                   <div className="actions">
                                     <button
                                       className="small quiet"
-                                      onClick={() => setEditing({ activity })}
+                                      onClick={() =>
+                                        setEditing({ dayId: day.id, activity })
+                                      }
                                     >
                                       Edit
                                     </button>
@@ -498,7 +503,7 @@ export default function Itinerary() {
           <ActivityForm
             activity={editing.activity}
             onConflict={days.reload}
-            dayId={day.id}
+            dayId={editing.dayId}
             days={days.data || []}
             places={places.data || []}
             onSaved={() => {

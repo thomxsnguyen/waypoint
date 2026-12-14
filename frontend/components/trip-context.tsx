@@ -24,13 +24,13 @@ export function useTrip() {
 export function TripLayout({ children }: { children: ReactNode }) {
   const { tripId } = useParams<{ tripId: string }>();
   const {
-    data: trip,
+    data: resource,
     error,
-    status,
     loading,
     reload,
   } = useResource<Trip>(`/api/v1/trips/${tripId}`);
-  useTripLive(trip, reload);
+  const revoked = useTripLive(resource, reload);
+  const trip = revoked ? null : resource;
   const owner = trip?.role === "owner";
   const [dayMenu, setDayMenu] = useState<HTMLDivElement | null>(null);
   const [revision, setRevision] = useState(0);
@@ -68,7 +68,7 @@ export function TripLayout({ children }: { children: ReactNode }) {
           </span>
         )}
       </div>
-      {status === 404 ? (
+      {revoked ? (
         <section className="empty panel">
           <h1>Trip unavailable</h1>
           <p>This trip was removed or you no longer have access.</p>
