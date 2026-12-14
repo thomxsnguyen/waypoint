@@ -79,6 +79,26 @@ func TestWorkerRecoveryAndIsolation(t *testing.T) {
 	if len(o.Reservations) != 1 || o.Reservations[0].Name != "Hotel confirmation" {
 		t.Fatal(o)
 	}
+	// Replaying a message under a fresh job ID must not create a new row.
+	again := enqueue(`"kind":"gmail","message_id":"abc123","date":"2026-11-01","category":"Hotel"`)
+	if err := r.Process(t.Context(), again); err != nil {
+		t.Fatal(err)
+	}
+	replayed := decodeData[domain.Organizer](t, a.call("GET", base+"/organizer", "", 200))
+	if len(replayed.Reservations) != 1 || replayed.Revision != o.Revision {
+		t.Fatal("re-imported the same message")
+	}
+	// A different reservation must leave the first detail URL usable.
+	flight := enqueue(`"kind":"gmail","message_id":"abc124","date":"2026-11-02","category":"Flight"`)
+	r.Work.Subject = func(context.Context, string, string) (string, error) { return "Return flight", nil }
+	if err := r.Process(t.Context(), flight); err != nil {
+		t.Fatal(err)
+	}
+	after := decodeData[domain.Organizer](t, a.call("GET", base+"/organizer", "", 200))
+	if len(after.Reservations) != 2 || after.Reservations[0].ID != o.Reservations[0].ID ||
+		after.Reservations[1].ID == after.Reservations[0].ID || after.Reservations[1].Name != "Return flight" {
+		t.Fatal("a later Gmail import broke the first booking link", o.Reservations, after.Reservations)
+	}
 }
 
 type testRoutes struct{}
