@@ -1,6 +1,6 @@
 "use client";
-import { useDepartureCity } from "@/components/departure-location";
 import { Brand } from "@/components/brand";
+import { currentCity, type LocationResult } from "@/lib/current-location";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -51,7 +51,6 @@ function PlannerQuestion({ text }: { text: string }) {
 }
 export default function Planner() {
   const [intro, setIntro] = useState(true);
-  const departure = useDepartureCity();
   const router = useRouter();
   const [turns, setTurns] = useState<Turn[]>([
     { speaker: "Waypoint", text: greeting },
@@ -59,6 +58,12 @@ export default function Planner() {
   const [brief, setBrief] = useState<Brief | null>(null);
   const [question, setQuestion] = useState(greeting);
   const [draft, setDraft] = useState("");
+  const [location, setLocation] = useState<
+    LocationResult | { status: "finding" }
+  >();
+  const lookup = useRef(0);
+  const askingDestination = question.startsWith(openingQuestion);
+  const askingOrigin = question.startsWith("Where will you be traveling from");
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
@@ -71,6 +76,21 @@ export default function Planner() {
     void loadDestinations().then(setNames);
   }, []);
 
+  function clearLocation() {
+    // A pending browser request can finish after the traveler types or sends.
+    ++lookup.current;
+    setLocation(undefined);
+  }
+
+  async function locate() {
+    const requestId = ++lookup.current;
+    setLocation({ status: "finding" });
+    const result = await currentCity();
+    if (requestId !== lookup.current) return;
+    setLocation(result);
+    if (result.status === "found") setDraft(result.city);
+  }
+
   function send(e: FormEvent) {
     e.preventDefault();
     const message = draft.trim();
@@ -79,9 +99,14 @@ export default function Planner() {
       suggestionButton.current?.focus();
       return;
     }
-    if (question.startsWith(openingQuestion)) {
+    if (askingDestination) {
+      if (location?.status === "found" && location.city === message) {
+        void answer(message, message);
+        return;
+      }
       const match = suggestDestination(message, names);
       if (match) {
+        clearLocation();
         setError("");
         setCorrection(match);
         return;
@@ -94,6 +119,7 @@ export default function Planner() {
 
   async function answer(message: string, confirmedDestination?: string) {
     if (busy) return;
+    clearLocation();
     setCorrection(undefined);
     editor.current?.focus({ preventScroll: true });
     setBusy(true);
@@ -111,7 +137,11 @@ export default function Planner() {
       // spelling the traveler chose to keep.
       const current = confirmedDestination
         ? { ...brief, destination: confirmedDestination }
-        : brief;
+        : askingOrigin &&
+            location?.status === "found" &&
+            message === location.city
+          ? { ...brief, origin: message }
+          : brief;
       const result = await request<{
         brief: Brief;
         question: string;
@@ -120,10 +150,7 @@ export default function Planner() {
         null,
         "/api/v1/planner-chat",
         json("POST", {
-          brief:
-            current?.origin || !departure
-              ? current
-              : { ...current, origin: departure },
+          brief: current,
           question,
           message,
           today,
@@ -308,11 +335,51 @@ export default function Planner() {
                 </button>
               </>
             )}
-            {departure && !brief?.origin && (
-              <p className="departure-hint">
-                Suggested departure: <strong>{departure}</strong>. You can type
-                a different city.
-              </p>
+            {!busy && !correction && (askingDestination || askingOrigin) && (
+              <div className="location-choice">
+                <button
+                  type="button"
+                  disabled={location?.status === "finding"}
+                  onClick={locate}
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  >
+                    <circle cx="12" cy="12" r="8" />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="3"
+                      fill="currentColor"
+                      stroke="none"
+                    />
+                    <path d="M12 1v3m0 16v3M1 12h3m16 0h3" />
+                  </svg>
+                  {location?.status === "finding"
+                    ? "Finding your city…"
+                    : location?.status === "error"
+                      ? "Try again"
+                      : location?.status === "found"
+                        ? "Refresh location"
+                        : askingDestination
+                          ? "Plan near me"
+                          : "Use my current location"}
+                </button>
+                <p role="status">
+                  {location?.status === "error"
+                    ? location.message
+                    : location?.status === "found"
+                      ? `Nearby city found · ${location.city}. You can edit it before sending.`
+                      : "Only the city is shared when you send."}
+                </p>
+              </div>
             )}
             <form onSubmit={send} className="travel-composer">
               <textarea
@@ -328,6 +395,7 @@ export default function Planner() {
                 }
                 value={draft}
                 onChange={(e) => {
+                  clearLocation();
                   setCorrection(undefined);
                   setDraft(e.target.value);
                 }}

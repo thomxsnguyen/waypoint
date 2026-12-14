@@ -527,7 +527,7 @@
   padding-block: clamp(1.5rem, 5vh, 4rem);
 }
 .travel-chat > header,
-.travel-chat > .departure-hint,
+.location-choice,
 .travel-message:has(h2) {
   text-align: center;
 }
@@ -598,6 +598,25 @@
 }
 .spelling-options button + button:hover:not(:disabled) {
   background: #e5eee7;
+}
+.location-choice button {
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  background: #e5eee7;
+  color: #215840;
+  border: 1px solid #c0d6c8;
+  border-radius: 999px;
+  white-space: normal;
+}
+.location-choice button:hover:not(:disabled) {
+  background: #d7e7dc;
+}
+.location-choice p {
+  color: var(--muted);
+  font-size: 0.875rem;
+  margin: 0.5rem auto 0;
+  max-width: 44ch;
+  text-wrap: balance;
 }
 .travel-composer {
   display: flex;
@@ -692,7 +711,7 @@
   .travel-chat > header,
   .travel-thread,
   .travel-message,
-  .travel-chat > .departure-hint,
+  .location-choice,
   .travel-chat > .land-cta,
   .travel-composer {
     animation: planner-arrive 360ms cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
@@ -708,7 +727,7 @@
     animation-duration: 480ms;
     scroll-behavior: smooth;
   }
-  .travel-chat > .departure-hint,
+  .location-choice,
   .travel-composer {
     animation-delay: 140ms;
   }
