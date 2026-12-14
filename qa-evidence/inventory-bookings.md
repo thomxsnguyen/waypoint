@@ -1,6 +1,6 @@
 # Organizer and bookings coverage
 
-Inventory prepared before automated execution. The IDs below identify user goals, with controls and state transitions grouped under the goal they serve. QA refers to `frontend/tests/booking-qa.spec.ts`. Existing test suite abbreviations refer to `frontend/tests/{name}.spec.ts`. Gmail and Google Identity were mocked with synthetic messages. Trips and organizer writes use the isolated Go and PostgreSQL test stack. No actual booking or payment takes place.
+Inventory prepared before automated execution. Links to run folders and .log files refer to local artifacts. See the [portable case index](final.json) for the full rerun. The IDs below identify user goals, with controls and state transitions grouped under the goal they serve. QA refers to `frontend/tests/booking-qa.spec.ts`. Existing test suite abbreviations refer to `frontend/tests/{name}.spec.ts`. Gmail and Google Identity were mocked with synthetic messages. Trips and organizer writes use the isolated Go and PostgreSQL test stack. No actual booking or payment takes place.
 
 | ID | Feature and user goal | Entry and controls | Expected behavior and scenario | Playwright test and evidence | Actual behavior | Status |
 |---|---|---|---|---|---|---|
@@ -29,7 +29,7 @@ Inventory prepared before automated execution. The IDs below identify user goals
 | G05 | Review candidate data | Row checkbox, Edit details, Booking name, Type, Date, Confirmation reference | Autofill, estimate year, accept missing dates on import, user edits persist | gmail, QA Gmail | Name, kind, date and reference edits survived reload. Undated imports succeeded. Fixed invalid calendar days and cross-month parsing in BK2 and BK3. | PASS |
 | G06 | Save selected only | Import selected, busy, status | Disabled when empty, save only checked rows, prevent repeated import, retry conflicts | gmail, QA Gmail | Only the checked row persisted, repeat imports skipped saved messages, and a stale import retried without losing a manually added cafe booking. | PASS |
 | G07 | Real Google consent and live mailbox | Connect Gmail on configured deployment | OAuth handshake and live message matching | No authorized provider test account | Only synthetic provider responses were authorized. | BLOCKED |
-| G08 | Unconfigured Gmail | Overview → Import from Gmail without client ID | Explain availability and provide manual organizer path | Standard E2E client is configured | The shared E2E server bundles the mock client ID. | BLOCKED |
+| G08 | Unconfigured Gmail | Overview → Import from Gmail without client ID | Explain availability and provide manual organizer path | [unconfigured.case](unconfigured.json) | A fresh build without a client ID showed the explanation, no Connect button and the working manual form on three browsers. | PASS |
 | N01 | Booking management gaps | Organizer, detail | No saved manual reservation editor, manual check-out or appointment time, lock, booking cancellation, automatic cancellation sync, overnight flight legs or dedicated train, bus, tour, attraction and event types | Source inventory | No user control found | NOT IMPLEMENTED |
 | N02 | Budget management gaps | Trip budget | No individual expense editing, splitting or settlement, currencies beyond USD, exchange rates or automatic links to itinerary costs | Source inventory | No user control found | NOT IMPLEMENTED |
 | N03 | Organizer extras | Organizer | No visible packing or additional destinations editor, even though data fields exist | Source inventory and organizer | No user control found | NOT IMPLEMENTED |
@@ -40,7 +40,7 @@ Relevant surfaces are `frontend/app/trips/[tripId]/organizer/page.tsx`, `booking
 
 ## Verification and limitations
 
-The organizer and bookings inventory contains 26 supported or configured areas. Chromium passed 24. Two configurations were blocked. The last three rows separately document missing capabilities. The 24 passes cover behavior under local API and synthetic provider conditions. They give no estimate of live Gmail recall, real sign-in reliability or Google Maps routing.
+The organizer and bookings inventory contains 26 supported or configured areas. 25 passed, including the alternate configuration. Live Gmail is blocked. The last three rows separately document missing capabilities. Of the 25 passes, 24 used the configured test client and one tested the missing client ID. They give no estimate of live Gmail recall, real sign-in reliability or Google Maps routing.
 
 Run the following from `frontend` with the isolated E2E environment described in TESTING.md. For the Go regression, run `go test ./internal/domain -v` from `backend`.
 

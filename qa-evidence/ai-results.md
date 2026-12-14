@@ -40,14 +40,14 @@ The [focused rerun](intake-after/day.json) exercised the five corrected paths ag
 
 ## Reproduction
 
-Run the browser commands from frontend with the test services described in [TESTING.md](../TESTING.md) and a Node version that executes TypeScript directly. Run the two inference scripts sequentially. The scripts pace requests to respect the configured rate limits. The optional commands use a fresh output directory by default.
+Run the browser commands from frontend with the test services described in [TESTING.md](../TESTING.md) and a Node version that executes TypeScript directly. Run the two inference scripts sequentially. The scripts pace requests to respect the configured rate limits. Set a different QA_OUTPUT directory for each experiment to avoid overwriting prior transcripts.
 
 ```sh
 QA_RUN=intake npm run test:e2e -- ai-intake.spec.ts --project=chromium
-QA_ISOLATED=1 node tests/ai-intake.live.ts
-QA_ISOLATED=1 QA_SCENARIO=C node tests/ai-intake.live.ts
-QA_GUARDS_ONLY=1 node tests/ai-day.live.ts
-node tests/ai-day.live.ts
+QA_ISOLATED=1 QA_OUTPUT=../qa-evidence/runs/new-intake node tests/ai-intake.live.ts
+QA_ISOLATED=1 QA_SCENARIO=C QA_OUTPUT=../qa-evidence/runs/new-group node tests/ai-intake.live.ts
+QA_GUARDS_ONLY=1 QA_OUTPUT=../qa-evidence/runs/new-guards node tests/ai-day.live.ts
+QA_OUTPUT=../qa-evidence/runs/new-day node tests/ai-day.live.ts
 ```
 
 From backend, run `go test -race -count=1 -run '^Test(Day|Planner)' ./internal/httpapi` for the date, party, correction and assistant checks. [Earlier failures](intake-before/go.txt) and [the passing run](intake-after/go.txt) record the affected cases. The Go planner tests supply model responses to the real handler, including inconsistent answers. They run without an Ollama server.

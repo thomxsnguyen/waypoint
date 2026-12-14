@@ -1,0 +1,63 @@
+{
+  "run": "unconfigured",
+  "stats": {
+    "startTime": "2026-12-14T08:42:57.088Z",
+    "duration": 4372.527999999999,
+    "expected": 3,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "byBrowser": {
+    "chromium": {
+      "passed": 1
+    },
+    "firefox": {
+      "passed": 1
+    },
+    "webkit": {
+      "passed": 1
+    }
+  },
+  "diagnostics": {
+    "chromium": {
+      "errors": 0,
+      "consoleErrors": 0,
+      "network": 7,
+      "aborts": 7
+    },
+    "firefox": {
+      "errors": 0,
+      "consoleErrors": 0,
+      "network": 1,
+      "aborts": 1
+    },
+    "webkit": {
+      "errors": 0,
+      "consoleErrors": 0,
+      "network": 7,
+      "aborts": 7
+    }
+  },
+  "cases": [
+    {
+      "scenario": "unconfigured.case.ts › when Gmail credentials are absent, travelers can still add reservations",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1635
+    },
+    {
+      "scenario": "unconfigured.case.ts › when Gmail credentials are absent, travelers can still add reservations",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1866
+    },
+    {
+      "scenario": "unconfigured.case.ts › when Gmail credentials are absent, travelers can still add reservations",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1568
+    }
+  ],
+  "measurements": []
+}

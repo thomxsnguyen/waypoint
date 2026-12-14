@@ -2,6 +2,8 @@
 
 Waypoint is a trip planner with a Go API, PostgreSQL, and a Next.js client. Travelers save places, schedule activities, and queue itinerary generation, walking-route optimization, and reservation imports.
 
+For the browser suite and traveler audit, see [Testing](TESTING.md), [Feature coverage](FEATURE_COVERAGE.md), [Usability](USABILITY_REPORT.md), [Performance](PERFORMANCE_REPORT.md) and [Bug report](BUG_REPORT.md).
+
 ## Backend and infrastructure
 
 The distributed deployment runs two API replicas and an independently scalable worker service. PostgreSQL records accepted work and commits each trip change alongside its job outcome. SQS delivers job IDs. Redis shares rate limits across replicas. Terraform defines the AWS networking rules, HTTPS load balancer, ECS services, queues, cache and CloudWatch monitoring. [Deployment and operating guide](docs/operations/distributed.md)

@@ -1,0 +1,99 @@
+{
+  "run": "recovery-after",
+  "stats": {
+    "startTime": "2026-12-14T08:22:51.232Z",
+    "duration": 19354.486,
+    "expected": 9,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "byBrowser": {
+    "chromium": {
+      "passed": 3
+    },
+    "firefox": {
+      "passed": 3
+    },
+    "webkit": {
+      "passed": 3
+    }
+  },
+  "diagnostics": {
+    "chromium": {
+      "errors": 0,
+      "consoleErrors": 1,
+      "network": 11,
+      "aborts": 10
+    },
+    "firefox": {
+      "errors": 0,
+      "consoleErrors": 0,
+      "network": 4,
+      "aborts": 3
+    },
+    "webkit": {
+      "errors": 0,
+      "consoleErrors": 1,
+      "network": 9,
+      "aborts": 8
+    }
+  },
+  "cases": [
+    {
+      "scenario": "recovery.spec.ts › a bookmarked generator without a draft returns to planning",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 4285
+    },
+    {
+      "scenario": "recovery.spec.ts › view a partially saved trip after generation fails",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2088
+    },
+    {
+      "scenario": "recovery.spec.ts › dashboard chat returns keyboard focus when closing a saved trip or dismissing general help",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1234
+    },
+    {
+      "scenario": "recovery.spec.ts › a bookmarked generator without a draft returns to planning",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 4926
+    },
+    {
+      "scenario": "recovery.spec.ts › view a partially saved trip after generation fails",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3009
+    },
+    {
+      "scenario": "recovery.spec.ts › dashboard chat returns keyboard focus when closing a saved trip or dismissing general help",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3051
+    },
+    {
+      "scenario": "recovery.spec.ts › a bookmarked generator without a draft returns to planning",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 4840
+    },
+    {
+      "scenario": "recovery.spec.ts › view a partially saved trip after generation fails",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2824
+    },
+    {
+      "scenario": "recovery.spec.ts › dashboard chat returns keyboard focus when closing a saved trip or dismissing general help",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1904
+    }
+  ],
+  "measurements": []
+}

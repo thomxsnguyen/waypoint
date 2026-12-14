@@ -1,0 +1,514 @@
+{
+  "journeys-before": {
+    "stats": {
+      "startTime": "2026-12-14T08:13:07.806Z",
+      "duration": 58845.367999999995,
+      "expected": 4,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "nonPassing": [
+      {
+        "path": "complete-journeys.spec.ts",
+        "test": "a lost trip-create response can be retried without a second trip",
+        "browser": "chromium",
+        "outcome": "failed"
+      }
+    ]
+  },
+  "itinerary-stale-before": {
+    "stats": {
+      "startTime": "2026-12-14T08:06:06.963Z",
+      "duration": 23653.451999999997,
+      "expected": 0,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "nonPassing": [
+      {
+        "path": "itinerary-qa.spec.ts",
+        "test": "assistant rejects a timing preview after a stop moves to another day in a second tab",
+        "browser": "chromium",
+        "outcome": "failed"
+      }
+    ]
+  },
+  "itinerary-draft-before": {
+    "stats": {
+      "startTime": "2026-12-14T08:09:17.629Z",
+      "duration": 13699.473,
+      "expected": 0,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "nonPassing": [
+      {
+        "path": "itinerary-qa.spec.ts",
+        "test": "activity save in flight cannot close a newer draft after the first dialog is dismissed",
+        "browser": "chromium",
+        "outcome": "failed"
+      }
+    ]
+  },
+  "intake-before": {
+    "stats": {
+      "startTime": "2026-12-14T08:06:30.312Z",
+      "duration": 102218.773,
+      "expected": 1,
+      "skipped": 0,
+      "unexpected": 5,
+      "flaky": 0
+    },
+    "nonPassing": [
+      {
+        "path": "ai-intake.spec.ts",
+        "test": "planner keeps a draft through a slow request, repeated Enter, error and reload",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "ai-intake.spec.ts",
+        "test": "B \u00b7 undecided traveler keeps a stated budget and one week when switching destinations",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "ai-intake.spec.ts",
+        "test": "A \u00b7 Tokyo review cannot proceed if storage is unavailable",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "ai-intake.spec.ts",
+        "test": "dashboard assistant retries an existing trip and reads its empty schedule",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "ai-intake.spec.ts",
+        "test": "dashboard assistant waits for approval, resumes only missing days, persists each saved stop once",
+        "browser": "chromium",
+        "outcome": "timedOut"
+      }
+    ]
+  },
+  "intake-guard-before": {
+    "stats": {
+      "startTime": "2026-12-14T08:12:36.034Z",
+      "duration": 20107.665,
+      "expected": 0,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "nonPassing": [
+      {
+        "path": "ai-intake.spec.ts",
+        "test": "day assistant guides unsupported changes without inventing a replacement or mutating the wrong day",
+        "browser": "chromium",
+        "outcome": "failed"
+      }
+    ]
+  },
+  "booking-before": {
+    "stats": {
+      "startTime": "2026-12-14T08:05:30.484Z",
+      "duration": 99245.947,
+      "expected": 4,
+      "skipped": 0,
+      "unexpected": 8,
+      "flaky": 0
+    },
+    "nonPassing": [
+      {
+        "path": "booking-qa.spec.ts",
+        "test": "recovery | delayed organizer, required fields, repeated save and retry",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "booking-qa.spec.ts",
+        "test": "international H | accept a Japanese booking label within the form limit",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "booking-qa.spec.ts",
+        "test": "international H | year-end stay, map, copy fallback, reload and stale links",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "booking-qa.spec.ts",
+        "test": "ideas | mocked model unavailable, delayed, retried and disabled",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "booking-qa.spec.ts",
+        "test": "Gmail D | mock consent, cancellation, correction, selected import and refresh",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "booking-qa.spec.ts",
+        "test": "Gmail H | impossible dates stay pending and valid leap day survives",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "booking-qa.spec.ts",
+        "test": "Gmail D | matching codes at different hotel providers stay separate",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "booking-qa.spec.ts",
+        "test": "Gmail H | year on a cross-month range belongs to the departure",
+        "browser": "chromium",
+        "outcome": "failed"
+      }
+    ]
+  },
+  "itinerary-initial": {
+    "stats": {
+      "startTime": "2026-12-14T08:05:53.647Z",
+      "duration": 57685.435999999994,
+      "expected": 7,
+      "skipped": 0,
+      "unexpected": 4,
+      "flaky": 0
+    },
+    "nonPassing": [
+      {
+        "path": "itinerary-qa.spec.ts",
+        "test": "assistant rejects a timing preview after a stop moves to another day in a second tab",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "itinerary-qa.spec.ts",
+        "test": "assistant shows a real schedule with a maximum-length activity name",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "itinerary-qa.spec.ts",
+        "test": "activity order survives drag, arrow controls, removal and reload",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "itinerary-qa.spec.ts",
+        "test": "export retries an unavailable itinerary and passes local times, notes and empty days to print",
+        "browser": "chromium",
+        "outcome": "failed"
+      }
+    ]
+  },
+  "ws-before": {
+    "stats": {
+      "startTime": "2026-12-14T08:08:16.261Z",
+      "duration": 44643.392,
+      "expected": 4,
+      "skipped": 0,
+      "unexpected": 4,
+      "flaky": 0
+    },
+    "nonPassing": [
+      {
+        "path": "workspace.spec.ts",
+        "test": "landing navigation, Kyoto sample, route ordering, later start and keyboard map",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "workspace.spec.ts",
+        "test": "G \u00b7 tab and account changes, edit guards, cancel and delete only one trip",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "workspace.spec.ts",
+        "test": "accepts Japanese trip names within the form's character limit",
+        "browser": "chromium",
+        "outcome": "failed"
+      },
+      {
+        "path": "workspace.spec.ts",
+        "test": "slow dashboard, rejected session and offline retry preserve the trip",
+        "browser": "chromium",
+        "outcome": "failed"
+      }
+    ]
+  },
+  "a11y-before": {
+    "stats": {
+      "startTime": "2026-12-14T08:10:38.656Z",
+      "duration": 38670.368,
+      "expected": 2,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "nonPassing": [
+      {
+        "path": "accessibility.spec.ts",
+        "test": "keyboard opens and dismisses a dialog, restores focus at 200% reflow",
+        "browser": "chromium",
+        "outcome": "failed"
+      }
+    ]
+  },
+  "compat": {
+    "stats": {
+      "startTime": "2026-12-14T08:06:17.161Z",
+      "duration": 152187.444,
+      "expected": 74,
+      "skipped": 0,
+      "unexpected": 2,
+      "flaky": 0
+    },
+    "nonPassing": [
+      {
+        "path": "planner-location.spec.ts",
+        "test": "declining location preserves a typed city and allows retry after granting access",
+        "browser": "webkit",
+        "outcome": "failed"
+      },
+      {
+        "path": "san-diego.spec.ts",
+        "test": "schedule five San Diego venues directly from discovery",
+        "browser": "firefox",
+        "outcome": "timedOut"
+      }
+    ]
+  },
+  "recovery-before": {
+    "stats": {
+      "startTime": "2026-12-14T08:22:12.337Z",
+      "duration": 20904.875,
+      "expected": 2,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "nonPassing": [
+      {
+        "path": "recovery.spec.ts",
+        "test": "dashboard chat returns keyboard focus when closing a saved trip or dismissing general help",
+        "browser": "chromium",
+        "outcome": "failed"
+      }
+    ]
+  },
+  "gallery-before": {
+    "stats": {
+      "startTime": "2026-12-14T08:19:22.724Z",
+      "duration": 11249.557,
+      "expected": 0,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "nonPassing": [
+      {
+        "path": "workspace.spec.ts",
+        "test": "gallery changes its caption with the image and honors reduced motion",
+        "browser": "chromium",
+        "outcome": "failed"
+      }
+    ]
+  },
+  "verified": {
+    "stats": {
+      "startTime": "2026-12-14T08:25:59.051Z",
+      "duration": 309222.75,
+      "expected": 284,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "nonPassing": [
+      {
+        "path": "performance.spec.ts",
+        "test": "51 trips, pagination, 30 days and 120 activities",
+        "browser": "chromium",
+        "outcome": "failed"
+      }
+    ],
+    "selectedTraceRequests": [
+      {
+        "at": "2026-12-14T08:27:03.669Z",
+        "path": "/api/v1/trips?offset=0",
+        "status": -1,
+        "elapsedMs": 22.453999999997905,
+        "bodyBytes": -1
+      },
+      {
+        "at": "2026-12-14T08:27:03.670Z",
+        "path": "/api/v1/trips?offset=0",
+        "status": 200,
+        "elapsedMs": 10.735,
+        "bodyBytes": 9814
+      },
+      {
+        "at": "2026-12-14T08:27:03.765Z",
+        "path": "/api/v1/trips?offset=50",
+        "status": 200,
+        "elapsedMs": 3.5860000000000003,
+        "bodyBytes": 212
+      },
+      {
+        "at": "2026-12-14T08:27:03.830Z",
+        "path": "/api/v1/trips?offset=0",
+        "status": 200,
+        "elapsedMs": 4.104,
+        "bodyBytes": 9814
+      },
+      {
+        "at": "2026-12-14T08:27:03.899Z",
+        "path": "/api/v1/trips?offset=50",
+        "status": 200,
+        "elapsedMs": 3.679,
+        "bodyBytes": 212
+      },
+      {
+        "at": "2026-12-14T08:27:03.922Z",
+        "path": "/api/v1/trips?offset=0",
+        "status": 200,
+        "elapsedMs": 4.295,
+        "bodyBytes": 9814
+      }
+    ]
+  },
+  "page-before": {
+    "stats": {
+      "startTime": "2026-12-14T08:28:01.018Z",
+      "duration": 5917.816,
+      "expected": 0,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "nonPassing": [
+      {
+        "path": "workspace.spec.ts",
+        "test": "the initial search debounce cannot reverse a rapid page change",
+        "browser": "chromium",
+        "outcome": "failed"
+      }
+    ]
+  },
+  "page-after": {
+    "stats": {
+      "startTime": "2026-12-14T08:28:21.366Z",
+      "duration": 14099.842999999999,
+      "expected": 8,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "nonPassing": []
+  },
+  "recovery-after": {
+    "stats": {
+      "startTime": "2026-12-14T08:22:51.232Z",
+      "duration": 19354.486,
+      "expected": 9,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "nonPassing": []
+  },
+  "mobile-before": {
+    "stats": {
+      "startTime": "2026-12-14T08:36:19.064Z",
+      "duration": 1813.1190000000001,
+      "expected": 0,
+      "skipped": 0,
+      "unexpected": 1,
+      "flaky": 0
+    },
+    "nonPassing": [
+      {
+        "path": "mobile-dock.spec.ts",
+        "test": "mobile chat stays in navigation and each day label fits its button",
+        "browser": "chromium",
+        "outcome": "failed"
+      }
+    ]
+  },
+  "mobile-after": {
+    "stats": {
+      "startTime": "2026-12-14T08:37:17.760Z",
+      "duration": 3942.2409999999995,
+      "expected": 3,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "nonPassing": []
+  },
+  "pre-mobile": {
+    "stats": {
+      "startTime": "2026-12-14T08:32:38.413Z",
+      "duration": 273233.761,
+      "expected": 291,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "nonPassing": []
+  },
+  "profile": {
+    "selectedTraceRequests": [
+      {
+        "at": "2026-12-14T08:17:51.451Z",
+        "path": "/travel/kyoto-1600.webp",
+        "status": 200,
+        "elapsedMs": 8849.258,
+        "bodyBytes": 293734
+      },
+      {
+        "at": "2026-12-14T08:17:52.128Z",
+        "path": "/travel/paris.webp",
+        "status": 200,
+        "elapsedMs": 11877.298,
+        "bodyBytes": 240586
+      },
+      {
+        "at": "2026-12-14T08:17:52.128Z",
+        "path": "/travel/bali.webp",
+        "status": 200,
+        "elapsedMs": 12399.467999999999,
+        "bodyBytes": 263116
+      },
+      {
+        "at": "2026-12-14T08:17:52.128Z",
+        "path": "/travel/santorini.webp",
+        "status": 200,
+        "elapsedMs": 14496.447,
+        "bodyBytes": 377188
+      },
+      {
+        "at": "2026-12-14T08:17:52.128Z",
+        "path": "/travel/new-york.webp",
+        "status": 200,
+        "elapsedMs": 15449.897,
+        "bodyBytes": 344196
+      },
+      {
+        "at": "2026-12-14T08:17:52.128Z",
+        "path": "/travel/manarola.webp",
+        "status": 200,
+        "elapsedMs": 14516.027,
+        "bodyBytes": 566926
+      }
+    ]
+  }
+}

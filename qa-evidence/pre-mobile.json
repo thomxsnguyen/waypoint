@@ -1,0 +1,4496 @@
+{
+  "run": "pre-mobile",
+  "stats": {
+    "startTime": "2026-12-14T08:32:38.413Z",
+    "duration": 273233.761,
+    "expected": 291,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "byBrowser": {
+    "chromium": {
+      "passed": 99
+    },
+    "firefox": {
+      "passed": 96
+    },
+    "webkit": {
+      "passed": 96
+    }
+  },
+  "diagnostics": {
+    "chromium": {
+      "errors": 0,
+      "consoleErrors": 29,
+      "network": 854,
+      "aborts": 822
+    },
+    "firefox": {
+      "errors": 0,
+      "consoleErrors": 2,
+      "network": 199,
+      "aborts": 167
+    },
+    "webkit": {
+      "errors": 0,
+      "consoleErrors": 25,
+      "network": 788,
+      "aborts": 756
+    }
+  },
+  "cases": [
+    {
+      "scenario": "accessibility.spec.ts › nine viewport widths · layout, reachability, dialog and navigation",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 7312
+    },
+    {
+      "scenario": "accessibility.spec.ts › axe WCAG A and AA · eight screens and overlays",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 6353
+    },
+    {
+      "scenario": "accessibility.spec.ts › keyboard opens and dismisses a dialog, restores focus at 200% reflow",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 839
+    },
+    {
+      "scenario": "accessibility.spec.ts › nine viewport widths · layout, reachability, dialog and navigation",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 7124
+    },
+    {
+      "scenario": "accessibility.spec.ts › axe WCAG A and AA · eight screens and overlays",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 7244
+    },
+    {
+      "scenario": "accessibility.spec.ts › keyboard opens and dismisses a dialog, restores focus at 200% reflow",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 620
+    },
+    {
+      "scenario": "accessibility.spec.ts › nine viewport widths · layout, reachability, dialog and navigation",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 6211
+    },
+    {
+      "scenario": "accessibility.spec.ts › axe WCAG A and AA · eight screens and overlays",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 6710
+    },
+    {
+      "scenario": "accessibility.spec.ts › keyboard opens and dismisses a dialog, restores focus at 200% reflow",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 758
+    },
+    {
+      "scenario": "ai-intake.spec.ts › planner keeps a draft through a slow request, repeated Enter, error and reload",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3481
+    },
+    {
+      "scenario": "ai-intake.spec.ts › B · undecided traveler keeps a stated budget and one week when switching destinations",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3268
+    },
+    {
+      "scenario": "ai-intake.spec.ts › A · Tokyo review cannot proceed if storage is unavailable",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3185
+    },
+    {
+      "scenario": "ai-intake.spec.ts › guest assistant gives export help and directs planning to sign in",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 406
+    },
+    {
+      "scenario": "ai-intake.spec.ts › dashboard assistant retries an existing trip and reads its empty schedule",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1835
+    },
+    {
+      "scenario": "ai-intake.spec.ts › dashboard assistant waits for approval, resumes only missing days, persists each saved stop once",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2430
+    },
+    {
+      "scenario": "ai-intake.spec.ts › day assistant guides unsupported changes without inventing a replacement or mutating the wrong day",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2150
+    },
+    {
+      "scenario": "ai-intake.spec.ts › planner keeps a draft through a slow request, repeated Enter, error and reload",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3370
+    },
+    {
+      "scenario": "ai-intake.spec.ts › B · undecided traveler keeps a stated budget and one week when switching destinations",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3526
+    },
+    {
+      "scenario": "ai-intake.spec.ts › A · Tokyo review cannot proceed if storage is unavailable",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3668
+    },
+    {
+      "scenario": "ai-intake.spec.ts › guest assistant gives export help and directs planning to sign in",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 675
+    },
+    {
+      "scenario": "ai-intake.spec.ts › dashboard assistant retries an existing trip and reads its empty schedule",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1972
+    },
+    {
+      "scenario": "ai-intake.spec.ts › dashboard assistant waits for approval, resumes only missing days, persists each saved stop once",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2564
+    },
+    {
+      "scenario": "ai-intake.spec.ts › day assistant guides unsupported changes without inventing a replacement or mutating the wrong day",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2119
+    },
+    {
+      "scenario": "ai-intake.spec.ts › planner keeps a draft through a slow request, repeated Enter, error and reload",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 3253
+    },
+    {
+      "scenario": "ai-intake.spec.ts › B · undecided traveler keeps a stated budget and one week when switching destinations",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 3030
+    },
+    {
+      "scenario": "ai-intake.spec.ts › A · Tokyo review cannot proceed if storage is unavailable",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 3647
+    },
+    {
+      "scenario": "ai-intake.spec.ts › guest assistant gives export help and directs planning to sign in",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 554
+    },
+    {
+      "scenario": "ai-intake.spec.ts › dashboard assistant retries an existing trip and reads its empty schedule",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1919
+    },
+    {
+      "scenario": "ai-intake.spec.ts › dashboard assistant waits for approval, resumes only missing days, persists each saved stop once",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2012
+    },
+    {
+      "scenario": "ai-intake.spec.ts › day assistant guides unsupported changes without inventing a replacement or mutating the wrong day",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1526
+    },
+    {
+      "scenario": "background-jobs.spec.ts › legacy jobs links return to the trip overview",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1403
+    },
+    {
+      "scenario": "background-jobs.spec.ts › legacy jobs links return to the trip overview",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 851
+    },
+    {
+      "scenario": "background-jobs.spec.ts › legacy jobs links return to the trip overview",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 635
+    },
+    {
+      "scenario": "booking-layout.spec.ts › booking details keep the stay and actions readable at narrow widths",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1150
+    },
+    {
+      "scenario": "booking-layout.spec.ts › booking details keep the stay and actions readable at narrow widths",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1542
+    },
+    {
+      "scenario": "booking-layout.spec.ts › booking details keep the stay and actions readable at narrow widths",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1169
+    },
+    {
+      "scenario": "booking-qa.spec.ts › group C and fixed bookings D | six friends save confirmations in date order",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 4684
+    },
+    {
+      "scenario": "booking-qa.spec.ts › budget C | cents, invalid entries, canceled edits, category totals and overage",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 4288
+    },
+    {
+      "scenario": "booking-qa.spec.ts › concurrent edits | stale tab keeps draft and preserves first writer",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2804
+    },
+    {
+      "scenario": "booking-qa.spec.ts › recovery | delayed organizer, required fields, repeated save and retry",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2415
+    },
+    {
+      "scenario": "booking-qa.spec.ts › international H | accept a Japanese booking label within the form limit",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1583
+    },
+    {
+      "scenario": "booking-qa.spec.ts › international H | year-end stay, map, copy fallback, reload and stale links",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3391
+    },
+    {
+      "scenario": "booking-qa.spec.ts › ideas | mocked model unavailable, delayed, retried and disabled",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2200
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | mock consent, cancellation, correction, selected import and refresh",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2816
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail H | impossible dates stay pending and valid leap day survives",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2166
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | matching codes at different hotel providers stay separate",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1838
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail H | year on a cross-month range belongs to the departure",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1879
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | review survives another tab and ambiguous refresh keeps original",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3719
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | unavailable identity script offers recovery without saving",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 902
+    },
+    {
+      "scenario": "booking-qa.spec.ts › group C and fixed bookings D | six friends save confirmations in date order",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 4476
+    },
+    {
+      "scenario": "booking-qa.spec.ts › budget C | cents, invalid entries, canceled edits, category totals and overage",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 5171
+    },
+    {
+      "scenario": "booking-qa.spec.ts › concurrent edits | stale tab keeps draft and preserves first writer",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3641
+    },
+    {
+      "scenario": "booking-qa.spec.ts › recovery | delayed organizer, required fields, repeated save and retry",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2675
+    },
+    {
+      "scenario": "booking-qa.spec.ts › international H | accept a Japanese booking label within the form limit",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2995
+    },
+    {
+      "scenario": "booking-qa.spec.ts › international H | year-end stay, map, copy fallback, reload and stale links",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 4518
+    },
+    {
+      "scenario": "booking-qa.spec.ts › ideas | mocked model unavailable, delayed, retried and disabled",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2494
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | mock consent, cancellation, correction, selected import and refresh",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3595
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail H | impossible dates stay pending and valid leap day survives",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2455
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | matching codes at different hotel providers stay separate",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2124
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail H | year on a cross-month range belongs to the departure",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1934
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | review survives another tab and ambiguous refresh keeps original",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3667
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | unavailable identity script offers recovery without saving",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1400
+    },
+    {
+      "scenario": "booking-qa.spec.ts › group C and fixed bookings D | six friends save confirmations in date order",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 4225
+    },
+    {
+      "scenario": "booking-qa.spec.ts › budget C | cents, invalid entries, canceled edits, category totals and overage",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 4363
+    },
+    {
+      "scenario": "booking-qa.spec.ts › concurrent edits | stale tab keeps draft and preserves first writer",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2199
+    },
+    {
+      "scenario": "booking-qa.spec.ts › recovery | delayed organizer, required fields, repeated save and retry",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2158
+    },
+    {
+      "scenario": "booking-qa.spec.ts › international H | accept a Japanese booking label within the form limit",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1626
+    },
+    {
+      "scenario": "booking-qa.spec.ts › international H | year-end stay, map, copy fallback, reload and stale links",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 3729
+    },
+    {
+      "scenario": "booking-qa.spec.ts › ideas | mocked model unavailable, delayed, retried and disabled",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1351
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | mock consent, cancellation, correction, selected import and refresh",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2364
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail H | impossible dates stay pending and valid leap day survives",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1846
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | matching codes at different hotel providers stay separate",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1808
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail H | year on a cross-month range belongs to the departure",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1935
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | review survives another tab and ambiguous refresh keeps original",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 3971
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | unavailable identity script offers recovery without saving",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1025
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › F · a one-day last-minute trip survives closing the tab and signing back in",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 4122
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › refresh during generation resumes unfinished days without duplicating saved stops",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3832
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › a lost trip-create response can be retried without a second trip",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 4498
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › F · a one-day last-minute trip survives closing the tab and signing back in",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 4956
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › refresh during generation resumes unfinished days without duplicating saved stops",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 4431
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › a lost trip-create response can be retried without a second trip",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 4869
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › F · a one-day last-minute trip survives closing the tab and signing back in",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 4671
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › refresh during generation resumes unfinished days without duplicating saved stops",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 4254
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › a lost trip-create response can be retried without a second trip",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 4816
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › A · desktop › lazy traveler plans five days, checks the last day and returns to a saved trip",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 4210
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › A · desktop › lazy traveler plans five days, checks the last day and returns to a saved trip",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 4716
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › A · desktop › lazy traveler plans five days, checks the last day and returns to a saved trip",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 4797
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › I · touch only › lazy traveler plans five days, checks the last day and returns to a saved trip",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 4774
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › I · touch only › lazy traveler plans five days, checks the last day and returns to a saved trip",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 4612
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › I · touch only › lazy traveler plans five days, checks the last day and returns to a saved trip",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 4903
+    },
+    {
+      "scenario": "failures.spec.ts › provider outages preserve editable activities and date changes refresh days",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 4914
+    },
+    {
+      "scenario": "failures.spec.ts › provider outages preserve editable activities and date changes refresh days",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 5798
+    },
+    {
+      "scenario": "failures.spec.ts › provider outages preserve editable activities and date changes refresh days",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 4809
+    },
+    {
+      "scenario": "gmail.spec.ts › Gmail failures distinguish disabled API and missing consent without displaying raw errors",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1139
+    },
+    {
+      "scenario": "gmail.spec.ts › only reviewed Gmail bookings persist and repeat imports skip saved messages",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1929
+    },
+    {
+      "scenario": "gmail.spec.ts › one search finds distinct bookings after 30 messages and an empty page",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1312
+    },
+    {
+      "scenario": "gmail.spec.ts › stay search accepts missing dates, automatically pages older results and supports direct lookup",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1511
+    },
+    {
+      "scenario": "gmail.spec.ts › Stays recognizes specialist and rewards bookings without treating every portal email as lodging",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3076
+    },
+    {
+      "scenario": "gmail.spec.ts › a stay provider suggestion narrows Gmail search and keeps booking filters",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1221
+    },
+    {
+      "scenario": "gmail.spec.ts › travel keywords in marketing and unrelated messages do not qualify as bookings",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1290
+    },
+    {
+      "scenario": "gmail.spec.ts › group confirmations automatically, ignore review requests and skip saved references",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1961
+    },
+    {
+      "scenario": "gmail.spec.ts › six Airbnb replies with a yearless range form one booking across pages",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2652
+    },
+    {
+      "scenario": "gmail.spec.ts › autofill uses the confirmation body over a reply's estimated year",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2490
+    },
+    {
+      "scenario": "gmail.spec.ts › a stay with both dates in the email body survives a generic subject",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1111
+    },
+    {
+      "scenario": "gmail.spec.ts › keeps earlier bookings when a later Gmail page is stopped",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1219
+    },
+    {
+      "scenario": "gmail.spec.ts › keeps earlier bookings when a later Gmail page fails",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1196
+    },
+    {
+      "scenario": "gmail.spec.ts › Gmail failures distinguish disabled API and missing consent without displaying raw errors",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1335
+    },
+    {
+      "scenario": "gmail.spec.ts › only reviewed Gmail bookings persist and repeat imports skip saved messages",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2576
+    },
+    {
+      "scenario": "gmail.spec.ts › one search finds distinct bookings after 30 messages and an empty page",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1654
+    },
+    {
+      "scenario": "gmail.spec.ts › stay search accepts missing dates, automatically pages older results and supports direct lookup",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1700
+    },
+    {
+      "scenario": "gmail.spec.ts › Stays recognizes specialist and rewards bookings without treating every portal email as lodging",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2077
+    },
+    {
+      "scenario": "gmail.spec.ts › a stay provider suggestion narrows Gmail search and keeps booking filters",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1341
+    },
+    {
+      "scenario": "gmail.spec.ts › travel keywords in marketing and unrelated messages do not qualify as bookings",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1526
+    },
+    {
+      "scenario": "gmail.spec.ts › group confirmations automatically, ignore review requests and skip saved references",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2154
+    },
+    {
+      "scenario": "gmail.spec.ts › six Airbnb replies with a yearless range form one booking across pages",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 4505
+    },
+    {
+      "scenario": "gmail.spec.ts › autofill uses the confirmation body over a reply's estimated year",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3844
+    },
+    {
+      "scenario": "gmail.spec.ts › a stay with both dates in the email body survives a generic subject",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1491
+    },
+    {
+      "scenario": "gmail.spec.ts › keeps earlier bookings when a later Gmail page is stopped",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1622
+    },
+    {
+      "scenario": "gmail.spec.ts › keeps earlier bookings when a later Gmail page fails",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1583
+    },
+    {
+      "scenario": "gmail.spec.ts › Gmail failures distinguish disabled API and missing consent without displaying raw errors",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1256
+    },
+    {
+      "scenario": "gmail.spec.ts › only reviewed Gmail bookings persist and repeat imports skip saved messages",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1931
+    },
+    {
+      "scenario": "gmail.spec.ts › one search finds distinct bookings after 30 messages and an empty page",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1262
+    },
+    {
+      "scenario": "gmail.spec.ts › stay search accepts missing dates, automatically pages older results and supports direct lookup",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1279
+    },
+    {
+      "scenario": "gmail.spec.ts › Stays recognizes specialist and rewards bookings without treating every portal email as lodging",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1866
+    },
+    {
+      "scenario": "gmail.spec.ts › a stay provider suggestion narrows Gmail search and keeps booking filters",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1185
+    },
+    {
+      "scenario": "gmail.spec.ts › travel keywords in marketing and unrelated messages do not qualify as bookings",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1334
+    },
+    {
+      "scenario": "gmail.spec.ts › group confirmations automatically, ignore review requests and skip saved references",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1448
+    },
+    {
+      "scenario": "gmail.spec.ts › six Airbnb replies with a yearless range form one booking across pages",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2871
+    },
+    {
+      "scenario": "gmail.spec.ts › autofill uses the confirmation body over a reply's estimated year",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2126
+    },
+    {
+      "scenario": "gmail.spec.ts › a stay with both dates in the email body survives a generic subject",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1159
+    },
+    {
+      "scenario": "gmail.spec.ts › keeps earlier bookings when a later Gmail page is stopped",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1168
+    },
+    {
+      "scenario": "gmail.spec.ts › keeps earlier bookings when a later Gmail page fails",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1339
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant rejects a timing preview after a stop moves to another day in a second tab",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2258
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant shows a real schedule with a maximum-length activity name",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2418
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant recovers an offline draft, confirms once, undoes and redoes a real timing change",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3717
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › concurrency protects a manual edit in another tab and leaves the rejected draft available",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3013
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › activity dialog cancels, validates, handles a double click, and saves an overnight change on another day",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2100
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › activity order survives drag, arrow controls, removal and reload",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2603
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › export retries an unavailable itinerary and passes local times, notes and empty days to print",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1913
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery chooses a trip from Explore or Saved places and redirects old links",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2149
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery retries a failed chooser and pages through 51 synthetic trips",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 836
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery switches destinations, cancels a slow query and filters the latest results",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3873
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery keeps attribution, links and notes usable when a photo fails",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3195
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › map retries a script outage and skips stops without coordinates when showing an incomplete route",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2803
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant replaces one visit only after confirmation, then adds a second stop without losing a scheduled dinner",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2337
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant rejects a stale replacement without deleting an updated visit or creating the proposed place",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1546
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › activity save in flight cannot close a newer draft after the first dialog is dismissed",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1157
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery keeps the schedule usable while the map loads and makes slow place saves visible",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2169
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant gives a read-only café suggestion and discards an unconfirmed preview on a new question",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1349
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant rejects a timing preview after a stop moves to another day in a second tab",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2998
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant shows a real schedule with a maximum-length activity name",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2259
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant recovers an offline draft, confirms once, undoes and redoes a real timing change",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 4090
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › concurrency protects a manual edit in another tab and leaves the rejected draft available",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2823
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › activity dialog cancels, validates, handles a double click, and saves an overnight change on another day",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3439
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › activity order survives drag, arrow controls, removal and reload",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 4725
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › export retries an unavailable itinerary and passes local times, notes and empty days to print",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2263
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery chooses a trip from Explore or Saved places and redirects old links",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2479
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery retries a failed chooser and pages through 51 synthetic trips",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1309
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery switches destinations, cancels a slow query and filters the latest results",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 4261
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery keeps attribution, links and notes usable when a photo fails",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3769
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › map retries a script outage and skips stops without coordinates when showing an incomplete route",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3631
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant replaces one visit only after confirmation, then adds a second stop without losing a scheduled dinner",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 4461
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant rejects a stale replacement without deleting an updated visit or creating the proposed place",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3483
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › activity save in flight cannot close a newer draft after the first dialog is dismissed",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1625
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery keeps the schedule usable while the map loads and makes slow place saves visible",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2565
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant gives a read-only café suggestion and discards an unconfirmed preview on a new question",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1738
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant rejects a timing preview after a stop moves to another day in a second tab",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2276
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant shows a real schedule with a maximum-length activity name",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1665
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant recovers an offline draft, confirms once, undoes and redoes a real timing change",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2949
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › concurrency protects a manual edit in another tab and leaves the rejected draft available",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2046
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › activity dialog cancels, validates, handles a double click, and saves an overnight change on another day",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2162
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › activity order survives drag, arrow controls, removal and reload",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2632
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › export retries an unavailable itinerary and passes local times, notes and empty days to print",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1478
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery chooses a trip from Explore or Saved places and redirects old links",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2151
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery retries a failed chooser and pages through 51 synthetic trips",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 923
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery switches destinations, cancels a slow query and filters the latest results",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 3831
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery keeps attribution, links and notes usable when a photo fails",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2828
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › map retries a script outage and skips stops without coordinates when showing an incomplete route",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 3196
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant replaces one visit only after confirmation, then adds a second stop without losing a scheduled dinner",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2723
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant rejects a stale replacement without deleting an updated visit or creating the proposed place",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1918
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › activity save in flight cannot close a newer draft after the first dialog is dismissed",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1168
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery keeps the schedule usable while the map loads and makes slow place saves visible",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2434
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › assistant gives a read-only café suggestion and discards an unconfirmed preview on a new question",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1403
+    },
+    {
+      "scenario": "journey.spec.ts › persistent multi-day itinerary, marker selection, ownership, and deletion",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 6850
+    },
+    {
+      "scenario": "journey.spec.ts › New trip asks one question at a time",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2917
+    },
+    {
+      "scenario": "journey.spec.ts › activities can be added and renamed without saved places",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1507
+    },
+    {
+      "scenario": "journey.spec.ts › persistent multi-day itinerary, marker selection, ownership, and deletion",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 8854
+    },
+    {
+      "scenario": "journey.spec.ts › New trip asks one question at a time",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3041
+    },
+    {
+      "scenario": "journey.spec.ts › activities can be added and renamed without saved places",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2526
+    },
+    {
+      "scenario": "journey.spec.ts › persistent multi-day itinerary, marker selection, ownership, and deletion",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 6908
+    },
+    {
+      "scenario": "journey.spec.ts › New trip asks one question at a time",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2882
+    },
+    {
+      "scenario": "journey.spec.ts › activities can be added and renamed without saved places",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1575
+    },
+    {
+      "scenario": "organizer.spec.ts › reservations stay with their trip and removing a sorted row removes the right booking",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3637
+    },
+    {
+      "scenario": "organizer.spec.ts › organizer persists across reload, searches the trip destination and exports the itinerary",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3308
+    },
+    {
+      "scenario": "organizer.spec.ts › reservations stay with their trip and removing a sorted row removes the right booking",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 4150
+    },
+    {
+      "scenario": "organizer.spec.ts › organizer persists across reload, searches the trip destination and exports the itinerary",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 4907
+    },
+    {
+      "scenario": "organizer.spec.ts › reservations stay with their trip and removing a sorted row removes the right booking",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 3853
+    },
+    {
+      "scenario": "organizer.spec.ts › organizer persists across reload, searches the trip destination and exports the itinerary",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 3511
+    },
+    {
+      "scenario": "performance.spec.ts › normal link, repeated loads and edits",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3116
+    },
+    {
+      "scenario": "performance.spec.ts › slow link with 4x CPU slowdown",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 15748
+    },
+    {
+      "scenario": "performance.spec.ts › 51 trips, pagination, 30 days and 120 activities",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1669
+    },
+    {
+      "scenario": "planner-location.spec.ts › Plan near me uses the nearest city even when another city shares its name",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2868
+    },
+    {
+      "scenario": "planner-location.spec.ts › location is opt-in and only the reviewed departure city reaches the planner",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2772
+    },
+    {
+      "scenario": "planner-location.spec.ts › declining location preserves a typed city and allows retry after granting access",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2854
+    },
+    {
+      "scenario": "planner-location.spec.ts › a late position cannot overwrite a manual edit",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2692
+    },
+    {
+      "scenario": "planner-location.spec.ts › unreliable or remote positions leave manual entry available",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3717
+    },
+    {
+      "scenario": "planner-location.spec.ts › Plan near me uses the nearest city even when another city shares its name",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3105
+    },
+    {
+      "scenario": "planner-location.spec.ts › location is opt-in and only the reviewed departure city reaches the planner",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3134
+    },
+    {
+      "scenario": "planner-location.spec.ts › declining location preserves a typed city and allows retry after granting access",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3506
+    },
+    {
+      "scenario": "planner-location.spec.ts › a late position cannot overwrite a manual edit",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2855
+    },
+    {
+      "scenario": "planner-location.spec.ts › unreliable or remote positions leave manual entry available",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2788
+    },
+    {
+      "scenario": "planner-location.spec.ts › Plan near me uses the nearest city even when another city shares its name",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2985
+    },
+    {
+      "scenario": "planner-location.spec.ts › location is opt-in and only the reviewed departure city reaches the planner",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2801
+    },
+    {
+      "scenario": "planner-location.spec.ts › declining location preserves a typed city and allows retry after granting access",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 3179
+    },
+    {
+      "scenario": "planner-location.spec.ts › a late position cannot overwrite a manual edit",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2829
+    },
+    {
+      "scenario": "planner-location.spec.ts › unreliable or remote positions leave manual entry available",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 3049
+    },
+    {
+      "scenario": "planner.spec.ts › destination suggestions preserve the rest of an answer",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 108
+    },
+    {
+      "scenario": "planner.spec.ts › Mammoth offers Mammoth Lakes before sending anything to the planner",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3610
+    },
+    {
+      "scenario": "planner.spec.ts › a partial name offers several matches and preserves trip details",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3635
+    },
+    {
+      "scenario": "planner.spec.ts › an unresolved destination asks for clarification and keeps the reply editable",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2685
+    },
+    {
+      "scenario": "planner.spec.ts › the traveler confirms the correction before sending and subsequent questions skip spelling prompts",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2683
+    },
+    {
+      "scenario": "planner.spec.ts › on mobile the traveler can edit a suggestion or keep the original spelling",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3606
+    },
+    {
+      "scenario": "planner.spec.ts › missing city data does not prevent answering the destination question",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 2569
+    },
+    {
+      "scenario": "planner.spec.ts › destination suggestions preserve the rest of an answer",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 232
+    },
+    {
+      "scenario": "planner.spec.ts › Mammoth offers Mammoth Lakes before sending anything to the planner",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3965
+    },
+    {
+      "scenario": "planner.spec.ts › a partial name offers several matches and preserves trip details",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3681
+    },
+    {
+      "scenario": "planner.spec.ts › an unresolved destination asks for clarification and keeps the reply editable",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2943
+    },
+    {
+      "scenario": "planner.spec.ts › the traveler confirms the correction before sending and subsequent questions skip spelling prompts",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2793
+    },
+    {
+      "scenario": "planner.spec.ts › on mobile the traveler can edit a suggestion or keep the original spelling",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3641
+    },
+    {
+      "scenario": "planner.spec.ts › missing city data does not prevent answering the destination question",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2856
+    },
+    {
+      "scenario": "planner.spec.ts › destination suggestions preserve the rest of an answer",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 203
+    },
+    {
+      "scenario": "planner.spec.ts › Mammoth offers Mammoth Lakes before sending anything to the planner",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 3621
+    },
+    {
+      "scenario": "planner.spec.ts › a partial name offers several matches and preserves trip details",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 3676
+    },
+    {
+      "scenario": "planner.spec.ts › an unresolved destination asks for clarification and keeps the reply editable",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2779
+    },
+    {
+      "scenario": "planner.spec.ts › the traveler confirms the correction before sending and subsequent questions skip spelling prompts",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2569
+    },
+    {
+      "scenario": "planner.spec.ts › on mobile the traveler can edit a suggestion or keep the original spelling",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 3424
+    },
+    {
+      "scenario": "planner.spec.ts › missing city data does not prevent answering the destination question",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2854
+    },
+    {
+      "scenario": "recovery.spec.ts › a bookmarked generator without a draft returns to planning",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 3622
+    },
+    {
+      "scenario": "recovery.spec.ts › view a partially saved trip after generation fails",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1496
+    },
+    {
+      "scenario": "recovery.spec.ts › dashboard chat returns keyboard focus when closing a saved trip or dismissing general help",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 791
+    },
+    {
+      "scenario": "recovery.spec.ts › a bookmarked generator without a draft returns to planning",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 3640
+    },
+    {
+      "scenario": "recovery.spec.ts › view a partially saved trip after generation fails",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1639
+    },
+    {
+      "scenario": "recovery.spec.ts › dashboard chat returns keyboard focus when closing a saved trip or dismissing general help",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 898
+    },
+    {
+      "scenario": "recovery.spec.ts › a bookmarked generator without a draft returns to planning",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 3726
+    },
+    {
+      "scenario": "recovery.spec.ts › view a partially saved trip after generation fails",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2170
+    },
+    {
+      "scenario": "recovery.spec.ts › dashboard chat returns keyboard focus when closing a saved trip or dismissing general help",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 892
+    },
+    {
+      "scenario": "san-diego.spec.ts › schedule five San Diego venues directly from discovery",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 7674
+    },
+    {
+      "scenario": "san-diego.spec.ts › schedule five San Diego venues directly from discovery",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 7838
+    },
+    {
+      "scenario": "san-diego.spec.ts › schedule five San Diego venues directly from discovery",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 7219
+    },
+    {
+      "scenario": "stay-providers.spec.ts › each stay directory domain has a unique sender and a searchable name",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 148
+    },
+    {
+      "scenario": "stay-providers.spec.ts › brand names are search hints and never grant access to arbitrary links",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 126
+    },
+    {
+      "scenario": "stay-providers.spec.ts › different providers can confirm different stays with the same subject and date",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 120
+    },
+    {
+      "scenario": "stay-providers.spec.ts › each stay directory domain has a unique sender and a searchable name",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 217
+    },
+    {
+      "scenario": "stay-providers.spec.ts › brand names are search hints and never grant access to arbitrary links",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 142
+    },
+    {
+      "scenario": "stay-providers.spec.ts › different providers can confirm different stays with the same subject and date",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 810
+    },
+    {
+      "scenario": "stay-providers.spec.ts › each stay directory domain has a unique sender and a searchable name",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 308
+    },
+    {
+      "scenario": "stay-providers.spec.ts › brand names are search hints and never grant access to arbitrary links",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 156
+    },
+    {
+      "scenario": "stay-providers.spec.ts › different providers can confirm different stays with the same subject and date",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 198
+    },
+    {
+      "scenario": "trip-chat.spec.ts › chat previews a day before saving",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 696
+    },
+    {
+      "scenario": "trip-chat.spec.ts › chat previews a day before saving",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1044
+    },
+    {
+      "scenario": "trip-chat.spec.ts › chat previews a day before saving",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 972
+    },
+    {
+      "scenario": "workspace.spec.ts › landing navigation, Kyoto sample, route ordering, later start and keyboard map",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1800
+    },
+    {
+      "scenario": "workspace.spec.ts › gallery changes its caption with the image and honors reduced motion",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 396
+    },
+    {
+      "scenario": "workspace.spec.ts › legal links include provider terms and a way back",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 439
+    },
+    {
+      "scenario": "workspace.spec.ts › first trip, New trip and returning from onboarding",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 5059
+    },
+    {
+      "scenario": "workspace.spec.ts › dashboard filters dates and drafts, cancels out-of-order searches and handles emoji",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1842
+    },
+    {
+      "scenario": "workspace.spec.ts › G · tab and account changes, edit guards, cancel and delete only one trip",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1994
+    },
+    {
+      "scenario": "workspace.spec.ts › accepts Japanese trip names within the form's character limit",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 578
+    },
+    {
+      "scenario": "workspace.spec.ts › slow dashboard, rejected session and offline retry preserve the trip",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 523
+    },
+    {
+      "scenario": "workspace.spec.ts › the initial search debounce cannot reverse a rapid page change",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 658
+    },
+    {
+      "scenario": "workspace.spec.ts › overview links open the selected day, discovery and main navigation",
+      "browser": "chromium",
+      "status": "passed",
+      "ms": 1387
+    },
+    {
+      "scenario": "workspace.spec.ts › landing navigation, Kyoto sample, route ordering, later start and keyboard map",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 731
+    },
+    {
+      "scenario": "workspace.spec.ts › gallery changes its caption with the image and honors reduced motion",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 508
+    },
+    {
+      "scenario": "workspace.spec.ts › legal links include provider terms and a way back",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 525
+    },
+    {
+      "scenario": "workspace.spec.ts › first trip, New trip and returning from onboarding",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 5255
+    },
+    {
+      "scenario": "workspace.spec.ts › dashboard filters dates and drafts, cancels out-of-order searches and handles emoji",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2090
+    },
+    {
+      "scenario": "workspace.spec.ts › G · tab and account changes, edit guards, cancel and delete only one trip",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2978
+    },
+    {
+      "scenario": "workspace.spec.ts › accepts Japanese trip names within the form's character limit",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 788
+    },
+    {
+      "scenario": "workspace.spec.ts › slow dashboard, rejected session and offline retry preserve the trip",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 624
+    },
+    {
+      "scenario": "workspace.spec.ts › the initial search debounce cannot reverse a rapid page change",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 1723
+    },
+    {
+      "scenario": "workspace.spec.ts › overview links open the selected day, discovery and main navigation",
+      "browser": "firefox",
+      "status": "passed",
+      "ms": 2101
+    },
+    {
+      "scenario": "workspace.spec.ts › landing navigation, Kyoto sample, route ordering, later start and keyboard map",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 905
+    },
+    {
+      "scenario": "workspace.spec.ts › gallery changes its caption with the image and honors reduced motion",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 429
+    },
+    {
+      "scenario": "workspace.spec.ts › legal links include provider terms and a way back",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 518
+    },
+    {
+      "scenario": "workspace.spec.ts › first trip, New trip and returning from onboarding",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 5230
+    },
+    {
+      "scenario": "workspace.spec.ts › dashboard filters dates and drafts, cancels out-of-order searches and handles emoji",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1927
+    },
+    {
+      "scenario": "workspace.spec.ts › G · tab and account changes, edit guards, cancel and delete only one trip",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 2134
+    },
+    {
+      "scenario": "workspace.spec.ts › accepts Japanese trip names within the form's character limit",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 611
+    },
+    {
+      "scenario": "workspace.spec.ts › slow dashboard, rejected session and offline retry preserve the trip",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 586
+    },
+    {
+      "scenario": "workspace.spec.ts › the initial search debounce cannot reverse a rapid page change",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 657
+    },
+    {
+      "scenario": "workspace.spec.ts › overview links open the selected day, discovery and main navigation",
+      "browser": "webkit",
+      "status": "passed",
+      "ms": 1142
+    }
+  ],
+  "measurements": [
+    {
+      "scenario": "accessibility.spec.ts › nine viewport widths · layout, reachability, dialog and navigation",
+      "browser": "chromium",
+      "metric": "layout",
+      "data": [
+        {
+          "name": "home",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "planner",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "dashboard",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "overview",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "edit",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "organizer",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "itinerary",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "chat",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        }
+      ]
+    },
+    {
+      "scenario": "accessibility.spec.ts › axe WCAG A and AA · eight screens and overlays",
+      "browser": "chromium",
+      "metric": "axe",
+      "data": {
+        "home": {
+          "passes": 25,
+          "incomplete": [
+            "color-contrast"
+          ],
+          "violations": []
+        },
+        "planner": {
+          "passes": 23,
+          "incomplete": [],
+          "violations": []
+        },
+        "dashboard": {
+          "passes": 23,
+          "incomplete": [
+            "color-contrast"
+          ],
+          "violations": []
+        },
+        "overview": {
+          "passes": 21,
+          "incomplete": [
+            "color-contrast"
+          ],
+          "violations": []
+        },
+        "edit": {
+          "passes": 19,
+          "incomplete": [
+            "label-content-name-mismatch"
+          ],
+          "violations": []
+        },
+        "organizer": {
+          "passes": 26,
+          "incomplete": [],
+          "violations": []
+        },
+        "itinerary": {
+          "passes": 23,
+          "incomplete": [
+            "aria-prohibited-attr"
+          ],
+          "violations": []
+        },
+        "chat": {
+          "passes": 23,
+          "incomplete": [
+            "aria-prohibited-attr",
+            "label-content-name-mismatch"
+          ],
+          "violations": []
+        }
+      }
+    },
+    {
+      "scenario": "accessibility.spec.ts › nine viewport widths · layout, reachability, dialog and navigation",
+      "browser": "firefox",
+      "metric": "layout",
+      "data": [
+        {
+          "name": "home",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "planner",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "dashboard",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "overview",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "edit",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "organizer",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "itinerary",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "chat",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        }
+      ]
+    },
+    {
+      "scenario": "accessibility.spec.ts › axe WCAG A and AA · eight screens and overlays",
+      "browser": "firefox",
+      "metric": "axe",
+      "data": {
+        "home": {
+          "passes": 25,
+          "incomplete": [
+            "color-contrast"
+          ],
+          "violations": []
+        },
+        "planner": {
+          "passes": 23,
+          "incomplete": [],
+          "violations": []
+        },
+        "dashboard": {
+          "passes": 23,
+          "incomplete": [
+            "color-contrast"
+          ],
+          "violations": []
+        },
+        "overview": {
+          "passes": 21,
+          "incomplete": [
+            "color-contrast"
+          ],
+          "violations": []
+        },
+        "edit": {
+          "passes": 19,
+          "incomplete": [
+            "label-content-name-mismatch"
+          ],
+          "violations": []
+        },
+        "organizer": {
+          "passes": 26,
+          "incomplete": [],
+          "violations": []
+        },
+        "itinerary": {
+          "passes": 23,
+          "incomplete": [
+            "aria-prohibited-attr"
+          ],
+          "violations": []
+        },
+        "chat": {
+          "passes": 23,
+          "incomplete": [
+            "aria-prohibited-attr",
+            "label-content-name-mismatch"
+          ],
+          "violations": []
+        }
+      }
+    },
+    {
+      "scenario": "accessibility.spec.ts › nine viewport widths · layout, reachability, dialog and navigation",
+      "browser": "webkit",
+      "metric": "layout",
+      "data": [
+        {
+          "name": "home",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "home",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "planner",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "planner",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 5
+        },
+        {
+          "name": "dashboard",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "dashboard",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 10
+        },
+        {
+          "name": "overview",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "overview",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 22
+        },
+        {
+          "name": "edit",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "edit",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 32
+        },
+        {
+          "name": "organizer",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "organizer",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 19
+        },
+        {
+          "name": "itinerary",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "itinerary",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 24
+        },
+        {
+          "name": "chat",
+          "width": 320,
+          "height": 568,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 375,
+          "height": 667,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 390,
+          "height": 844,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 430,
+          "height": 932,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 768,
+          "height": 1024,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 1024,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 1366,
+          "height": 768,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 1440,
+          "height": 900,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        },
+        {
+          "name": "chat",
+          "width": 1920,
+          "height": 1080,
+          "overflow": 0,
+          "bad": [],
+          "controls": 29
+        }
+      ]
+    },
+    {
+      "scenario": "accessibility.spec.ts › axe WCAG A and AA · eight screens and overlays",
+      "browser": "webkit",
+      "metric": "axe",
+      "data": {
+        "home": {
+          "passes": 25,
+          "incomplete": [
+            "color-contrast"
+          ],
+          "violations": []
+        },
+        "planner": {
+          "passes": 23,
+          "incomplete": [],
+          "violations": []
+        },
+        "dashboard": {
+          "passes": 23,
+          "incomplete": [
+            "color-contrast"
+          ],
+          "violations": []
+        },
+        "overview": {
+          "passes": 21,
+          "incomplete": [
+            "color-contrast"
+          ],
+          "violations": []
+        },
+        "edit": {
+          "passes": 19,
+          "incomplete": [
+            "label-content-name-mismatch"
+          ],
+          "violations": []
+        },
+        "organizer": {
+          "passes": 26,
+          "incomplete": [],
+          "violations": []
+        },
+        "itinerary": {
+          "passes": 23,
+          "incomplete": [
+            "aria-prohibited-attr"
+          ],
+          "violations": []
+        },
+        "chat": {
+          "passes": 23,
+          "incomplete": [
+            "aria-prohibited-attr",
+            "label-content-name-mismatch"
+          ],
+          "violations": []
+        }
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › group C and fixed bookings D | six friends save confirmations in date order",
+      "browser": "chromium",
+      "metric": "reservation-save",
+      "data": {
+        "saveMs": [
+          286,
+          404,
+          305,
+          380,
+          400,
+          270
+        ]
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | mock consent, cancellation, correction, selected import and refresh",
+      "browser": "chromium",
+      "metric": "synthetic-gmail-search",
+      "data": {
+        "messages": 3,
+        "searchMs": 84
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | mock consent, cancellation, correction, selected import and refresh",
+      "browser": "chromium",
+      "metric": "synthetic-gmail-import",
+      "data": {
+        "importMs": 74
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail H | impossible dates stay pending and valid leap day survives",
+      "browser": "chromium",
+      "metric": "synthetic-gmail-search",
+      "data": {
+        "messages": 3,
+        "searchMs": 398
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | matching codes at different hotel providers stay separate",
+      "browser": "chromium",
+      "metric": "synthetic-gmail-search",
+      "data": {
+        "messages": 3,
+        "searchMs": 362
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail H | year on a cross-month range belongs to the departure",
+      "browser": "chromium",
+      "metric": "synthetic-gmail-search",
+      "data": {
+        "messages": 2,
+        "searchMs": 421
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | review survives another tab and ambiguous refresh keeps original",
+      "browser": "chromium",
+      "metric": "synthetic-gmail-search",
+      "data": {
+        "messages": 1,
+        "searchMs": 404
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › group C and fixed bookings D | six friends save confirmations in date order",
+      "browser": "firefox",
+      "metric": "reservation-save",
+      "data": {
+        "saveMs": [
+          277,
+          295,
+          262,
+          295,
+          277,
+          263
+        ]
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | mock consent, cancellation, correction, selected import and refresh",
+      "browser": "firefox",
+      "metric": "synthetic-gmail-search",
+      "data": {
+        "messages": 3,
+        "searchMs": 79
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | mock consent, cancellation, correction, selected import and refresh",
+      "browser": "firefox",
+      "metric": "synthetic-gmail-import",
+      "data": {
+        "importMs": 58
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail H | impossible dates stay pending and valid leap day survives",
+      "browser": "firefox",
+      "metric": "synthetic-gmail-search",
+      "data": {
+        "messages": 3,
+        "searchMs": 360
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | matching codes at different hotel providers stay separate",
+      "browser": "firefox",
+      "metric": "synthetic-gmail-search",
+      "data": {
+        "messages": 3,
+        "searchMs": 372
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail H | year on a cross-month range belongs to the departure",
+      "browser": "firefox",
+      "metric": "synthetic-gmail-search",
+      "data": {
+        "messages": 2,
+        "searchMs": 341
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | review survives another tab and ambiguous refresh keeps original",
+      "browser": "firefox",
+      "metric": "synthetic-gmail-search",
+      "data": {
+        "messages": 1,
+        "searchMs": 339
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › group C and fixed bookings D | six friends save confirmations in date order",
+      "browser": "webkit",
+      "metric": "reservation-save",
+      "data": {
+        "saveMs": [
+          283,
+          402,
+          375,
+          379,
+          375,
+          391
+        ]
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | mock consent, cancellation, correction, selected import and refresh",
+      "browser": "webkit",
+      "metric": "synthetic-gmail-search",
+      "data": {
+        "messages": 3,
+        "searchMs": 76
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | mock consent, cancellation, correction, selected import and refresh",
+      "browser": "webkit",
+      "metric": "synthetic-gmail-import",
+      "data": {
+        "importMs": 66
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail H | impossible dates stay pending and valid leap day survives",
+      "browser": "webkit",
+      "metric": "synthetic-gmail-search",
+      "data": {
+        "messages": 3,
+        "searchMs": 289
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | matching codes at different hotel providers stay separate",
+      "browser": "webkit",
+      "metric": "synthetic-gmail-search",
+      "data": {
+        "messages": 3,
+        "searchMs": 367
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail H | year on a cross-month range belongs to the departure",
+      "browser": "webkit",
+      "metric": "synthetic-gmail-search",
+      "data": {
+        "messages": 2,
+        "searchMs": 309
+      }
+    },
+    {
+      "scenario": "booking-qa.spec.ts › Gmail D | review survives another tab and ambiguous refresh keeps original",
+      "browser": "webkit",
+      "metric": "synthetic-gmail-search",
+      "data": {
+        "messages": 1,
+        "searchMs": 396
+      }
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › A · desktop › lazy traveler plans five days, checks the last day and returns to a saved trip",
+      "browser": "chromium",
+      "metric": "generation",
+      "data": {
+        "intakeMs": [
+          68,
+          55,
+          49,
+          66
+        ],
+        "totalMs": 3385,
+        "generateMs": 182
+      }
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › A · desktop › lazy traveler plans five days, checks the last day and returns to a saved trip",
+      "browser": "firefox",
+      "metric": "generation",
+      "data": {
+        "intakeMs": [
+          35,
+          30,
+          31,
+          37
+        ],
+        "totalMs": 3599,
+        "generateMs": 202
+      }
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › A · desktop › lazy traveler plans five days, checks the last day and returns to a saved trip",
+      "browser": "webkit",
+      "metric": "generation",
+      "data": {
+        "intakeMs": [
+          46,
+          42,
+          39,
+          44
+        ],
+        "totalMs": 3879,
+        "generateMs": 184
+      }
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › I · touch only › lazy traveler plans five days, checks the last day and returns to a saved trip",
+      "browser": "chromium",
+      "metric": "generation",
+      "data": {
+        "intakeMs": [
+          81,
+          72,
+          74,
+          81
+        ],
+        "totalMs": 3916,
+        "generateMs": 186
+      }
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › I · touch only › lazy traveler plans five days, checks the last day and returns to a saved trip",
+      "browser": "firefox",
+      "metric": "generation",
+      "data": {
+        "intakeMs": [
+          35,
+          35,
+          45,
+          81
+        ],
+        "totalMs": 3851,
+        "generateMs": 343
+      }
+    },
+    {
+      "scenario": "complete-journeys.spec.ts › I · touch only › lazy traveler plans five days, checks the last day and returns to a saved trip",
+      "browser": "webkit",
+      "metric": "generation",
+      "data": {
+        "intakeMs": [
+          42,
+          58,
+          43,
+          30
+        ],
+        "totalMs": 4180,
+        "generateMs": 187
+      }
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › activity order survives drag, arrow controls, removal and reload",
+      "browser": "chromium",
+      "metric": "itinerary-drag",
+      "data": {
+        "elapsedMs": 134.5
+      }
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery switches destinations, cancels a slow query and filters the latest results",
+      "browser": "chromium",
+      "metric": "itinerary-search",
+      "data": {
+        "elapsedMs": 813.1000000238419
+      }
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › map retries a script outage and skips stops without coordinates when showing an incomplete route",
+      "browser": "chromium",
+      "metric": "itinerary-map",
+      "data": {
+        "elapsedMs": 35.5
+      }
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › map retries a script outage and skips stops without coordinates when showing an incomplete route",
+      "browser": "chromium",
+      "metric": "itinerary-route",
+      "data": {
+        "elapsedMs": 26.799999952316284
+      }
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › activity order survives drag, arrow controls, removal and reload",
+      "browser": "firefox",
+      "metric": "itinerary-drag",
+      "data": {
+        "elapsedMs": 99
+      }
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery switches destinations, cancels a slow query and filters the latest results",
+      "browser": "firefox",
+      "metric": "itinerary-search",
+      "data": {
+        "elapsedMs": 843
+      }
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › map retries a script outage and skips stops without coordinates when showing an incomplete route",
+      "browser": "firefox",
+      "metric": "itinerary-map",
+      "data": {
+        "elapsedMs": 64
+      }
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › map retries a script outage and skips stops without coordinates when showing an incomplete route",
+      "browser": "firefox",
+      "metric": "itinerary-route",
+      "data": {
+        "elapsedMs": 43
+      }
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › activity order survives drag, arrow controls, removal and reload",
+      "browser": "webkit",
+      "metric": "itinerary-drag",
+      "data": {
+        "elapsedMs": 157
+      }
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › discovery switches destinations, cancels a slow query and filters the latest results",
+      "browser": "webkit",
+      "metric": "itinerary-search",
+      "data": {
+        "elapsedMs": 817
+      }
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › map retries a script outage and skips stops without coordinates when showing an incomplete route",
+      "browser": "webkit",
+      "metric": "itinerary-map",
+      "data": {
+        "elapsedMs": 151
+      }
+    },
+    {
+      "scenario": "itinerary-qa.spec.ts › map retries a script outage and skips stops without coordinates when showing an incomplete route",
+      "browser": "webkit",
+      "metric": "itinerary-route",
+      "data": {
+        "elapsedMs": 43
+      }
+    },
+    {
+      "scenario": "performance.spec.ts › normal link, repeated loads and edits",
+      "browser": "chromium",
+      "metric": "profile",
+      "data": {
+        "constrained": false,
+        "loads": [
+          {
+            "lcp": 204,
+            "cls": 0,
+            "tasks": [],
+            "events": [],
+            "load": 178.19999992847443
+          },
+          {
+            "lcp": 112,
+            "cls": 0,
+            "tasks": [],
+            "events": [],
+            "load": 106.79999995231628
+          },
+          {
+            "lcp": 184,
+            "cls": 0,
+            "tasks": [],
+            "events": [],
+            "load": 166.89999997615814
+          }
+        ],
+        "createMs": 11,
+        "dashboardMs": 208,
+        "overviewMs": 122,
+        "itineraryMs": 312,
+        "feedbackMs": 50,
+        "saveMs": 78,
+        "switches": [
+          89,
+          82,
+          82,
+          71,
+          64,
+          82,
+          63,
+          82,
+          92,
+          87,
+          64,
+          63,
+          60,
+          67,
+          66,
+          73,
+          66,
+          48,
+          51,
+          63
+        ],
+        "workspace": {
+          "lcp": 32,
+          "cls": 0,
+          "tasks": [],
+          "events": [
+            40,
+            40,
+            40,
+            24,
+            16,
+            16,
+            16,
+            16,
+            16,
+            48,
+            48,
+            48,
+            32,
+            32,
+            32,
+            16,
+            16,
+            16,
+            24,
+            24,
+            24,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16
+          ]
+        },
+        "memory": [
+          9845920,
+          10701568
+        ],
+        "requests": 115,
+        "requestsByPath": {
+          "GET /api/v1/trips": 2,
+          "GET /api/v1/trips/3dca0358-2e04-4c52-ba9b-fddc016e6368": 2,
+          "GET /api/v1/trips/3dca0358-2e04-4c52-ba9b-fddc016e6368/organizer": 4,
+          "GET /api/v1/trips/3dca0358-2e04-4c52-ba9b-fddc016e6368/days": 5,
+          "GET /api/v1/trips/3dca0358-2e04-4c52-ba9b-fddc016e6368/places": 4,
+          "POST /api/v1/days/24d08fdd-c348-4924-895f-39e03a1d6658/activities": 1
+        },
+        "failed": 0,
+        "aborted": 9,
+        "api": [
+          12,
+          4,
+          13,
+          13,
+          15,
+          12,
+          15,
+          15,
+          12,
+          9
+        ]
+      }
+    },
+    {
+      "scenario": "performance.spec.ts › slow link with 4x CPU slowdown",
+      "browser": "chromium",
+      "metric": "profile",
+      "data": {
+        "constrained": true,
+        "loads": [
+          {
+            "lcp": 6536,
+            "cls": 0,
+            "tasks": [
+              161
+            ],
+            "events": [],
+            "load": 6716.5
+          }
+        ],
+        "createMs": 8,
+        "dashboardMs": 5514,
+        "overviewMs": 875,
+        "itineraryMs": 910,
+        "feedbackMs": 110,
+        "saveMs": 887,
+        "switches": [
+          83,
+          89,
+          91,
+          114
+        ],
+        "workspace": {
+          "lcp": 532,
+          "cls": 0.00663893805609809,
+          "tasks": [
+            74
+          ],
+          "events": [
+            80,
+            80,
+            80,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            56,
+            56,
+            56,
+            32,
+            32,
+            32,
+            24,
+            24,
+            24,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16,
+            16
+          ]
+        },
+        "memory": [
+          10091688,
+          10565536
+        ],
+        "requests": 72,
+        "requestsByPath": {
+          "GET /api/v1/trips": 2,
+          "GET /api/v1/trips/b4192373-4428-411f-931f-b660f5aff01d": 2,
+          "GET /api/v1/trips/b4192373-4428-411f-931f-b660f5aff01d/organizer": 4,
+          "GET /api/v1/trips/b4192373-4428-411f-931f-b660f5aff01d/days": 5,
+          "GET /api/v1/trips/b4192373-4428-411f-931f-b660f5aff01d/places": 4,
+          "POST /api/v1/days/92ad4a11-00f6-4f7c-a4e4-9847d43b4275/activities": 1
+        },
+        "failed": 0,
+        "aborted": 10,
+        "api": [
+          184,
+          181,
+          202,
+          209,
+          217,
+          169,
+          175,
+          182,
+          179,
+          163
+        ]
+      }
+    },
+    {
+      "scenario": "performance.spec.ts › 51 trips, pagination, 30 days and 120 activities",
+      "browser": "chromium",
+      "metric": "large",
+      "data": {
+        "first": 303,
+        "render": 268,
+        "last": 74,
+        "seed": [
+          4,
+          3,
+          3,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3,
+          2,
+          2,
+          3,
+          2,
+          3,
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          2,
+          2,
+          2,
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          2,
+          2,
+          2,
+          3,
+          5,
+          6,
+          3,
+          3,
+          3,
+          3,
+          3,
+          2,
+          2,
+          2,
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          3,
+          3,
+          2,
+          2,
+          2,
+          4,
+          5,
+          6,
+          4,
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      }
+    }
+  ]
+}

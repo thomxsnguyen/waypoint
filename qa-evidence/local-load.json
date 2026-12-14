@@ -1,0 +1,160 @@
+[
+  {
+    "slow": false,
+    "lcp": 320,
+    "cls": 0,
+    "long": [],
+    "load": 333,
+    "resources": 21,
+    "photos": [
+      [
+        "/travel/kyoto-1600.webp",
+        293734
+      ],
+      [
+        "/travel/paris.webp",
+        240586
+      ]
+    ],
+    "failures": []
+  },
+  {
+    "slow": false,
+    "lcp": 292,
+    "cls": 0,
+    "long": [],
+    "load": 285.7999999523163,
+    "resources": 21,
+    "photos": [
+      [
+        "/travel/kyoto-1600.webp",
+        293734
+      ],
+      [
+        "/travel/paris.webp",
+        240586
+      ]
+    ],
+    "failures": []
+  },
+  {
+    "slow": false,
+    "lcp": 256,
+    "cls": 0,
+    "long": [],
+    "load": 266.89999997615814,
+    "resources": 21,
+    "photos": [
+      [
+        "/travel/kyoto-1600.webp",
+        293734
+      ],
+      [
+        "/travel/paris.webp",
+        240586
+      ]
+    ],
+    "failures": []
+  },
+  {
+    "slow": false,
+    "lcp": 284,
+    "cls": 0,
+    "long": [],
+    "load": 295.10000002384186,
+    "resources": 21,
+    "photos": [
+      [
+        "/travel/kyoto-1600.webp",
+        293734
+      ],
+      [
+        "/travel/paris.webp",
+        240586
+      ]
+    ],
+    "failures": []
+  },
+  {
+    "slow": false,
+    "lcp": 280,
+    "cls": 0,
+    "long": [],
+    "load": 288.10000002384186,
+    "resources": 21,
+    "photos": [
+      [
+        "/travel/kyoto-1600.webp",
+        293734
+      ],
+      [
+        "/travel/paris.webp",
+        240586
+      ]
+    ],
+    "failures": []
+  },
+  {
+    "slow": true,
+    "lcp": 4788,
+    "cls": 0,
+    "long": [
+      67
+    ],
+    "load": 5109.200000047684,
+    "resources": 21,
+    "photos": [
+      [
+        "/travel/kyoto-1600.webp",
+        293734
+      ],
+      [
+        "/travel/paris.webp",
+        240586
+      ]
+    ],
+    "failures": []
+  },
+  {
+    "slow": true,
+    "lcp": 4804,
+    "cls": 0,
+    "long": [
+      61
+    ],
+    "load": 5125.700000047684,
+    "resources": 21,
+    "photos": [
+      [
+        "/travel/kyoto-1600.webp",
+        293734
+      ],
+      [
+        "/travel/paris.webp",
+        240586
+      ]
+    ],
+    "failures": []
+  },
+  {
+    "slow": true,
+    "lcp": 4812,
+    "cls": 0,
+    "long": [
+      65
+    ],
+    "load": 5133.199999928474,
+    "resources": 21,
+    "photos": [
+      [
+        "/travel/kyoto-1600.webp",
+        293734
+      ],
+      [
+        "/travel/paris.webp",
+        240586
+      ]
+    ],
+    "failures": []
+  }
+]
