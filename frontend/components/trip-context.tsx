@@ -81,27 +81,29 @@ export function TripLayout({ children }: { children: ReactNode }) {
                 </button>
               </div>
             </div>
-            <nav className="tabs" aria-label="Trip sections">
-              {[
-                ["", "Overview"],
-                ["/itinerary", "Trip planner"],
-                ["/organizer", "Organizer"],
-                ["/jobs", "Background planning"],
-              ].map(([suffix, label]) => (
-                <Link
-                  key={suffix}
-                  href={`/trips/${tripId}${suffix}`}
-                  aria-current={
-                    pathname === `/trips/${tripId}${suffix}`
-                      ? "page"
-                      : undefined
-                  }
-                >
-                  {label}
-                </Link>
-              ))}
-            </nav>
-            {children}
+            <div className="trip-workspace">
+              <nav className="trip-sidebar" aria-label="Trip sections">
+                {[
+                  ["", "Overview"],
+                  ["/itinerary", "Trip planner"],
+                  ["/organizer", "Organizer"],
+                  ["/jobs", "Background planning"],
+                ].map(([suffix, label]) => (
+                  <Link
+                    key={suffix}
+                    href={`/trips/${tripId}${suffix}`}
+                    aria-current={
+                      pathname === `/trips/${tripId}${suffix}`
+                        ? "page"
+                        : undefined
+                    }
+                  >
+                    {label}
+                  </Link>
+                ))}
+              </nav>
+              <div className="trip-content">{children}</div>
+            </div>
             {!pathname.endsWith("/itinerary") && (
               <AssistantEntry
                 key={trip.id}

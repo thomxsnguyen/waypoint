@@ -391,22 +391,56 @@ button.small {
   padding: 0 10px;
   color: #b7bfb1;
 }
-.tabs {
-  display: flex;
-  gap: 32px;
-  border-bottom: 1px solid var(--line);
-  margin: 0 0 34px;
+.trip-workspace {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: clamp(1.5rem, 3vw, 3rem);
 }
-.tabs a {
-  padding: 14px 0;
-  font-size: 13px;
-  color: var(--muted);
-  border-bottom: 2px solid transparent;
+.trip-sidebar {
+  display: grid;
+  align-self: start;
+  position: sticky;
+  top: 1.5rem;
+  gap: 0.35rem;
 }
-.tabs a[aria-current="page"] {
+.trip-sidebar a {
+  padding: 0.85rem 1rem;
+  border-radius: 0.6rem;
   color: var(--green);
-  border-color: var(--green);
-  font-weight: 600;
+  font-weight: 700;
+  line-height: 1.35;
+  transition: background-color 180ms, color 180ms;
+}
+.trip-sidebar a:hover {
+  background: var(--pale);
+}
+.trip-sidebar a[aria-current="page"] {
+  background: var(--green);
+  color: white;
+}
+.trip-content {
+  min-width: 0;
+}
+@media (max-width: 960px) {
+  .trip-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trip-sidebar {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .trip-sidebar a {
+    display: flex;
+    align-items: center;
+    font-size: 0.875rem;
+    padding: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+}
+@media print {
+  .trip-workspace {
+    display: block;
+  }
 }
 .overview-hero {
   background: #e8eeeb;
@@ -976,13 +1010,6 @@ footer a {
   }
   .map-canvas {
     height: 330px;
-  }
-  .tabs {
-    gap: 24px;
-    margin-bottom: 25px;
-  }
-  .tabs a {
-    font-size: 12px;
   }
   .trip-art {
     height: 190px;
