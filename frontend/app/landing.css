@@ -533,8 +533,21 @@
   max-width: 85%;
   margin: 0.8rem 0;
 }
+.travel-message:has(h2) {
+  max-width: 100%;
+}
+.travel-message h2 {
+  font: 650 clamp(2rem, 4vw, 3rem)/1.08 Inter, system-ui, sans-serif;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+  margin: 0 0 0.4em;
+}
+.travel-message h2 + p {
+  color: var(--muted);
+  font-size: clamp(1rem, 1.6vw, 1.125rem);
+}
 .travel-message small {
-  color: #456174;
+  color: var(--green);
   font-size: 0.77rem;
   font-weight: 650;
 }
@@ -545,7 +558,7 @@
 }
 .travel-message[data-speaker="You"] {
   margin-left: auto;
-  background: #e6edf0;
+  background: var(--pale);
   border-radius: 12px 12px 2px 12px;
   padding: 0.65rem 1rem;
   width: fit-content;
@@ -556,8 +569,9 @@
   gap: 0.5rem;
   padding: 0.65rem;
   background: #fffefa;
-  border: 1px solid #8c9ea6;
-  border-radius: 12px;
+  border: 1px solid #b8c6ba;
+  border-radius: 18px;
+  box-shadow: 0 6px 22px rgb(33 88 64 / 5%);
   margin-top: 1rem;
 }
 .travel-composer:focus-within {
@@ -572,20 +586,24 @@
   resize: vertical;
   min-width: 0;
   outline: 0;
+  font: inherit;
   font-size: 1rem;
 }
 .travel-composer button {
   background: #215840;
   border: 0;
-  border-radius: 7px;
+  border-radius: 999px;
   padding: 0.6rem 0.85rem;
 }
 
+.travel-composer button:hover:not(:disabled) {
+  background: #163f2e;
+}
 .travel-thinking {
   display: flex;
   align-items: baseline;
   gap: 0.25rem;
-  color: #456174;
+  color: var(--green);
   font-size: 0.9rem;
 }
 .travel-thinking span {

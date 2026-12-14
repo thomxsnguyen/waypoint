@@ -9,8 +9,9 @@ import "../landing.css";
 
 type Brief = PlanBrief & { days: number };
 type Turn = { speaker: "Waypoint" | "You"; text: string };
-const greeting =
-  "Where would you like to go? Tell me what you have in mind, even if you only know the destination.";
+const openingQuestion = "Where would you like to go?";
+const openingHint = "A city, a country, or even a rough idea is enough.";
+const greeting = `${openingQuestion} ${openingHint}`;
 export default function Planner() {
   const [intro, setIntro] = useState(true);
   const departure = useDepartureCity();
@@ -166,8 +167,17 @@ export default function Planner() {
                   className="travel-message"
                   data-speaker={turn.speaker}
                 >
-                  <small>{turn.speaker}</small>
-                  <p>{turn.text}</p>
+                  {turns.length === 1 && turn.text.startsWith(openingQuestion) ? (
+                    <>
+                      <h2>{openingQuestion}</h2>
+                      <p>{openingHint}</p>
+                    </>
+                  ) : (
+                    <>
+                      <small>{turn.speaker}</small>
+                      <p>{turn.text}</p>
+                    </>
+                  )}
                 </div>
               ))}
               {busy && (
