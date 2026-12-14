@@ -28,7 +28,30 @@ type DayPlan = {
     minutes: number;
   }[];
 };
-type Turn = { role: "You" | "Waypoint"; text: string };
+type Preview = { plan: DayPlan; replacements: string[] };
+type Turn = { role: "You" | "Waypoint"; text: string; preview?: Preview };
+
+function PlanPreview({ plan, replacements }: Preview) {
+  return (
+    <div className="chat-plan">
+      <strong>{plan.addition ? "Suggested stop" : "Proposed day"}</strong>
+      <small>{dateLabel(plan.date)} · {plan.start}–{plan.end}</small>
+      {replacements.length > 0 && (
+        <p>This would replace {replacements.join(", ")}.</p>
+      )}
+      <ol>
+        {plan.visits.map((v, i) => (
+          <li key={i}>
+            <time>{v.start}</time>
+            <div>{v.name}<small>{durationLabel(v.minutes)}</small></div>
+          </li>
+        ))}
+      </ol>
+      <small>Places from Google Maps · Visit times are estimates.</small>
+    </div>
+  );
+}
+
 type Timing = Pick<Activity, "start_time" | "duration_minutes">;
 type Proposal = {
   before: Timing;
@@ -74,14 +97,14 @@ export function TripAssistant({
   }, [open]);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [turns, open]);
+  }, [turns, open, busy]);
   function close() {
     onDismiss?.();
     setOpen(false);
     launcher.current?.focus();
   }
-  function reply(text: string) {
-    setTurns((t) => [...t, { role: "Waypoint", text }]);
+  function reply(text: string, preview?: Preview) {
+    setTurns((t) => [...t, { role: "Waypoint", text, preview }]);
   }
   async function ask(message: string) {
     if (!message || busy) return;
@@ -133,27 +156,19 @@ export function TripAssistant({
         return;
       }
       if (result.action === "plan") {
+        const replacements = (result.remove ?? []).map(
+          (a) => names[day.activities.findIndex((item) => item.id === a.id)] || a.name || "an existing stop",
+        );
         reply(
           [
             `${result.addition ? "Suggested stop" : "Proposed day"} · ${result.date} · ${result.start}–${result.end}`,
-            ...(result.remove?.length
-              ? [
-                  "Replace: " +
-                    result.remove
-                      .map(
-                        (a) =>
-                          names[
-                            day.activities.findIndex((item) => item.id === a.id)
-                          ],
-                      )
-                      .join(", "),
-                ]
-              : []),
+            ...(replacements.length ? ["Replace: " + replacements.join(", ")] : []),
             ...result.visits.map(
               (v) => `${v.start} · ${v.name} · ${durationLabel(v.minutes)}`,
             ),
             "Places from Google Maps. Visit times are estimates. Reply “yes” to save this suggestion.",
           ].join("\n"),
+          { plan: result, replacements },
         );
         setPlan(result);
         return;
@@ -226,7 +241,7 @@ export function TripAssistant({
         );
         setPlan(null);
         setHistory(null);
-        reply(`Saved ${plan.visits.length} stops to ${plan.date}.`);
+        reply(`I saved ${plan.visits.length} ${plan.visits.length === 1 ? "stop" : "stops"} for ${dateLabel(plan.date)}.`);
         onPlanSaved(plan.day_id);
         return;
       }
@@ -312,7 +327,7 @@ export function TripAssistant({
           >
             {!turns.length && (
               <div className="chat-start">
-                <h3>What’s on the plan?</h3>
+                <h3>How can I help with your day?</h3>
                 <p>Ask about your day or tell me what you’d like to change.</p>
                 <div className="chat-prompts">
                   {["Show my schedule", "Find a café nearby"].map((prompt) => (
@@ -325,10 +340,17 @@ export function TripAssistant({
               </div>
             )}
             {turns.map((t, i) => (
-              <p key={i} data-role={t.role}>
+              <div key={i} className="chat-turn" data-role={t.role}>
                 <small>{t.role}</small>
-                {t.text}
-              </p>
+                {t.preview ? (
+                  <>
+                    <PlanPreview {...t.preview} />
+                    {plan === t.preview.plan && !busy && (
+                      <p>Does this look right? Reply “yes” to save it.</p>
+                    )}
+                  </>
+                ) : <p>{t.text}</p>}
+              </div>
             ))}
             {(proposal || plan) && (
               <button disabled={busy} onClick={apply}>
@@ -348,7 +370,12 @@ export function TripAssistant({
                 {history.undone ? "Redo timing edit" : "Undo timing edit"}
               </button>
             )}
-            {busy && <small role="status">Working…</small>}
+            {busy && (
+              <div className="chat-thinking" role="status">
+                Waypoint is working on it
+                <span aria-hidden="true"><i /><i /><i /></span>
+              </div>
+            )}
           </div>
           <form
             aria-label="Send a message"
