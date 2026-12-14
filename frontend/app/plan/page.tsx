@@ -12,6 +12,27 @@ type Turn = { speaker: "Waypoint" | "You"; text: string };
 const openingQuestion = "Where would you like to go?";
 const openingHint = "A city, a country, or even a rough idea is enough.";
 const greeting = `${openingQuestion} ${openingHint}`;
+const reviewQuestion = "Ready to build your itinerary, or would you like to change anything?";
+
+function PlannerQuestion({ text }: { text: string }) {
+  if (text.startsWith(openingQuestion)) {
+    return (
+      <>
+        <h2>{openingQuestion}</h2>
+        <p>{text.slice(openingQuestion.length).trim() || openingHint}</p>
+      </>
+    );
+  }
+  if (text.endsWith(reviewQuestion)) {
+    return (
+      <>
+        <h2>{reviewQuestion}</h2>
+        <p>{text.slice(0, -reviewQuestion.length).trim()}</p>
+      </>
+    );
+  }
+  return <h2>{text}</h2>;
+}
 export default function Planner() {
   const [intro, setIntro] = useState(true);
   const departure = useDepartureCity();
@@ -70,7 +91,7 @@ export default function Planner() {
         {
           speaker: "Waypoint",
           text: result.ready
-            ? `Your trip from ${b.origin} to ${b.destination} is set for ${b.start} through ${b.end} (${b.days} days). Travelers: ${b.travelers} · ${b.companion}. Ready to build your itinerary, or would you like to change anything?`
+            ? `Your trip from ${b.origin} to ${b.destination} is set for ${b.start} through ${b.end} (${b.days} days). Travelers: ${b.travelers} · ${b.companion}. ${reviewQuestion}`
             : result.question,
         },
       ]);
@@ -167,11 +188,8 @@ export default function Planner() {
                   className="travel-message"
                   data-speaker={turn.speaker}
                 >
-                  {turns.length === 1 && turn.text.startsWith(openingQuestion) ? (
-                    <>
-                      <h2>{openingQuestion}</h2>
-                      <p>{openingHint}</p>
-                    </>
+                  {turn.speaker === "Waypoint" && i === turns.length - 1 ? (
+                    <PlannerQuestion text={turn.text} />
                   ) : (
                     <>
                       <small>{turn.speaker}</small>
