@@ -1,6 +1,7 @@
 import { Brand } from "@/components/brand";
 import Link from "next/link";
 import DestinationGallery from "./destination-gallery";
+import SampleItinerary from "./sample-itinerary";
 import "./landing.css";
 
 export default function Home() {
@@ -9,6 +10,7 @@ export default function Home() {
       <nav className="land-nav">
         <Brand />
         <div>
+          <a href="#fieldnotes">Sample itinerary</a>
           <Link href="/trips">My trips ↗</Link>
         </div>
       </nav>
@@ -29,6 +31,7 @@ export default function Home() {
         </div>
         <DestinationGallery />
       </section>
+      <SampleItinerary />
     </main>
   );
 }
