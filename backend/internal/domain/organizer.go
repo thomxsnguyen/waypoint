@@ -11,6 +11,8 @@ type Expense struct {
 	Cents    int64  `json:"cents"`
 }
 type Reservation struct {
+	ID         string `json:"id,omitempty"`
+	Inferred   bool   `json:"inferred,omitempty"`
 	SourceHash string `json:"source_hash,omitempty"`
 	Name       string `json:"name"`
 	Kind       string `json:"kind"`

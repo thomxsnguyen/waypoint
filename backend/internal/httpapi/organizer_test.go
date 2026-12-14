@@ -44,6 +44,13 @@ func TestTripOrganizer(t *testing.T) {
 	if saved.Budget != 5000 || saved.Revision != 1 || len(saved.Reservations) != 1 {
 		t.Fatal("lost organizer data")
 	}
+	if saved.Reservations[0].ID == "" || saved.Reservations[0].ID != result.Reservations[0].ID {
+		t.Fatal("booking link changed after reload")
+	}
+	duplicate := saved
+	duplicate.Reservations = append(duplicate.Reservations, saved.Reservations[0])
+	body, _ = json.Marshal(duplicate)
+	a.call("PUT", path, string(body), 400)
 	saved.Budget = -1
 	body, _ = json.Marshal(saved)
 	a.call("PUT", path, string(body), 400)

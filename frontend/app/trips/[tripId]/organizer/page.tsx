@@ -1,5 +1,6 @@
 "use client";
 import { useState, type ReactNode, type FormEvent } from "react";
+import Link from "next/link";
 import { useTrip } from "@/components/trip-context";
 import { ErrorMessage } from "@/components/ui";
 import { APIError, json, useAPI, useResource } from "@/lib/api";
@@ -185,7 +186,10 @@ function Workspace({ id }: { id: string }) {
           <h3>Reservations</h3>
           <Rows
             items={o.reservations.map((r) =>
-              [r.date, r.kind, r.name, r.reference].filter(Boolean).join(" · "),
+              <>
+                {[r.date, r.kind, r.name, r.reference].filter(Boolean).join(" · ")}{" "}
+                {r.id && <Link href={`/trips/${id}/bookings/${r.id}`}>View details →</Link>}
+              </>,
             )}
             remove={(i) =>
               save({ reservations: o.reservations.filter((_, j) => j !== i) })

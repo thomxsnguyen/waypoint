@@ -49,6 +49,8 @@ export type Organizer = {
   budget: number;
   expenses: { name: string; category: string; cents: number }[];
   reservations: {
+    id?: string;
+    inferred?: boolean;
     source_hash?: string;
     name: string;
     kind: string;

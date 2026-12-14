@@ -444,4 +444,12 @@ test("autofill uses the confirmation body over a reply's estimated year", async 
   await expect(card.getByText("Saved to your trip.")).toBeVisible();
   await page.reload();
   await expect(card.getByText("Nov 20, 2027", { exact: true })).toBeVisible();
+  await card.getByRole("link", { name: /View details/ }).click();
+  await expect(page.getByRole("heading", { name: /Juniper/ })).toBeVisible();
+  await expect(page.getByText("HMX72P94")).toBeVisible();
+  await expect(page.getByText("Check-in date")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("HMX72P94")).toBeVisible();
+  await page.getByRole("link", { name: /Your bookings/ }).click();
+  await expect(card).toBeVisible();
 });

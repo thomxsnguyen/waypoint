@@ -1,8 +1,6 @@
 import type { Organizer } from "./types";
 
-export type Booking = Organizer["reservations"][number] & {
-  inferred?: boolean;
-};
+export type Booking = Organizer["reservations"][number];
 export const kinds = [
   "Flight",
   "Hotel",

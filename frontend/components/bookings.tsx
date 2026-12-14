@@ -134,7 +134,8 @@ export function Bookings({ trip }: { trip: Trip }) {
     setBusy("Saving bookings…");
     try {
       const additions = selected.map(
-        ({ name, kind, date, reference, source_hash }) => ({
+        ({ name, kind, date, reference, source_hash, inferred }) => ({
+          inferred,
           name: name.trim(),
           kind,
           date,
@@ -173,7 +174,11 @@ export function Bookings({ trip }: { trip: Trip }) {
     }
   }
   return (
-    <section className="bookings panel" aria-label="Your bookings">
+    <section
+      id="bookings"
+      className="bookings panel"
+      aria-label="Your bookings"
+    >
       <div className="booking-heading">
         <h2>Your bookings</h2>
         <button
@@ -366,10 +371,20 @@ export function Bookings({ trip }: { trip: Trip }) {
           [...organizer.reservations]
             .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"))
             .map((r, i) => (
-              <div className="booking-row" key={i}>
+              <div className="booking-row" key={r.id ?? i}>
                 <span>{r.kind}</span>
                 <strong>{r.name}</strong>
-                {r.date && <time dateTime={r.date}>{dateLabel(r.date)}</time>}
+                {r.date && (
+                  <time dateTime={r.date}>
+                    {dateLabel(r.date)}
+                    {r.inferred && " (estimated year)"}
+                  </time>
+                )}
+                {r.id && (
+                  <Link href={`/trips/${trip.id}/bookings/${r.id}`}>
+                    View details →
+                  </Link>
+                )}
               </div>
             ))
         ))}
