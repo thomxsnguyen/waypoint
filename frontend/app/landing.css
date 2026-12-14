@@ -569,6 +569,36 @@
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
+.suggested-place {
+  color: #215840;
+  overflow-wrap: anywhere;
+}
+.spelling-options {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding: 0.6rem;
+}
+.spelling-options button {
+  min-height: 44px;
+  background: #215840;
+  border: 1px solid #215840;
+  border-radius: 999px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.spelling-options button:hover:not(:disabled) {
+  background: #163f2e;
+}
+.spelling-options button + button {
+  color: #215840;
+  background: transparent;
+  border-color: #a0b9a8;
+}
+.spelling-options button + button:hover:not(:disabled) {
+  background: #e5eee7;
+}
 .travel-composer {
   display: flex;
   align-items: flex-end;

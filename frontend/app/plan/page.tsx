@@ -3,7 +3,12 @@ import { useDepartureCity } from "@/components/departure-location";
 import { Brand } from "@/components/brand";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  featuredNames,
+  loadDestinations,
+  suggestDestination,
+} from "@/lib/destination-spelling";
 import { json, request } from "@/lib/api";
 import { planKey, type PlanBrief } from "@/lib/landing-plan";
 import "../landing.css";
@@ -48,10 +53,37 @@ export default function Planner() {
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
-  async function send(e: FormEvent) {
+  const [names, setNames] = useState(featuredNames);
+  const [correction, setCorrection] =
+    useState<ReturnType<typeof suggestDestination>>();
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const suggestionButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    void loadDestinations().then(setNames);
+  }, []);
+
+  function send(e: FormEvent) {
     e.preventDefault();
     const message = draft.trim();
     if (!message || busy) return;
+    if (correction) {
+      suggestionButton.current?.focus();
+      return;
+    }
+    if (question.startsWith(openingQuestion)) {
+      const match = suggestDestination(message, names);
+      if (match) {
+        setCorrection(match);
+        return;
+      }
+    }
+    void answer(message);
+  }
+
+  async function answer(message: string, confirmedDestination?: string) {
+    if (busy) return;
+    setCorrection(undefined);
+    editor.current?.focus({ preventScroll: true });
     setBusy(true);
     setError("");
     setDraft("");
@@ -63,6 +95,11 @@ export default function Planner() {
         String(d.getMonth() + 1).padStart(2, "0"),
         String(d.getDate()).padStart(2, "0"),
       ].join("-");
+      // Preserve an explicit choice even if the model tries to "fix" a
+      // spelling the traveler chose to keep.
+      const current = confirmedDestination
+        ? { ...brief, destination: confirmedDestination }
+        : brief;
       const result = await request<{
         brief: Brief;
         question: string;
@@ -72,9 +109,9 @@ export default function Planner() {
         "/api/v1/planner-chat",
         json("POST", {
           brief:
-            brief?.origin || !departure
-              ? brief
-              : { ...brief, origin: departure },
+            current?.origin || !departure
+              ? current
+              : { ...current, origin: departure },
           question,
           message,
           today,
@@ -179,8 +216,44 @@ export default function Planner() {
               aria-atomic="true"
             >
               {!busy && (
-                <div key={turns.length} className="travel-message">
-                  <PlannerQuestion text={turns[turns.length - 1].text} />
+                <div
+                  key={correction ? "suggestion" : turns.length}
+                  className="travel-message"
+                >
+                  {correction ? (
+                    <>
+                      <h2>
+                        Did you mean{" "}
+                        <span className="suggested-place">
+                          {correction.suggestion}
+                        </span>
+                        ?
+                      </h2>
+                      <div className="spelling-options">
+                        <button
+                          ref={suggestionButton}
+                          autoFocus
+                          onClick={() =>
+                            void answer(
+                              correction.corrected,
+                              correction.suggestion,
+                            )
+                          }
+                        >
+                          Use {correction.suggestion}
+                        </button>
+                        <button
+                          onClick={() =>
+                            void answer(draft.trim(), correction.original)
+                          }
+                        >
+                          Keep “{correction.original}”
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <PlannerQuestion text={turns[turns.length - 1].text} />
+                  )}
                 </div>
               )}
               {busy && (
@@ -223,6 +296,7 @@ export default function Planner() {
             )}
             <form onSubmit={send} className="travel-composer">
               <textarea
+                ref={editor}
                 readOnly={busy}
                 rows={2}
                 maxLength={750}
@@ -233,7 +307,10 @@ export default function Planner() {
                     : "Your reply…"
                 }
                 value={draft}
-                onChange={(e) => setDraft(e.target.value)}
+                onChange={(e) => {
+                  setCorrection(undefined);
+                  setDraft(e.target.value);
+                }}
                 onKeyDown={(e) => {
                   if (
                     e.key === "Enter" &&
@@ -245,12 +322,14 @@ export default function Planner() {
                   }
                 }}
               />
-              <button
-                disabled={busy || !draft.trim()}
-                aria-label="Send message"
-              >
-                Send ↑
-              </button>
+              {!correction && (
+                <button
+                  disabled={busy || !draft.trim()}
+                  aria-label="Send message"
+                >
+                  Send ↑
+                </button>
+              )}
             </form>
           </>
         )}

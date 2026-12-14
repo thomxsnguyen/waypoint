@@ -1,4 +1,5 @@
 "use client";
+import { travelCities } from "@/lib/travel-cities";
 import {
   createContext,
   useContext,
@@ -26,10 +27,7 @@ async function locate() {
     );
     const { latitude, longitude, accuracy } = position.coords;
     if (accuracy > 30000) return "";
-    const response = await fetch("/travel/cities.json");
-    if (!response.ok) return "";
-    const places: [string, string, string, number, number][] =
-      await response.json();
+    const places = await travelCities();
     let best = (30 / 6371 / 2) ** 2,
       city = "";
     const rad = Math.PI / 180;
