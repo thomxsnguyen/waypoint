@@ -13,6 +13,7 @@ import {
   kinds,
   type Booking,
 } from "@/lib/gmail";
+import { duringTrip, mergeFlight } from "@/lib/flight-bookings";
 import { GmailError } from "@/lib/gmail-reader";
 import { APIError, json, useAPI, useResource } from "@/lib/api";
 import { dateLabel } from "@/lib/dates";
@@ -33,6 +34,23 @@ function mergeBooking(rows: ReviewRow[], candidate: Booking) {
     return;
   }
   const row = rows[i];
+  if (
+    row.kind === "Flight" &&
+    (row.details?.segments || candidate.details?.segments)
+  ) {
+    // An itinerary can link a boarding pass (no code) to a return
+    // receipt we saw earlier (same code, different leg).
+    let merged = mergeFlight(row, candidate);
+    let selected = row.selected;
+    for (let j = rows.length - 1; j > i; j--) {
+      if (!sameBooking(merged, rows[j])) continue;
+      selected ||= rows[j].selected;
+      merged = mergeFlight(merged, rows[j]);
+      rows.splice(j, 1);
+    }
+    rows[i] = { ...merged, selected };
+    return;
+  }
   const preferDate =
     candidate.date && (!row.date || (row.inferred && !candidate.inferred));
   rows[i] = {
@@ -254,6 +272,7 @@ export function GmailImport({
   const [keyword, setKeyword] = useState("");
   const [scope, setScope] = useState("trip");
   const staysOnly = scope === "stays";
+  const flightsOnly = scope === "flights";
   const places =
     scope === "trip" && !isBookingCode(keyword.trim())
       ? tripPlaces(trip.destination, organizer?.destinations ?? [])
@@ -338,6 +357,7 @@ export function GmailImport({
         {
           keyword: keyword.trim(),
           staysOnly,
+          flightsOnly,
           places,
           cursor,
           saved: organizer?.reservations,
@@ -513,7 +533,9 @@ export function GmailImport({
                     ? `Find bookings for ${placeList(places)}.`
                     : staysOnly
                       ? "Find stays across all trips."
-                      : "Find bookings across all trips."}
+                      : flightsOnly
+                        ? "Find flights across all trips."
+                        : "Find bookings across all trips."}
               </p>
               <form
                 className="gmail-search"
@@ -541,7 +563,11 @@ export function GmailImport({
                     aria-label="Search Gmail"
                     list={staysOnly ? "stay-providers" : undefined}
                     disabled={!!busy}
-                    placeholder="Place, provider or code"
+                    placeholder={
+                      flightsOnly
+                        ? "Airline, airport or booking code"
+                        : "Place, provider or code"
+                    }
                     maxLength={160}
                     value={keyword}
                     onChange={(e) => {
@@ -559,6 +585,7 @@ export function GmailImport({
                     <option value="trip">This trip</option>
                     <option value="all">All bookings</option>
                     <option value="stays">Stays</option>
+                    <option value="flights">Flights</option>
                   </select>
                 </div>
                 {staysOnly && (
@@ -639,7 +666,16 @@ export function GmailImport({
                   <span>{row.name}</span>
                   <small>
                     {segments && segments.length ? (
-                      <FlightSummary segments={segments} />
+                      <>
+                        <FlightSummary segments={segments} />
+                        {duringTrip(segments, trip.start_date, trip.end_date)
+                          ? "Matches trip dates"
+                          : segments.every(
+                                (s) => s.departure_date && s.arrival_date,
+                              )
+                            ? "Outside trip dates"
+                            : null}
+                      </>
                     ) : (
                       <>
                         {row.details?.provider || row.kind}

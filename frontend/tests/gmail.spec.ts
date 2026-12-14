@@ -820,7 +820,7 @@ test("This trip searches destination text and nearby stays and keeps unrelated n
   await expect(card.getByRole("status")).toContainText(
     "5 emails checked · 3 new bookings",
   );
-  expect(searches[0]).toContain('{"Mammoth Lakes" "Mammoth" "June Lake"}');
+  expect(searches[0]).toContain('{"Mammoth Lakes" "Mammoth" "June Lake" "MMH"}');
   expect(searches[0]).not.toMatch(/after:|before:|subject:"Mammoth/);
   await expect(
     card.getByRole("checkbox", { name: /Juniper Suite/ }),
