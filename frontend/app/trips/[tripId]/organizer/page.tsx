@@ -97,21 +97,35 @@ function ReservationForm({
       event.preventDefault();
       event.returnValue = "";
     }
-    // Back within the app can change the route without unloading the page.
+    // In-app Back doesn't unload the document. WebKit skips an extra entry
+    // after a canceled navigate event, so restore its entry at popstate.
+    const entry = window.navigation?.currentEntry?.key;
+    function restore(event: PopStateEvent) {
+      event.stopImmediatePropagation();
+      if (entry) window.navigation.traverseTo(entry);
+    }
     function checkTraversal(event: NavigateEvent) {
       if (
-        event.navigationType === "traverse" &&
-        event.destination.sameDocument &&
-        event.cancelable &&
-        !window.confirm("Discard your unsaved reservation changes?")
+        event.navigationType !== "traverse" ||
+        !event.destination.sameDocument ||
+        event.destination.key === entry ||
+        !event.cancelable ||
+        window.confirm("Discard your unsaved reservation changes?")
       )
-        event.preventDefault();
+        return;
+      if (entry && navigator.vendor === "Apple Computer, Inc.")
+        window.addEventListener("popstate", restore, {
+          capture: true,
+          once: true,
+        });
+      else event.preventDefault();
     }
     window.addEventListener("beforeunload", warn);
     window.navigation?.addEventListener("navigate", checkTraversal);
     return () => {
       window.removeEventListener("beforeunload", warn);
       window.navigation?.removeEventListener("navigate", checkTraversal);
+      window.removeEventListener("popstate", restore, true);
     };
   }, [dirty]);
   const old = booking?.details;
