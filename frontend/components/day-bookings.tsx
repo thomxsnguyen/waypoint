@@ -36,6 +36,24 @@ function eventOnDay(booking: Booking, date: string) {
 
 export function dayReservations(date: string, bookings: Booking[]) {
   return bookings.flatMap((booking) => {
+    if (booking.kind === "Flight" && booking.details?.segments?.length) {
+      return booking.details.segments.flatMap((leg) => {
+        const events = [];
+        if (leg.departure_date === date)
+          events.push({
+            booking,
+            label: "Takeoff from " + leg.origin,
+            time: leg.departure_time,
+          });
+        if (leg.arrival_date === date)
+          events.push({
+            booking,
+            label: "Landing at " + leg.destination,
+            time: leg.arrival_time,
+          });
+        return events;
+      });
+    }
     const event = eventOnDay(booking, date);
     return event ? [{ booking, label: event[0], time: event[1] }] : [];
   });
@@ -52,9 +70,9 @@ export function DayBookings({
   return (
     <section className="day-bookings" aria-label="Day reservations">
       <h4>Your reservations</h4>
-      {events.map(({ booking, label, time }) => (
+      {events.map(({ booking, label, time }, index) => (
         <Link
-          key={booking.id || booking.name}
+          key={(booking.id || booking.name) + "-" + index}
           href={
             booking.id
               ? `/trips/${tripId}/bookings/${booking.id}`
@@ -71,8 +89,9 @@ export function DayBookings({
         </Link>
       ))}
       <small>
-        Waypoint leaves 15 minutes around timed bookings when planning.
-        Date-only bookings stay flexible.
+        {events.some(({ booking }) => booking.details?.segments?.length)
+          ? "Flight times are local to each airport. Check your plan for conflicts with these flights."
+          : "Waypoint leaves 15 minutes around timed bookings when planning. Date-only bookings stay flexible."}
       </small>
     </section>
   );

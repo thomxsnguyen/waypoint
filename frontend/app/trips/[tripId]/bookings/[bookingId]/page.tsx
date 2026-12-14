@@ -7,7 +7,7 @@ import { useTrip } from "@/components/trip-context";
 import { ErrorMessage } from "@/components/ui";
 import Script from "next/script";
 import { authorize, clientId, discover, sameBooking } from "@/lib/gmail";
-import { mergeFlight } from "@/lib/flight-bookings";
+import { manageFlight, mergeFlight } from "@/lib/flight-bookings";
 import { officialBooking } from "@/lib/booking-details";
 import { useAPI, json, useResource } from "@/lib/api";
 import { dateLabel, tripTimeZoneLabel } from "@/lib/dates";
@@ -201,6 +201,7 @@ export default function BookingDetails() {
   }
   const schedule = booking && bookingSchedule(booking);
   const details = booking?.details;
+  const airline = segments && manageFlight(segments);
   const official = officialBooking(details?.url);
   const gmail =
     booking?.source_hash &&
@@ -212,6 +213,7 @@ export default function BookingDetails() {
       );
   const stay = schedule?.stay;
   const provider =
+    airline ||
     official ||
     (booking?.kind === "Airbnb" ? "https://www.airbnb.com/trips" : undefined);
   const zone = tripTimeZoneLabel(trip.timezone, trip.start_date);
@@ -312,7 +314,11 @@ export default function BookingDetails() {
                 target="_blank"
                 rel="noreferrer"
               >
-                {official ? "Open reservation" : "Open Airbnb Trips"}{" "}
+                {airline
+                  ? "Manage flight"
+                  : official
+                    ? "Open reservation"
+                    : "Open Airbnb Trips"}{" "}
                 <Icon name="external" />
               </a>
             )}

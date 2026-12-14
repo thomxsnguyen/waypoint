@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "./fixtures/test";
 import { openTrip } from "./fixtures/trip";
 import { sameBooking, type Booking } from "../lib/gmail";
-import { mergeFlight } from "../lib/flight-bookings";
+import { dayReservations } from "../components/day-bookings";
+import { manageFlight, mergeFlight } from "../lib/flight-bookings";
 import { airportCodes } from "../lib/airport-search";
 
 const outbound = {
@@ -166,6 +167,9 @@ test("a boarding pass, outbound receipt and JSON-LD return become one approved r
   const legs = page
     .getByRole("list", { name: "Flight itinerary" })
     .getByRole("listitem");
+  await expect(
+    page.getByRole("link", { name: "Manage flight" }),
+  ).toHaveAttribute("href", "https://www.united.com/en/us/manageres/mytrips");
   await expect(legs).toHaveCount(2);
   await expect(legs.first()).toContainText("Seat 24A");
   await expect(legs.last()).toContainText("10:05");
@@ -259,4 +263,38 @@ test("separate references or routes survive even when subject and date agree", (
   });
   expect(merged.details?.segments).toEqual([{ ...segment, seat: "24A" }]);
   expect(booking.details?.segments).toEqual([segment]);
+});
+
+test("the day view shows each leg on its airport date, including connections", () => {
+  const segments = [
+    {
+      origin: "LAX",
+      destination: "NRT",
+      flight_number: "UA123",
+      departure_date: "2027-01-05",
+      departure_time: "10:30",
+      arrival_date: "2027-01-06",
+      arrival_time: "15:45",
+    },
+    {
+      origin: "NRT",
+      destination: "KIX",
+      flight_number: "NH800",
+      departure_date: "2027-01-06",
+      departure_time: "18:45",
+    },
+  ];
+  const booking: Booking = {
+    kind: "Flight",
+    name: "Japan",
+    date: "2027-01-05",
+    reference: "",
+    details: { segments },
+  };
+  expect(dayReservations("2027-01-06", [booking])).toMatchObject([
+    { label: "Landing at NRT", time: "15:45" },
+    { label: "Takeoff from NRT", time: "18:45" },
+  ]);
+  expect(dayReservations("2027-01-07", [booking])).toEqual([]);
+  expect(manageFlight(segments)).toBeUndefined();
 });

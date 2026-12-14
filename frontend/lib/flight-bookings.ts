@@ -10,6 +10,27 @@ export function flightTitle(segments: FlightSegment[]) {
   );
 }
 
+// Use fixed carrier lookup pages. Never follow an email redirect or put
+// the traveler's reservation code or name in an outgoing airline URL.
+const managePages = new Map([
+  ["UA", "https://www.united.com/en/us/manageres/mytrips"],
+  ["AA", "https://www.aa.com/reservations/findReservationAccess"],
+  ["DL", "https://www.delta.com/my-trips/search"],
+  ["WN", "https://www.southwest.com/air/manage-reservation/"],
+  ["AS", "https://reservations.alaskaair.com/reservation"],
+  ["B6", "https://www.jetblue.com/manage-trips"],
+]);
+
+export function manageFlight(segments: FlightSegment[]) {
+  const codes = new Set(
+    segments.map(
+      (leg) => leg.flight_number?.match(/^([A-Z0-9]{2})\d{1,4}$/)?.[1],
+    ),
+  );
+  const [carrier] = codes;
+  if (carrier && codes.size === 1) return managePages.get(carrier);
+}
+
 function sameRoute(a: FlightSegment, b: FlightSegment) {
   return a.origin === b.origin && a.destination === b.destination;
 }
