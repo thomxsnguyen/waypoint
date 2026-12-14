@@ -86,4 +86,33 @@ Running 21 tests using 1 worker
 
 The browser checks include a copied link, explicit acceptance, disabling a used link, revoking a pending one, live role changes, private routes, conflict review and recovery after a dropped connection. A date change that removed the open draft’s day left the draft visible and prevented submission. A new saved place caused one refresh of place details. Changing dates and adding a free-form activity caused none.
 
+### Three simultaneous additions
+
+In a separate local Chromium check at `db627d8`, the owner and two editors used three isolated browser profiles with synthetic accounts. To repeat the scenario, create two editor links, join once from each guest profile and open the same empty day in all three profiles. Leave the pages idle for 45 seconds. In each profile enter a different activity name, then submit all three together. Check that each activity appears exactly once and in the same order in all three profiles without reloading.
+
+```text
+contexts=3 roles=owner,editor,editor ws_opened=1,1,1
+idle=45s concurrent_adds=3 observed=3,3,3 identical_order=true refreshes=0 ws_opened=1,1,1 elapsed_ms=206
+```
+
+The 206 ms spans the three clicks through the last browser assertion in one run. This check exercises independent additions. The 20-writer test above exercises conflicting edits to the same activity.
+
+### Full browser regression
+
+Tested commit `db627d8` on Chromium, Firefox and WebKit with retries disabled. The regular run includes the 21 focused checks. The second run checks that the owner can still open the manual reservation form when Gmail is unconfigured.
+
+```sh
+(cd frontend && QA_RUN=collab-full-final npm run test:e2e)
+(cd frontend && QA_NO_GMAIL=1 QA_RUN=collab-unconfigured npm run test:e2e)
+```
+
+```text
+Running 366 tests using 3 workers
+366 passed (5.2m)
+Running 3 tests using 3 workers
+3 passed (4.1s)
+```
+
+The first full run had three failures. Two assertions still expected the activity and day revisions to stay unchanged after a confirmed edit. They now require each revision to advance once. A WebKit redirect test interrupted a photo lookup on the trip list. It now opens the legacy link directly and passed eight consecutive WebKit runs before the full rerun.
+
 The production build and local health endpoints were checked separately. The automated browser suite uses a development-only sign-in adapter. Live Clerk sign-in and a remote deployment are outside these measurements.
