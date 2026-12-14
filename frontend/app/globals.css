@@ -1791,6 +1791,8 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
 .bookings .booking-edit {margin:.5rem 0 0 1.7rem; padding:0; border:none; background:transparent;}
 .booking-edit summary {cursor:pointer; color:var(--green); font-size:.85rem; font-weight:600;}
 
+.booking-row .booking-remove { width: 42px; height: 42px; border-radius: 50%; }
+.booking-row .booking-remove:hover:not(:disabled) { background: #fff1ef; }
 .booking-row a {font-size:.88rem;white-space:nowrap;}
 
 .container a.booking-address {

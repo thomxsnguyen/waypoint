@@ -17,6 +17,8 @@ import { GmailError } from "@/lib/gmail-reader";
 import { APIError, json, useAPI, useResource } from "@/lib/api";
 import { dateLabel } from "@/lib/dates";
 import { BookingTimes, timingError } from "@/components/booking-times";
+import { Icon } from "./booking-ui";
+import { Modal, ErrorMessage } from "./ui";
 import { GmailLogo } from "@/components/booking-logos";
 import { providerNames } from "@/lib/stay-providers";
 import type { Trip, Organizer } from "@/lib/types";
@@ -44,11 +46,39 @@ function mergeBooking(rows: ReviewRow[], candidate: Booking) {
 export function Bookings({ trip }: { trip: Trip }) {
   const path = `/api/v1/trips/${trip.id}/organizer`;
   const resource = useResource<Organizer>(path);
+  const api = useAPI();
+  const [removing, setRemoving] = useState<Organizer["reservations"][number]>();
+  const [deleting, setDeleting] = useState(false);
+  const [removeError, setRemoveError] = useState("");
   const [saved, setSaved] = useState<Organizer>();
   const organizer =
     saved && saved.revision >= (resource.data?.revision ?? 0)
       ? saved
       : resource.data;
+
+  async function removeBooking() {
+    if (!organizer || !removing || deleting) return;
+    setDeleting(true);
+    setRemoveError("");
+    try {
+      const reservations = organizer.reservations.filter(
+        (item) => item !== removing,
+      );
+      setSaved(
+        await api<Organizer>(path, json("PUT", { ...organizer, reservations })),
+      );
+      setRemoving(undefined);
+    } catch (error) {
+      if (error instanceof APIError && error.status === 409) {
+        setRemoving(undefined);
+        resource.reload();
+      }
+      setRemoveError((error as Error).message);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <section
       id="bookings"
@@ -83,15 +113,65 @@ export function Bookings({ trip }: { trip: Trip }) {
                       {r.inferred && " (estimated year)"}
                     </time>
                   )}
-                  {r.id && (
-                    <Link href={`/trips/${trip.id}/bookings/${r.id}`}>
-                      View details →
-                    </Link>
-                  )}
+                  <div className="actions">
+                    {r.id && (
+                      <Link href={`/trips/${trip.id}/bookings/${r.id}`}>
+                        View details →
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      className="quiet danger booking-remove"
+                      title="Remove from trip"
+                      aria-label={`Remove ${r.name} from trip`}
+                      onClick={() => {
+                        setRemoveError("");
+                        setRemoving(r);
+                      }}
+                    >
+                      <Icon name="trash" />
+                    </button>
+                  </div>
                 </div>
               ))
           ))}
       </GmailImport>
+      {removing ? (
+        <Modal
+          title="Remove booking?"
+          onClose={() => {
+            if (!deleting) setRemoving(undefined);
+          }}
+        >
+          <p style={{ overflowWrap: "anywhere" }}>
+            <strong>{removing.name}</strong>
+            {removing.date && ` · ${dateLabel(removing.date)}`}
+          </p>
+          <p>
+            This removes the booking from this trip in Waypoint. It won’t cancel
+            your reservation or delete any email.
+          </p>
+          <ErrorMessage message={removeError} />
+          <div className="actions end">
+            <button
+              className="secondary"
+              disabled={deleting}
+              onClick={() => setRemoving(undefined)}
+            >
+              Keep booking
+            </button>
+            <button
+              className="danger-fill"
+              disabled={deleting}
+              onClick={removeBooking}
+            >
+              {deleting ? "Removing…" : "Remove booking"}
+            </button>
+          </div>
+        </Modal>
+      ) : (
+        <ErrorMessage message={removeError} />
+      )}
       <Link href={`/trips/${trip.id}/organizer`}>Manage reservations →</Link>
     </section>
   );

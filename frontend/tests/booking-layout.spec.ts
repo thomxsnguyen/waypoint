@@ -1,3 +1,4 @@
+import { base, create, headers, login, read } from "./fixtures/traveler";
 import { test, expect } from "./fixtures/test";
 import { openTrip } from "./fixtures/trip";
 
@@ -87,4 +88,56 @@ test("booking details keep the stay and actions readable at narrow widths", asyn
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
   }
+});
+
+test("Overview removes only the confirmed booking and respects newer Organizer changes", async ({
+  page,
+}) => {
+  const trip = await create(page);
+  const path = "/trips/" + trip.id;
+  const url = path + "/organizer";
+  const initial = await read(page, url);
+  const reservations = ["Later stay", "First stay"].map((name, i) => ({
+    name,
+    kind: "Hotel",
+    date: i ? "2030-04-10" : "2030-04-11",
+    reference: "",
+  }));
+  const saved = await page.request.put(base + url, {
+    headers,
+    data: { ...initial, reservations },
+  });
+  expect(saved.ok()).toBeTruthy();
+  await login(page, path);
+  const panel = page.getByRole("region", { name: "Your bookings" });
+  const remove = panel.getByRole("button", {
+    name: "Remove First stay from trip",
+  });
+  const dialog = page.getByRole("dialog", { name: "Remove booking?" });
+  const confirm = dialog.getByRole("button", { name: "Remove booking" });
+  await remove.click();
+  await dialog.getByRole("button", { name: "Keep booking" }).click();
+  expect((await read(page, url)).reservations).toHaveLength(2);
+  await remove.click();
+  const newer = await page.request.put(base + url, {
+    headers,
+    data: { ...(await saved.json()).data, budget: 15000 },
+  });
+  expect(newer.ok()).toBeTruthy();
+  await confirm.click();
+  await expect(panel.getByRole("alert")).toContainText("Another tab");
+  await expect(remove).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 850 });
+  await remove.click();
+  await confirm.click();
+  await expect(remove).toHaveCount(0);
+  await expect(panel).toContainText("Later stay");
+  const current = await read(page, url);
+  expect(current.budget).toBe(15000);
+  expect(current.reservations.map((r: { name: string }) => r.name)).toEqual([
+    "Later stay",
+  ]);
+  await page.reload();
+  await expect(panel).toContainText("Later stay");
+  await expect(remove).toHaveCount(0);
 });
