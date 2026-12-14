@@ -1,5 +1,5 @@
 "use client";
-import { TravelLeg } from "./travel-leg";
+import { DayRoute } from "./day-route";
 import { memo, useEffect, useRef, useState } from "react";
 export type MapActivity = {
   activityId: string;
@@ -196,12 +196,11 @@ export const DayMap = memo(
             </div>
           ) : null}
         </div>
-        {activities.length > 1 && (
-          <TravelLeg
+        {activities.length > 1 && ready && !error && (
+          <DayRoute
             key={activities.map((stop) => stop.activityId).join(",")}
             stops={activities}
             map={map}
-            ready={ready && !error}
           />
         )}
         <p className="map-caption">

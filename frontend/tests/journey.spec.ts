@@ -140,20 +140,20 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await page.getByRole("button", { name: "Retry map" }).click();
   await expect(page.getByRole("button", { name: /^Map:/ })).toHaveCount(2);
   expect(mapRequests).toBe(3);
-  const travel = page.getByText("Travel between stops", { exact: true });
-  await travel.click();
-  await expect(page.getByText("About 12 min · 2.0 mi")).toBeVisible();
-  await page.getByRole("button", { name: "Walk", exact: true }).click();
-  await expect(page.getByText("About 45 min · 2.0 mi")).toBeVisible();
-  await expect(page.getByTestId("google-map")).toHaveAttribute(
-    "data-route",
-    "WALKING",
-  );
-  await expect(page.getByRole("link", { name: /Directions/ })).toHaveAttribute(
-    "href",
-    /travelmode=walking/,
-  );
-  await travel.click();
+  await page.getByRole("button", { name: "Start destination" }).click();
+  await expect(page.locator(".route-time")).toHaveText("12 min");
+  await expect(page.locator('[data-arrow="forward"]')).toHaveCount(1);
+  await page.getByRole("button", { name: "Hide route" }).click();
+  await expect(page.locator(".route-time, [data-arrow]")).toHaveCount(0);
+  await page.evaluate(() => {
+    google.maps.importLibrary = async () => {
+      throw new Error("Routing unavailable");
+    };
+  });
+  await page.getByRole("button", { name: "Start destination" }).click();
+  await expect(page.locator(".route-time")).toContainText("≈");
+  await expect(page.getByText(/Straight-line estimates/)).toBeVisible();
+  await page.getByRole("button", { name: "Hide route" }).click();
   await page.getByRole("button", { name: "Move activity 2 up" }).click();
   await expect(page.locator(".activity-card").first()).toContainText(
     "Sensō-ji",

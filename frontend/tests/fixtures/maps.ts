@@ -10,16 +10,22 @@ class Marker {
  constructor(options) { this.position=options.position; this.content=options.content; this.map=options.map; }
  set map(value) { if(value) value.element.appendChild(this.content); else this.content?.remove(); }
 }
+class Polyline {
+ constructor({map,icons}) {
+   this.element=document.createElement('span');
+   this.element.dataset.arrow=icons[0].icon.path;
+   map.element.appendChild(this.element);
+ }
+ setMap(map){if(!map)this.element.remove();}
+}
 class Route {
- static async computeRoutes({travelMode}) {
-   return {routes:[{
-     durationMillis:(travelMode === 'WALKING' ? 45 : 12)*60000,
-     distanceMeters:3218,
-     path:[{lat:35,lng:139}],
-     createPolylines:()=>[{setMap(map){if(map) map.element.dataset.route=travelMode;}}]
-   }]};
+ static async computeRoutes({origin,destination,intermediates}) {
+   const points=[origin,...intermediates.map(p=>p.location),destination];
+   return {routes:[{legs:points.slice(1).map((p,i)=>({
+     durationMillis:720000,path:[points[i],p]
+   }))}]};
  }
 }
-window.google={maps:{Map:TestMap,LatLngBounds:Bounds,marker:{AdvancedMarkerElement:Marker},importLibrary:async(name)=>name==="routes"?{Route}:{}}};
+window.google={maps:{Polyline,SymbolPath:{FORWARD_CLOSED_ARROW:"forward"},Map:TestMap,LatLngBounds:Bounds,marker:{AdvancedMarkerElement:Marker},importLibrary:async(name)=>name==="routes"?{Route}:{}}};
 window.waypointMapsReady();
 `;

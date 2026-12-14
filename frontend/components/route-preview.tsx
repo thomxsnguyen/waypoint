@@ -3,15 +3,7 @@ import { useState } from "react";
 import type { MapActivity } from "./day-map";
 import type { Day } from "@/lib/types";
 
-function kilometers(a: MapActivity, b: MapActivity) {
-  const rad = Math.PI / 180;
-  const h =
-    Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
-    Math.cos(a.lat * rad) *
-      Math.cos(b.lat * rad) *
-      Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(Math.min(1, h)));
-}
+import { kilometers } from "@/lib/distance";
 function length(stops: MapActivity[]) {
   return stops.reduce(
     (sum, stop, i) => (i ? sum + kilometers(stops[i - 1], stop) : sum),
