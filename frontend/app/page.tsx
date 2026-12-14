@@ -1,4 +1,5 @@
 import Link from "next/link";
+import DestinationGallery from "./destination-gallery";
 import "./landing.css";
 
 export default function Home() {
@@ -27,16 +28,7 @@ export default function Home() {
             Start planning <span>↗</span>
           </Link>
         </div>
-        <figure>
-          <div
-            className="land-photo"
-            role="img"
-            aria-label="A lantern-lit street leading to Yasaka Pagoda in Kyoto at dusk"
-          />
-          <figcaption>
-            Higashiyama, Kyoto <span>35°00′ N &nbsp;135°47′ E</span>
-          </figcaption>
-        </figure>
+        <DestinationGallery />
       </section>
       <footer className="land-footer">
         <Link className="land-logo" href="/">
