@@ -31,7 +31,9 @@ export function Bookings({ trip }: { trip: Trip }) {
   const [keyword, setKeyword] = useState("");
   const [staysOnly, setStaysOnly] = useState(false);
   const [nextPage, setNextPage] = useState<string>();
-  const [rows, setRows] = useState<(Booking & { selected: boolean })[]>([]);
+  const [rows, setRows] = useState<
+    (Booking & { selected: boolean; original: Booking })[]
+  >([]);
   const grant = useRef<{ token: string; until: number } | null>(null);
   const scan = useRef<AbortController | null>(null);
   useEffect(
@@ -79,9 +81,11 @@ export function Bookings({ trip }: { trip: Trip }) {
           organizer?.reservations.some((saved) => sameBooking(saved, candidate))
         )
           continue;
-        const index = merged.findIndex((row) => sameBooking(row, candidate));
+        const index = merged.findIndex((row) =>
+          sameBooking(row.original, candidate),
+        );
         if (index < 0) {
-          merged.push({ ...candidate, selected: false });
+          merged.push({ ...candidate, original: candidate, selected: false });
           changed = true;
           continue;
         }
@@ -92,8 +96,14 @@ export function Bookings({ trip }: { trip: Trip }) {
           ((!row.date && candidate.date) ||
             (!row.reference && candidate.reference))
         ) {
+          const original = {
+            ...row.original,
+            date: row.original.date || candidate.date,
+            reference: row.original.reference || candidate.reference,
+          };
           merged[index] = {
             ...row,
+            original,
             date: row.date || candidate.date,
             reference: row.reference || candidate.reference,
           };

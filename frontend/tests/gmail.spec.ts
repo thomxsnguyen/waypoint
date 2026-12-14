@@ -321,3 +321,56 @@ test("group confirmations automatically, ignore review requests and skip saved r
   await expect(card.getByRole("checkbox")).toHaveCount(1);
   await expect(card.getByText(/1234567890/)).toHaveCount(0);
 });
+
+test("six Airbnb replies with a yearless range form one booking across pages", async ({
+  page,
+}) => {
+  const subject =
+    "Reservation for The Juniper Two-Bedroom Suite (Unit 6), Nov 20–22";
+  await page.route("https://gmail.googleapis.com/**", (route) => {
+    const url = new URL(route.request().url());
+    const id = url.pathname.split("/").pop()!;
+    if (id === "messages")
+      return route.fulfill({
+        json: url.searchParams.has("pageToken")
+          ? { messages: [{ id: "forward" }, { id: "later" }] }
+          : {
+              messages: Array.from({ length: 6 }, (_, i) => ({
+                id: String(i),
+              })),
+              nextPageToken: "older",
+            },
+      });
+    const value =
+      id === "later"
+        ? subject.replace("20–22", "24–26")
+        : id === "forward"
+          ? "Fwd: RE: " + subject.replace("–", " - ")
+          : "RE: " + subject;
+    return route.fulfill({
+      json: {
+        id,
+        snippet: "A message from your host",
+        payload: {
+          headers: [
+            { name: "Subject", value },
+            { name: "From", value: "host@airbnb.com" },
+          ],
+        },
+      },
+    });
+  });
+  const card = page.getByRole("region", { name: "Your bookings" });
+  await card.getByText("Import from Gmail").click();
+  await card.getByText("Connect Gmail", { exact: true }).click();
+  await expect(card.getByText(/Check the details/)).toBeVisible();
+  const choices = card.getByRole("checkbox");
+  await expect(choices).toHaveCount(1, { timeout: 1500 });
+  await choices.check();
+  await expect(card.getByLabel("Date", { exact: true })).toHaveValue("");
+  await card.getByLabel("Booking name").fill("Juniper");
+  await card.getByText("Show older emails").click();
+  await expect(choices).toHaveCount(2);
+  await expect(card.getByText(/24–26/)).toBeVisible();
+  await expect(card.getByLabel("Booking name")).toHaveValue("Juniper");
+});

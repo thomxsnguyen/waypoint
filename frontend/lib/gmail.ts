@@ -278,13 +278,25 @@ export function sameBooking(a: Booking, b: Booking) {
   const left = code(a.reference),
     right = code(b.reference);
   if (left && right) return left === right;
-  // Without a shared reference, avoid merging generic undated confirmations.
   const title = (v: string) =>
     v
-      .replace(/^(?:(?:re|fw|fwd):\s*)+/i, "")
+      .normalize("NFKC")
       .trim()
+      .replace(/^(?:(?:re|fw|fwd):\s*)+/i, "")
+      .replace(/\s+/g, " ")
+      .replace(/\s*[-–—−]\s*/g, "-")
       .toLowerCase();
-  return !!a.date && a.date === b.date && title(a.name) === title(b.name);
+  const subject = title(a.name);
+  if (subject !== title(b.name)) return false;
+  if (a.date && b.date) return a.date === b.date;
+  // A stay range distinguishes repeated host replies even without a year.
+  // Never apply this fallback to generic undated subjects.
+  return (
+    (a.kind === "Airbnb" || a.kind === "Hotel") &&
+    /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}-(?:[a-z]+\.? )?\d{1,2}\b/.test(
+      subject,
+    )
+  );
 }
 
 function bookingReference(text: string) {
