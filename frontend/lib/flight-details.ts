@@ -136,7 +136,7 @@ function structuredFlight(scripts: string[]): Flight | undefined {
   if (excluded) return { segments: [], excluded };
 }
 
-function dates(text: string) {
+export function dates(text: string) {
   const result: (string | undefined)[] = [];
   const pattern =
     /\b(?:(\d{4})-(\d\d)-(\d\d)|([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})|(\d{1,2})[ -]?([A-Za-z]{3,9})[ -]?(\d{4}))\b/g;
@@ -151,7 +151,7 @@ function dates(text: string) {
   return result;
 }
 
-function times(text: string) {
+export function times(text: string) {
   const result = [];
   const pattern =
     /\b(\d{1,2})(?::([0-5]\d)\s*([ap]\.?m\.?)?|\s*([ap]\.?m\.?))\b/gi;
@@ -165,8 +165,14 @@ function times(text: string) {
   return result;
 }
 
-const carriers: Record<string, string> = {
+export const carriers: Record<string, string> = {
   UA: "United Airlines",
+  KE: "Korean Air",
+  YP: "Air Premia",
+  RS: "Air Seoul",
+  OZ: "Asiana Airlines",
+  CX: "Cathay Pacific",
+  HA: "Hawaiian Airlines",
   AA: "American Airlines",
   DL: "Delta Air Lines",
   AS: "Alaska Airlines",
