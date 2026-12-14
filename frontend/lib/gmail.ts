@@ -1,6 +1,6 @@
 import { airportCodes } from "./airport-search";
 import { flightTitle, sharesFlight } from "./flight-bookings";
-import { dates, extractFlight } from "./flight-details";
+import { dates, extractFlight, times } from "./flight-details";
 import {
   airlineDomains,
   airlineQuery,
@@ -131,11 +131,15 @@ function mailText(
 
 // A named month is unambiguous in either order. Do not infer the locale
 // of a numeric day/month pair or search beyond the labelled field.
-function labeledDate(body: string, checkout = false) {
+function labeledDate(
+  body: string,
+  field: "arrival" | "checkout" | "meal" = "arrival",
+) {
   const pattern =
-    /\b(check[ -]?in|check[ -]?out|arrival|departure|departing|pick[ -]?up)(?: date)?\b[:\s,–-]*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?([a-z]+\s+\d{1,2},?\s+\d{4}|\d{4}-\d\d-\d\d|\d{1,2}[ -][a-z]{3,9}[ -]\d{4})\b/gi;
+    /\b(check[ -]?in|check[ -]?out|arrival|departure|departing|pick[ -]?up|reservation date)(?: date)?\b[:\s,–-]*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?([a-z]+\s+\d{1,2},?\s+\d{4}|\d{4}-\d\d-\d\d|\d{1,2}[ -][a-z]{3,9}[ -]\d{4})\b/gi;
   for (const [, label, value] of body.matchAll(pattern)) {
-    if (/out$/i.test(label) !== checkout) continue;
+    if (/out$/i.test(label) !== (field === "checkout")) continue;
+    if (/^reservation/i.test(label) !== (field === "meal")) continue;
     const date = dates(value)[0];
     if (date) return { label, date };
   }
@@ -507,7 +511,10 @@ function bookingKind(
         )
       )) ||
     /\b(verification code|password reset|cancell?ed)\b/i.test(
-      text.replace(/\bif (?:you )?cancell?ed\b/gi, ""),
+      text.replace(
+        /\bif (?:(?:your|this) (?:booking|reservation|stay|flight) is |you )?cancell?ed\b/gi,
+        "",
+      ),
     ) ||
     (/\bonline activity confirmation\b/i.test(subject) &&
       !/\b(?:tour date|ticket holder|lift tickets?|ski pass(?:es)?|excursion|meeting point)\b/i.test(
@@ -714,7 +721,7 @@ async function parseBooking(
     body,
     msg.internalDate,
   );
-  const checkout = labeledDate(body, true)?.date ?? "";
+  const checkout = labeledDate(body, "checkout")?.date ?? "";
   const datedStay = Boolean(checkIn && checkout > date);
   const flight = extractFlight(
     name + "\n" + (body ? rawBody : (msg.snippet ?? "")),
@@ -722,7 +729,7 @@ async function parseBooking(
   );
   if (
     flight.excluded ||
-    /\b(?:your|this) (?:booking|reservation|stay|flight)(?: [a-z0-9]{2} ?\d{1,4})? (?:is|was|has been) cancell?ed\b/i.test(
+    /(?<!\bif )\b(?:your|this) (?:booking|reservation|stay|flight)(?: [a-z0-9]{2} ?\d{1,4})? (?:is|was|has been) cancell?ed\b/i.test(
       body,
     )
   )
@@ -751,6 +758,14 @@ async function parseBooking(
   const details = extractDetails(body, links, stay);
   if (provider) details.provider = provider;
   if (stay && checkout > date) details.checkout = checkout;
+  const mealDate =
+    kind === "Restaurant" ? labeledDate(body, "meal")?.date : undefined;
+  if (mealDate) {
+    const time = body.match(
+      /\breservation time\s*:\s*(\d{1,2}(?::\d\d(?:\s*[ap]\.?m\.?)?|\s*[ap]\.?m\.?))\b/i,
+    )?.[1];
+    if (time) details.arrival_time = times(time)[0];
+  }
   const subject =
     name.replace(/^(?:(?:re|fw|fwd):\s*)+/i, "").slice(0, 120) ||
     name.slice(0, 120);
@@ -783,8 +798,8 @@ async function parseBooking(
     name: title || subject,
     originalSubject: title ? subject : undefined,
     kind,
-    date,
-    inferred,
+    date: mealDate ?? date,
+    inferred: mealDate ? undefined : inferred,
     reference,
     source_hash,
     details,
