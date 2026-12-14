@@ -39,8 +39,8 @@ export default function Home() {
         </figure>
       </section>
       <footer className="land-footer">
-        <Link className="land-cta" href="/plan">
-          Start planning ↗
+        <Link className="land-logo" href="/">
+          waypoint<span>.</span>
         </Link>
         <div>
           <Link href="/privacy">Privacy</Link>
