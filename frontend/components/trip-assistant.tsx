@@ -263,7 +263,11 @@ export function TripAssistant({
       if (!proposal) return;
       await api(
         `/api/v1/activities/${proposal.id}`,
-        json("PATCH", { ...proposal.patch, expected: proposal.before }),
+        json("PATCH", {
+          ...proposal.patch,
+          respect_reservations: true,
+          expected: proposal.before,
+        }),
       );
       setHistory({
         id: proposal.id,
@@ -291,6 +295,7 @@ export function TripAssistant({
         json("PATCH", {
           start_time: timing.start_time,
           duration_minutes: timing.duration_minutes,
+          respect_reservations: true,
           expected: undone ? before : after,
         }),
       );

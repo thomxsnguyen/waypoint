@@ -1723,3 +1723,37 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
 .booking-address svg {flex:none;}
 .booking-address svg:last-child {width:15px;}
 .booking-address:is(:hover,:focus-visible) span {text-decoration:underline;text-underline-offset:3px;}
+
+/* Keep the selected date in reach while reading a long timeline. */
+.day-switcher { display: none; }
+@media (max-width: 960px) {
+  .day-switcher {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--bg);
+    padding-block: .5rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .day-switcher div {display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .625rem;}
+  .day-switcher span {color: var(--muted);}
+  .day-switcher button {width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 1.25rem;}
+  #schedule :is(button, input, a) {scroll-margin-block: 6rem;}
+}
+.day-bookings, .plan-bookings {
+  background: #e7eee8;
+  border-radius: 1rem;
+  padding: 1rem 1.2rem;
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.day-bookings h4, .plan-bookings p {margin: 0 0 .5rem;}
+.day-bookings a {display: flex; justify-content: space-between; gap: 1rem; color: var(--green); align-items: center; padding-block: .45rem;}
+.day-bookings a:hover strong {text-decoration: underline;}
+.day-bookings small {display: block; color: var(--muted);}
+.day-bookings > small {border-top: 1px solid #ccd8ce; margin-top: .5rem; padding-top: .6rem;}
+#schedule .empty button {margin: .25rem .65rem .5rem 0;}

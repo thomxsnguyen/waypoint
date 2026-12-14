@@ -13,7 +13,8 @@ import { ErrorMessage, Modal } from "@/components/ui";
 import { GoogleAttribution, PlaceInfo } from "@/components/place-info";
 import { json, useAPI, useResource } from "@/lib/api";
 import { crossesMidnight, dateLabel, durationLabel } from "@/lib/dates";
-import type { Activity, Day, SavedPlace } from "@/lib/types";
+import { DayBookings, dayReservations } from "@/components/day-bookings";
+import type { Activity, Day, Organizer, SavedPlace } from "@/lib/types";
 export default function Itinerary() {
   const { trip, dayMenu } = useTrip();
   const api = useAPI();
@@ -22,6 +23,9 @@ export default function Itinerary() {
     `${trip.start_date}:${trip.end_date}`,
   );
   const places = useResource<SavedPlace[]>(`/api/v1/trips/${trip.id}/places`);
+  const organizer = useResource<Organizer>(
+    `/api/v1/trips/${trip.id}/organizer`,
+  );
   const params = useSearchParams();
   const dayId = params.get("day") || "";
   function setDayId(id: string) {
@@ -36,6 +40,43 @@ export default function Itinerary() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const day = days.data?.find((d) => d.id === dayId) || days.data?.[0];
+  const bookings = day
+    ? dayReservations(day.date, organizer.data?.reservations ?? [])
+    : [];
+  const dayNumber = day && days.data ? days.data.indexOf(day) + 1 : 0;
+  const previousDay = days.data?.[dayNumber - 2];
+  const nextDay = days.data?.[dayNumber];
+  function chooseDay(id: string) {
+    setDayId(id);
+    setSelected(null);
+    setNotice("");
+    setError("");
+  }
+  const [planning, setPlanning] = useState("");
+  async function planDay() {
+    if (!day || planning || busy) return;
+    setPlanning(day.id);
+    setError("");
+    setNotice("");
+    try {
+      const outcome = await api<{ skipped: "reservations" } | undefined>(
+        `/api/v1/trips/${trip.id}/days/${day.id}/generate-plan`,
+        json("POST", {}),
+      );
+      setNotice(
+        outcome?.skipped === "reservations"
+          ? `Day ${dayNumber} has no room for extra visits between 9 am and 5 pm. Your bookings are unchanged.`
+          : `Day ${dayNumber} planned and saved.`,
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setPlanning("");
+      days.reload();
+      places.reload();
+      organizer.reload();
+    }
+  }
   const placeById = useMemo(
     () => new Map(places.data?.map((p) => [p.id, p])),
     [places.data],
@@ -100,6 +141,7 @@ export default function Itinerary() {
                 ? "search"
                 : null
           }
+          organizer={organizer}
           saved={places}
           days={days}
           dayId={day?.id || ""}
@@ -139,11 +181,7 @@ export default function Itinerary() {
                       }
                       aria-pressed={day?.id === d.id}
                       key={d.id}
-                      onClick={() => {
-                        setDayId(d.id);
-                        setSelected(null);
-                        setNotice("");
-                      }}
+                      onClick={() => chooseDay(d.id)}
                     >
                       Day {i + 1} ·{" "}
                       {dateLabel(d.date, { month: "short", day: "numeric" })}
@@ -159,6 +197,41 @@ export default function Itinerary() {
         ) : (
           day && (
             <>
+              {days.data && days.data.length > 1 && (
+                <nav
+                  className="day-switcher"
+                  aria-label="Browse itinerary days"
+                >
+                  <button
+                    type="button"
+                    aria-label="Previous day"
+                    disabled={!previousDay}
+                    onClick={() => previousDay && chooseDay(previousDay.id)}
+                  >
+                    ←
+                  </button>
+                  <div aria-live="polite">
+                    <strong>
+                      Day {dayNumber} of {days.data.length}
+                    </strong>
+                    <span>
+                      {dateLabel(day.date, {
+                        weekday: "short",
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Next day"
+                    disabled={!nextDay}
+                    onClick={() => nextDay && chooseDay(nextDay.id)}
+                  >
+                    →
+                  </button>
+                </nav>
+              )}
               <div className="workspace-controls">
                 <button
                   className="secondary small"
@@ -173,7 +246,7 @@ export default function Itinerary() {
                   <div className="row day-heading">
                     <div>
                       <h3>
-                        Day {(days.data?.indexOf(day) ?? 0) + 1} —{" "}
+                        Day {dayNumber} —{" "}
                         {dateLabel(day.date, {
                           weekday: "long",
                           month: "long",
@@ -195,6 +268,11 @@ export default function Itinerary() {
                       ＋ Add activity
                     </button>
                   </div>
+                  <DayBookings tripId={trip.id} events={bookings} />
+                  <ErrorMessage
+                    message={organizer.error}
+                    retry={organizer.reload}
+                  />
                   <p className="success save-status" role="status">
                     {busy ? "Saving…" : notice}
                   </p>
@@ -203,8 +281,29 @@ export default function Itinerary() {
                       <span className="empty-icon" aria-hidden="true">
                         ↗
                       </span>
-                      <h3>A fresh day, all yours.</h3>
-                      <p>Add an activity or explore nearby places.</p>
+                      <h3>
+                        {bookings.length
+                          ? "No extra activities planned."
+                          : "A fresh day, all yours."}
+                      </h3>
+                      <p>
+                        Add an activity or let Waypoint plan around timed
+                        bookings.
+                      </p>
+                      <button
+                        className="small"
+                        disabled={
+                          busy ||
+                          !!planning ||
+                          organizer.loading ||
+                          !!organizer.error
+                        }
+                        onClick={() => void planDay()}
+                      >
+                        {planning === day.id
+                          ? "Planning your day…"
+                          : "Plan this day"}
+                      </button>
                       {!places.data?.length && (
                         <Link className="text-link" href="#discover">
                           Discover places →
@@ -247,7 +346,9 @@ export default function Itinerary() {
                                 <strong>
                                   {activity.start_time || "Any time"}
                                 </strong>
-                                <span>{durationLabel(activity.duration_minutes)}</span>
+                                <span>
+                                  {durationLabel(activity.duration_minutes)}
+                                </span>
                               </div>
                               <button
                                 className="activity-title"

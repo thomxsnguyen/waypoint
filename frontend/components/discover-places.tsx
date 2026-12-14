@@ -9,11 +9,13 @@ import { json, useAPI, useResource } from "@/lib/api";
 import type { Day, Organizer, Place, SavedPlace } from "@/lib/types";
 export function DiscoverPlaces({
   saved,
+  organizer,
   days,
   dayId,
   initialPanel,
   onScheduled,
 }: {
+  organizer: ReturnType<typeof useResource<Organizer>>;
   saved: ReturnType<typeof useResource<SavedPlace[]>>;
   days: ReturnType<typeof useResource<Day[]>>;
   initialPanel?: "search" | "saved" | null;
@@ -22,9 +24,8 @@ export function DiscoverPlaces({
 }) {
   const { trip } = useTrip();
   const api = useAPI();
-  const organizer = useResource<Organizer>(
-    `/api/v1/trips/${trip.id}/organizer`,
-  );
+  const dayIndex = days.data?.findIndex((d) => d.id === dayId) ?? -1;
+  const day = days.data?.[dayIndex];
   const [selected, setSelected] = useState("");
   const destinations = [
     ...new Set([trip.destination, ...(organizer.data?.destinations ?? [])]),
@@ -124,6 +125,30 @@ export function DiscoverPlaces({
       setError((e as Error).message);
       return false;
     } finally {
+      setBusy("");
+    }
+  }
+  async function addToDay(place: Place) {
+    if (!day || busy) return;
+    setBusy("add:" + place.provider_place_id);
+    setNotice("");
+    setError("");
+    try {
+      await api(
+        `/api/v1/days/${day.id}/activities`,
+        json("POST", {
+          provider_place_id: place.provider_place_id,
+        }),
+      );
+      setNotice(
+        `${place.name} added to Day ${dayIndex + 1}. You can set a time in your itinerary.`,
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      // The server may have committed before a connection was lost.
+      saved.reload();
+      days.reload();
       setBusy("");
     }
   }
@@ -295,6 +320,11 @@ export function DiscoverPlaces({
                 const savedPlace = saved.data?.find(
                   (p) => p.provider_place_id === place.provider_place_id,
                 );
+                const onDay =
+                  savedPlace &&
+                  day?.activities.some(
+                    (a) => a.saved_place_id === savedPlace.id,
+                  );
                 return (
                   <article
                     className="panel place-card"
@@ -310,6 +340,19 @@ export function DiscoverPlaces({
                       />
                     </div>
                     <div className="place-actions">
+                      {day && (
+                        <button
+                          className="small"
+                          disabled={Boolean(busy) || Boolean(onDay)}
+                          onClick={() => void addToDay(place)}
+                        >
+                          {onDay
+                            ? `✓ On Day ${dayIndex + 1}`
+                            : busy === "add:" + place.provider_place_id
+                              ? "Adding…"
+                              : `＋ Add to Day ${dayIndex + 1}`}
+                        </button>
+                      )}
                       <button
                         className="small secondary"
                         disabled={Boolean(busy) || Boolean(savedPlace)}
@@ -330,7 +373,8 @@ export function DiscoverPlaces({
                       </button>
                       {savedPlace && (
                         <button
-                          className="small"
+                          className="small quiet"
+                          disabled={Boolean(busy)}
                           onClick={() => setScheduling(savedPlace)}
                         >
                           Add to itinerary
