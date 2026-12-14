@@ -1,11 +1,17 @@
 "use client";
 import { useState, type ReactNode, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { BookingAddress, Icon } from "@/components/booking-ui";
+import { AirbnbLogo } from "@/components/booking-logos";
+import { dateLabel } from "@/lib/dates";
+import { stayDates } from "@/lib/booking-details";
+import styles from "./organizer.module.css";
 import { useTrip } from "@/components/trip-context";
-import { ErrorMessage } from "@/components/ui";
+import { ErrorMessage, Modal } from "@/components/ui";
 import { APIError, json, useAPI, useResource } from "@/lib/api";
 import { kinds } from "@/lib/gmail";
-import type { Organizer } from "@/lib/types";
+import type { Organizer, Trip } from "@/lib/types";
 
 const money = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
@@ -25,7 +31,19 @@ function Field({
   return (
     <label>
       {label}
-      <input name={label} type={type} maxLength={200} required={!optional} />
+      {optional && (
+        <span className="optional" aria-hidden="true">
+          {" "}
+          (optional)
+        </span>
+      )}
+      <input
+        aria-label={label}
+        name={label}
+        type={type}
+        maxLength={200}
+        required={!optional}
+      />
     </label>
   );
 }
@@ -50,31 +68,15 @@ function EntryForm({
     </form>
   );
 }
-function Rows({
-  items,
-  remove,
+function Amount({
+  label,
+  min,
+  initial,
 }: {
-  items: ReactNode[];
-  remove: (index: number) => void;
+  label: string;
+  min: number;
+  initial?: number;
 }) {
-  return (
-    <ul>
-      {items.map((item, i) => (
-        <li key={i}>
-          <span>{item}</span>
-          <button
-            type="button"
-            className="quiet small"
-            onClick={() => remove(i)}
-          >
-            Remove
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-function Amount({ label, min }: { label: string; min: number }) {
   return (
     <label>
       {label}
@@ -82,6 +84,7 @@ function Amount({ label, min }: { label: string; min: number }) {
         type="number"
         name="amount"
         min={min}
+        defaultValue={initial}
         max="999999999.99"
         step="0.01"
         required
@@ -91,9 +94,131 @@ function Amount({ label, min }: { label: string; min: number }) {
 }
 export default function OrganizerPage() {
   const { trip } = useTrip();
-  return <Workspace key={trip.id} id={trip.id} />;
+  return <Workspace key={trip.id} trip={trip} />;
 }
-function Workspace({ id }: { id: string }) {
+function TripPicker({ trip }: { trip: Trip }) {
+  const router = useRouter();
+  const { data } = useResource<Trip[]>("/api/v1/trips?offset=0");
+  const others = data?.filter((t) => t.id !== trip.id) ?? [];
+  return (
+    <div className={styles.picker}>
+      <Icon name="trip" />
+      <select
+        aria-label="Switch trip"
+        value={trip.id}
+        onChange={(e) =>
+          router.push(
+            e.target.value === "all"
+              ? "/trips"
+              : `/trips/${e.target.value}/organizer`,
+          )
+        }
+      >
+        <option value={trip.id}>{trip.name}</option>
+        {others.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.name} · {dateLabel(t.start_date)}
+          </option>
+        ))}
+        <option value="all">All trips…</option>
+      </select>
+    </div>
+  );
+}
+
+function Reservation({
+  tripId,
+  booking,
+  remove,
+}: {
+  tripId: string;
+  booking: Organizer["reservations"][number];
+  remove: () => void;
+}) {
+  const stay = booking.kind === "Airbnb" || booking.kind === "Hotel";
+  const dates = stayDates(booking);
+  const details = booking.details;
+  const start = booking.date ? dateLabel(booking.date) : dates.startLabel;
+  const end = stay && (dates.end ? dateLabel(dates.end) : dates.endLabel);
+  return (
+    <article className={styles.reservation}>
+      <div className={styles.row}>
+        <div className={styles.kind}>
+          {booking.kind === "Airbnb" ? (
+            <span className={styles.airbnb}>
+              <AirbnbLogo />
+            </span>
+          ) : (
+            <Icon name="calendar" />
+          )}
+          {booking.kind}
+          {details?.guests && (
+            <span className={styles.guests}>
+              · {details.guests} {details.guests === "1" ? "guest" : "guests"}
+            </span>
+          )}
+        </div>
+        <Remove what={booking.name} onClick={remove} />
+      </div>
+      <h4>{stay ? dates.title : booking.name}</h4>
+      <BookingAddress address={details?.address} />
+      {(start || end) && (
+        <div className={styles.when}>
+          {start && (
+            <div>
+              <small>{stay ? "Check-in" : "Date"}</small>
+              <strong>{start}</strong>
+              {details?.arrival_time && <span>{details.arrival_time}</span>}
+            </div>
+          )}
+          {end && (
+            <>
+              <Icon name="arrow" />
+              <div>
+                <small>Check-out</small>
+                <strong>{end}</strong>
+                {details?.departure_time && (
+                  <span>{details.departure_time}</span>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      {booking.inferred && <small>Estimated year</small>}
+      <div className={styles.row}>
+        {booking.id && (
+          <Link
+            className={styles.view}
+            href={`/trips/${tripId}/bookings/${booking.id}`}
+          >
+            View details <Icon name="next" />
+          </Link>
+        )}
+        {details?.total && <strong>{details.total}</strong>}
+      </div>
+    </article>
+  );
+}
+
+function Remove({ what, onClick }: { what: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className={styles.remove}
+      aria-label={`Remove ${what}`}
+      title={`Remove ${what}`}
+      onClick={onClick}
+    >
+      <Icon name="trash" />
+    </button>
+  );
+}
+
+function Workspace({ trip }: { trip: Trip }) {
+  const { id } = trip;
+  const [entry, setEntry] = useState<"reservation" | "expense" | null>(null);
+  const [editingBudget, setEditingBudget] = useState(false);
   const path = `/api/v1/trips/${id}/organizer`;
   const api = useAPI();
   const resource = useResource<Organizer>(path);
@@ -130,103 +255,256 @@ function Workspace({ id }: { id: string }) {
     }
   }
   const spent = o.expenses.reduce((sum, e) => sum + e.cents, 0);
+  const totals = new Map<string, number>();
+  for (const e of o.expenses)
+    totals.set(e.category, (totals.get(e.category) ?? 0) + e.cents);
+  const reservations = [...o.reservations].sort((a, b) =>
+    (a.date || "9999").localeCompare(b.date || "9999"),
+  );
+  function closeEntry() {
+    setEntry(null);
+    setError("");
+  }
   return (
-    <>
-      <h2>Travel organizer</h2>
-      <ErrorMessage message={error || resource.error} />
-      <fieldset className="organizer" disabled={busy}>
-        <section className="panel">
-          <h3>Trip budget</h3>
-          <dl className="budget-summary">
-            <div><dt>Planned budget</dt><dd>{money(o.budget)}</dd></div>
-            <div><dt>Recorded expenses</dt><dd>{money(spent)}</dd></div>
-          </dl>
-          <p className={o.budget && spent > o.budget ? "warning" : "muted"} role="status">
-            {o.budget === 0 ? "Set a budget to see how much is left." : spent > o.budget ? `Over budget by ${money(spent - o.budget)}` : `Remaining ${money(o.budget-spent)}`}
+    <div className={styles.organizer}>
+      <div className={styles.heading}>
+        <div>
+          <h2>Travel organizer</h2>
+          <p>
+            {trip.destination} ·{" "}
+            {new Intl.DateTimeFormat("en-US", {
+              timeZone: "UTC",
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            }).formatRange(new Date(trip.start_date), new Date(trip.end_date))}
           </p>
-          <EntryForm
-            action="Set budget"
-            submit={(f) =>
-              save({ budget: Math.round(Number(value(f, "amount")) * 100) })
-            }
-          >
-            <Amount label="Budget (USD)" min={0} />
-          </EntryForm>
-          {o.expenses.length > 0 && <details><summary>Spending by category</summary><dl>{Array.from(new Set(o.expenses.map((e) => e.category))).map((category) => <div key={category}><dt>{category}</dt><dd>{money(o.expenses.filter((e) => e.category === category).reduce((total, e) => total + e.cents, 0))}</dd></div>)}</dl></details>}
-          <h4>Expenses</h4>
-          <Rows
-            items={o.expenses.map(
-              (e) => `${e.name} · ${e.category} · ${money(e.cents)}`,
-            )}
-            remove={(i) =>
-              save({ expenses: o.expenses.filter((_, j) => j !== i) })
-            }
-          />
-          <EntryForm
-            action="Add expense"
-            submit={(f) =>
-              save({
-                expenses: [
-                  ...o.expenses,
-                  {
-                    name: value(f, "Expense"),
-                    category: value(f, "Category"),
-                    cents: Math.round(Number(value(f, "amount")) * 100),
-                  },
-                ],
-              })
-            }
-          >
-            <Field label="Expense" />
-            <Field label="Category" />
-            <Amount label="Amount (USD)" min={0.01} />
-          </EntryForm>
+        </div>
+        <TripPicker trip={trip} />
+      </div>
+      {!entry && <ErrorMessage message={error || resource.error} />}
+      <fieldset className={styles.grid} disabled={busy}>
+        <section
+          className={styles.panel}
+          aria-labelledby="reservations-heading"
+        >
+          <div className={styles.row}>
+            <h3 id="reservations-heading">Reservations</h3>
+            <button
+              className={styles.primary}
+              onClick={() => setEntry("reservation")}
+            >
+              <Icon name="plus" />
+              Add reservation
+            </button>
+          </div>
+          {reservations.length ? (
+            reservations.map((r) => (
+              <Reservation
+                key={r.id}
+                tripId={id}
+                booking={r}
+                remove={() =>
+                  save({
+                    reservations: o.reservations.filter((item) => item !== r),
+                  })
+                }
+              />
+            ))
+          ) : (
+            <div className={styles.empty}>
+              <Icon name="calendar" />
+              <strong>No reservations yet</strong>
+              <p>
+                Keep stays, flights and tickets together for {trip.destination}.
+              </p>
+              <Link className={styles.view} href={`/trips/${id}#bookings`}>
+                Import from Gmail <Icon name="next" />
+              </Link>
+            </div>
+          )}
         </section>
-        <section className="panel">
-          <h3>Reservations</h3>
-          <Rows
-            items={o.reservations.map((r) =>
-              <>
-                {[r.date, r.kind, r.name, r.reference].filter(Boolean).join(" · ")}{" "}
-                {r.id && <Link href={`/trips/${id}/bookings/${r.id}`}>View details →</Link>}
-              </>,
+        <section className={styles.panel} aria-labelledby="budget-heading">
+          <div className={styles.row}>
+            <h3 id="budget-heading">Trip budget</h3>
+            {o.budget > 0 && (
+              <button
+                className={styles.textButton}
+                onClick={() => setEditingBudget(!editingBudget)}
+              >
+                {editingBudget ? "Cancel" : "Edit budget"}
+              </button>
             )}
-            remove={(i) =>
-              save({ reservations: o.reservations.filter((_, j) => j !== i) })
-            }
-          />
-          <EntryForm
-            action="Add reservation"
-            submit={(f) =>
-              save({
-                reservations: [
-                  ...o.reservations,
-                  {
-                    kind: value(f, "kind"),
-                    name: value(f, "Reservation name"),
-                    date: value(f, "Date"),
-                    reference: value(f, "Confirmation reference"),
-                  },
-                ],
-              })
-            }
-          >
-            <label>
-              Type
-              <select name="kind">
-                {kinds.map((k) => (
-                  <option key={k}>{k}</option>
-                ))}
-              </select>
-            </label>
-            <Field label="Reservation name" />
-            <Field label="Date" type="date" />
-            <Field label="Confirmation reference" optional />
-          </EntryForm>
+          </div>
+          <div className={styles.summary}>
+            <dl>
+              <div>
+                <dt>Planned budget</dt>
+                <dd>{money(o.budget)}</dd>
+              </div>
+              <div>
+                <dt>Expenses</dt>
+                <dd>{money(spent)}</dd>
+              </div>
+            </dl>
+            {o.budget > 0 && (
+              <progress
+                aria-label="Budget spent"
+                value={Math.min(spent, o.budget)}
+                max={o.budget}
+              />
+            )}
+            {o.budget > 0 && (
+              <p
+                role="status"
+                className={spent > o.budget ? styles.warning : undefined}
+              >
+                {spent > o.budget
+                  ? `Over budget by ${money(spent - o.budget)}`
+                  : `Remaining ${money(o.budget - spent)}`}
+              </p>
+            )}
+          </div>
+          {(!o.budget || editingBudget) && (
+            <EntryForm
+              action="Set budget"
+              submit={async (f) => {
+                const ok = await save({
+                  budget: Math.round(Number(value(f, "amount")) * 100),
+                });
+                if (ok) setEditingBudget(false);
+                return ok;
+              }}
+            >
+              <Amount
+                label="Budget (USD)"
+                min={0}
+                initial={o.budget ? o.budget / 100 : undefined}
+              />
+            </EntryForm>
+          )}
+          <div className={styles.expenses}>
+            <div className={styles.row}>
+              <h4>Expenses</h4>
+              <button
+                className={styles.textButton}
+                onClick={() => setEntry("expense")}
+              >
+                <Icon name="plus" />
+                Add expense
+              </button>
+            </div>
+            {o.expenses.length === 0 ? (
+              <p>No expenses recorded yet.</p>
+            ) : (
+              <>
+                <ul>
+                  {o.expenses.map((e, i) => (
+                    <li key={i}>
+                      <div>
+                        <strong>{e.name}</strong>
+                        <small>{e.category}</small>
+                      </div>
+                      <span>{money(e.cents)}</span>
+                      <Remove
+                        what={e.name}
+                        onClick={() =>
+                          save({
+                            expenses: o.expenses.filter((_, j) => j !== i),
+                          })
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+                <details>
+                  <summary>Spending by category</summary>
+                  <dl>
+                    {Array.from(totals, ([category, total]) => (
+                      <div key={category}>
+                        <dt>{category}</dt>
+                        <dd>{money(total)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              </>
+            )}
+          </div>
         </section>
       </fieldset>
+      {entry && (
+        <Modal
+          title={entry === "expense" ? "Add expense" : "Add reservation"}
+          onClose={() => {
+            if (!busy) closeEntry();
+          }}
+        >
+          <fieldset className={styles.editor} disabled={busy}>
+            <p>{trip.name}</p>
+            <ErrorMessage message={error} />
+            {entry === "reservation" ? (
+              <EntryForm
+                action="Save reservation"
+                submit={async (f) => {
+                  const address = value(f, "Address");
+                  const ok = await save({
+                    reservations: [
+                      ...o.reservations,
+                      {
+                        kind: value(f, "kind"),
+                        name: value(f, "Reservation name"),
+                        date: value(f, "Date"),
+                        reference: value(f, "Confirmation reference"),
+                        ...(address ? { details: { address } } : {}),
+                      },
+                    ],
+                  });
+                  if (ok) closeEntry();
+                  return ok;
+                }}
+              >
+                <label>
+                  Type
+                  <select name="kind">
+                    {kinds.map((k) => (
+                      <option key={k}>{k}</option>
+                    ))}
+                  </select>
+                </label>
+                <Field label="Reservation name" />
+                <Field label="Date" type="date" />
+                <Field label="Address" optional />
+                <Field label="Confirmation reference" optional />
+              </EntryForm>
+            ) : (
+              <EntryForm
+                action="Save expense"
+                submit={async (f) => {
+                  const ok = await save({
+                    expenses: [
+                      ...o.expenses,
+                      {
+                        name: value(f, "Expense"),
+                        category: value(f, "Category"),
+                        cents: Math.round(Number(value(f, "amount")) * 100),
+                      },
+                    ],
+                  });
+                  if (ok) closeEntry();
+                  return ok;
+                }}
+              >
+                <Field label="Expense" />
+                <Field label="Category" />
+                <Amount label="Amount (USD)" min={0.01} />
+              </EntryForm>
+            )}
+          </fieldset>
+        </Modal>
+      )}
       <Suggestions id={id} />
-    </>
+    </div>
   );
 }
 
@@ -250,16 +528,17 @@ function Suggestions({ id }: { id: string }) {
     }
   }
   return (
-    <section className="panel">
-      <h3>AI travel suggestions</h3>
-      <p>
-        Share the trip destination with the configured model for activity ideas.
-      </p>
-      <button disabled={busy} onClick={generate}>
-        {busy ? "Generating…" : "Suggest activities"}
+    <section className={styles.suggestions}>
+      <Icon name="sparkle" />
+      <div>
+        <h3>Ideas for your trip</h3>
+        <p>Share your destination with AI for activity suggestions.</p>
+      </div>
+      <button className={styles.textButton} disabled={busy} onClick={generate}>
+        {busy ? "Generating…" : "Suggest activities"} <Icon name="arrow" />
       </button>
       <ErrorMessage message={error} />
-      {result && <p style={{ whiteSpace: "pre-wrap" }}>{result}</p>}
+      {result && <p className={styles.result}>{result}</p>}
     </section>
   );
 }

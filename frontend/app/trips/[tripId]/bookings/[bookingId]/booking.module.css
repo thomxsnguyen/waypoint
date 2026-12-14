@@ -66,21 +66,6 @@
   margin: 1.25rem 0 0.6rem;
   text-wrap: balance;
 }
-.detail .address {
-  max-width: 100%;
-  margin-block: -0.5rem;
-  color: var(--green);
-  font-weight: 500;
-  line-height: 1.45;
-}
-.address:hover span,
-.address:focus-visible span {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.address svg:last-child {
-  width: 15px;
-}
 .facts svg {
   color: var(--green);
 }

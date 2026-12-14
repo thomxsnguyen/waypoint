@@ -1207,13 +1207,6 @@ footer a {
   }
 }
 
-.organizer { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 20rem),1fr)); gap:1rem; padding:0; margin:0; border:0; }
-.organizer section {padding:1.25rem; min-width:0}
-.organizer form {display:grid; gap:.65rem; margin:1rem 0}
-.organizer ul {list-style:none;padding:0}
-.organizer li {display:flex; align-items:center; justify-content:space-between; gap:.5rem; overflow-wrap:anywhere}
-.organizer input[type=checkbox] {width:auto; margin-right:.5rem}
-
 .itinerary-export li {break-inside:avoid; margin-bottom:1rem}
 .itinerary-export h3 {break-after:avoid}
 @media print {
@@ -1585,10 +1578,6 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
   body:has(.topbar .workspace-controls) #trip-assistant {bottom:calc(112px + env(safe-area-inset-bottom));max-height:calc(100dvh - 128px);}
 }
 
-.budget-summary {display:flex;flex-wrap:wrap;gap:1rem 2rem;margin-block:1rem;}
-.budget-summary dt {font-size:.875rem;color:var(--muted);}
-.budget-summary dd {margin:0;font-size:1.35rem;font-weight:600;font-variant-numeric:tabular-nums;}
-
 .activity-form {
   display: grid;
   gap: 1rem;
@@ -1692,3 +1681,21 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
 .booking-edit summary {cursor:pointer; color:var(--green); font-size:.85rem; font-weight:600;}
 
 .booking-row a {font-size:.88rem;white-space:nowrap;}
+
+.container a.booking-address {
+  display:inline-flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:.45rem;
+  max-width:100%;
+  min-height:44px;
+  margin-block:-.5rem;
+  font-size:.9rem;
+  color:var(--green);
+  font-weight:500;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.booking-address svg {flex:none;}
+.booking-address svg:last-child {width:15px;}
+.booking-address:is(:hover,:focus-visible) span {text-decoration:underline;text-underline-offset:3px;}

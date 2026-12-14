@@ -12,39 +12,8 @@ import { useAPI, json, useResource } from "@/lib/api";
 import { dateLabel, tripTimeZoneLabel } from "@/lib/dates";
 import type { Organizer } from "@/lib/types";
 import { AirbnbLogo, GmailLogo } from "@/components/booking-logos";
+import { BookingAddress, Icon } from "@/components/booking-ui";
 import styles from "./booking.module.css";
-
-const paths = {
-  back: "M20 12H4m7-7-7 7 7 7",
-  next: "M9 6l6 6-6 6",
-  external: "M6 18 18 6M7 6h11v11",
-  pin: "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
-  guests:
-    "M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M12 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM16 4a3.5 3.5 0 0 1 0 7M18 15a4 4 0 0 1 4 4v2",
-  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2",
-  moon: "M21 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10Z",
-  refresh:
-    "M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6M4 14a8 8 0 0 0 14 3l3-3m0 6v-6h-6",
-  copy: "M9 9h12v12H9ZM15 5V3H3v12h2",
-};
-
-function Icon({ name }: { name: keyof typeof paths }) {
-  return (
-    <svg
-      aria-hidden="true"
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={paths[name]} />
-    </svg>
-  );
-}
 
 function BookingDate({
   label,
@@ -235,20 +204,7 @@ export default function BookingDetails() {
             <span>{trip.name}</span>
           </div>
           <h2>{stay ? dates.title : booking.name}</h2>
-          {details?.address?.trim() && (
-            <a
-              className={styles.address}
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(details.address.trim())}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Open ${details.address} in Google Maps`}
-              title="Open in Google Maps"
-            >
-              <Icon name="pin" />
-              <span>{details.address}</span>
-              <Icon name="external" />
-            </a>
-          )}
+          <BookingAddress address={details?.address} />
           <div className={styles.schedule}>
             <dl className={styles.dates}>
               <BookingDate
