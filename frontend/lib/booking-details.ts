@@ -59,7 +59,14 @@ export function stayDates(booking: Booking) {
     match && endLabel && booking.name.endsWith(match[0])
       ? booking.name.slice(0, match.index).replace(/,?\s*$/, "")
       : booking.name;
-  const title = property.replace(/^reservation for\s+/i, "") || booking.name;
+  // Hide redundant portal IDs in legacy imports without changing the stored subject.
+  const tripID =
+    booking.source_hash && property.match(/\s+trip id[: #]+([\w-]+)$/i);
+  const display =
+    tripID && tripID[1].toUpperCase() === booking.reference.toUpperCase()
+      ? property.slice(0, tripID.index)
+      : property;
+  const title = display.replace(/^reservation for\s+/i, "") || booking.name;
   return { start, end, startLabel, endLabel, nights, title };
 }
 

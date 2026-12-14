@@ -3,7 +3,10 @@ import { extractDetails, monthIndex } from "./booking-details";
 import { providerQuery, staySender } from "./stay-providers";
 import type { Organizer } from "./types";
 
-export type Booking = Organizer["reservations"][number];
+export type Booking = Organizer["reservations"][number] & {
+  // Only used in memory to recognize the old default title on refresh.
+  originalSubject?: string;
+};
 export const kinds = [
   "Flight",
   "Hotel",
@@ -68,7 +71,7 @@ type Message = {
 function mailText(part: MailPart | undefined, links: string[]): string {
   if (!part || part.filename) return "";
   if (part.parts)
-    return part.parts.map((child) => mailText(child, links)).join(" ");
+    return part.parts.map((child) => mailText(child, links)).join("\n");
   if (
     !part.body?.data ||
     !["text/plain", "text/html"].includes(part.mimeType ?? "")
@@ -93,6 +96,9 @@ function mailText(part: MailPart | undefined, links: string[]): string {
     template.content
       .querySelectorAll("script,style,head")
       .forEach((node) => node.remove());
+    template.content
+      .querySelectorAll("br, p, div, td, th, tr, li, h1, h2, h3")
+      .forEach((node) => node.after("\n"));
     const walker = document.createTreeWalker(
       template.content,
       NodeFilter.SHOW_TEXT,
@@ -539,6 +545,46 @@ async function sourceHash(id: string) {
   ).join("");
 }
 
+// Match explicit confirmation fields only. Do not treat the sender, guest,
+// postal address or an unlabeled line as the name of the booked place.
+export function confirmationName(kind: string, text: string) {
+  const label =
+    kind === "Hotel" || kind === "Airbnb"
+      ? /^(?:hotel|property|accommodation|resort|lodging|listing)(?: name)?\s*(?:[:：]\s*|$)/i
+      : kind === "Restaurant"
+        ? /^(?:restaurant|venue)(?: name)?\s*(?:[:：]\s*|$)/i
+        : kind === "Activity"
+          ? /^(?:activity|event|tour|attraction)(?: name)?\s*(?:[:：]\s*|$)/i
+          : undefined;
+  if (!label) return;
+  const lines = text
+    .split(/[\r\n]+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const names = new Set<string>();
+  for (const [i, line] of lines.entries()) {
+    const field = line.match(label);
+    if (!field) continue;
+    const value = (line.slice(field[0].length) || lines[i + 1] || "")
+      .split(
+        /(?:[|•;]|\s+(?=(?:check[ -]?(?:in|out)|arrival|departure|(?:hotel |property )?address|guests?|rooms?|confirmation|phone|booking (?:id|reference)|trip id)\b))/i,
+      )[0]
+      .replace(/[.\s]+$/, "")
+      .replace(/\s+/g, " ");
+    if (
+      value.length < 2 ||
+      value.length > 120 ||
+      !/\p{L}/u.test(value) ||
+      /https?:|@|\b(?:check[ -]?in|confirmation|guest name|trip id)\b|^(?:n\/a|unknown|address|not available)\b/i.test(
+        value,
+      )
+    )
+      continue;
+    names.add(value);
+  }
+  if (names.size === 1) return [...names][0];
+}
+
 async function parseBooking(
   msg: Message,
   source_hash: string,
@@ -547,7 +593,8 @@ async function parseBooking(
   const text = name + " " + (msg.snippet ?? "");
   if (!name) return;
   const links: string[] = [];
-  const body = mailText(msg.payload, links).replace(/\s+/g, " ").trim();
+  const rawBody = mailText(msg.payload, links);
+  const body = rawBody.replace(/\s+/g, " ").trim();
   const reference = bookingReference(text) || bookingReference(body);
   const { date, inferred, checkIn } = arrivalDate(
     name,
@@ -570,10 +617,13 @@ async function parseBooking(
   const details = extractDetails(body, links, stay);
   if (provider) details.provider = provider;
   if (stay && checkout > date) details.checkout = checkout;
+  const subject =
+    name.replace(/^(?:(?:re|fw|fwd):\s*)+/i, "").slice(0, 120) ||
+    name.slice(0, 120);
+  const title = confirmationName(kind, rawBody);
   return {
-    name:
-      name.replace(/^(?:(?:re|fw|fwd):\s*)+/i, "").slice(0, 120) ||
-      name.slice(0, 120),
+    name: title || subject,
+    originalSubject: title ? subject : undefined,
     kind,
     date,
     inferred,

@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures/test";
 import { openTrip } from "./fixtures/trip";
-import { tripPlaces } from "../lib/gmail";
+import { confirmationName, tripPlaces } from "../lib/gmail";
 
 test.beforeEach(async ({ page }) => {
   await page.route("https://accounts.google.com/gsi/client", (route) =>
@@ -831,12 +831,13 @@ test("This trip searches destination text and nearby stays and keeps unrelated n
   await expect(
     card.getByText(/Online Activity Confirmation|hotel deals/),
   ).toHaveCount(0);
-  await card
-    .getByRole("checkbox", { name: /Travel Reservation Center/ })
-    .check();
+  await card.getByRole("checkbox", { name: /Mammoth Lakes Lodge/ }).check();
   await card.getByText("Edit details").click();
   await expect(card.getByLabel("Confirmation reference")).toHaveValue(
     "1030857317",
+  );
+  await expect(card.getByLabel("Booking name")).toHaveValue(
+    "Mammoth Lakes Lodge",
   );
   await card.getByLabel("Booking search").selectOption("all");
   await card.getByRole("button", { name: "Search Gmail" }).click();
@@ -852,4 +853,93 @@ test("quote only place names, keep other trip stops, ignore duplicate cities", (
       'Blue" OR in:trash',
     ]),
   ).toEqual(["Montréal", "Québec City", "Blue OR in trash"]);
+});
+
+test("booking names require a specific label and an unambiguous value", () => {
+  expect(
+    confirmationName(
+      "Hotel",
+      "Hotel name: Mammoth Lakes Lodge. Check-in: Oct 16, 2026.",
+    ),
+  ).toBe("Mammoth Lakes Lodge");
+  expect(confirmationName("Hotel", "Hotel name\n\nHôtel du Lac")).toBe(
+    "Hôtel du Lac",
+  );
+  expect(confirmationName("Activity", "Tour: Canyon walk")).toBe("Canyon walk");
+  expect(confirmationName("Restaurant", "Restaurant: Salt & Sage")).toBe(
+    "Salt & Sage",
+  );
+  expect(
+    confirmationName("Hotel", "Property: A Hotel\nHotel: B Hotel"),
+  ).toBeUndefined();
+  expect(
+    confirmationName("Hotel", "Guest name: Alex\nProperty address: 123 Road"),
+  ).toBeUndefined();
+});
+
+test("refresh replaces an imported subject with the hotel name and keeps personal titles", async ({
+  page,
+}) => {
+  const { createHash } = await import("node:crypto");
+  const { base } = await import("./fixtures/traveler");
+  const auth = { Authorization: "Bearer e2e-user-b" };
+  const path = new URL(page.url()).pathname;
+  const url = base + path + "/organizer";
+  const get = async () =>
+    (await (await page.request.get(url, { headers: auth })).json()).data;
+  const subject = "Travel Reservation Center Trip ID # 12345678";
+  const stay = {
+    name: subject,
+    reference: "12345678",
+    date: "2026-10-16",
+    kind: "Hotel",
+    source_hash: createHash("sha256").update("mail1").digest("hex"),
+  };
+  const save = async (name: string) => {
+    const response = await page.request.put(url, {
+      headers: auth,
+      data: { ...(await get()), reservations: [{ ...stay, name }] },
+    });
+    expect(response.ok()).toBeTruthy();
+    const saved = await get();
+    await page.goto(path + "/bookings/" + saved.reservations[0].id);
+  };
+  await page.route("https://gmail.googleapis.com/**", (route) =>
+    route.fulfill({
+      json: new URL(route.request().url()).pathname.endsWith("/messages")
+        ? { messages: [{ id: "mail1" }] }
+        : {
+            id: "mail1",
+            payload: {
+              headers: [{ name: "Subject", value: subject }],
+              mimeType: "text/html",
+              body: {
+                data: Buffer.from(
+                  "<table><tr><td>Hotel name</td><td>Mountain View Lodge</td></tr></table><p>Check-in: Oct 16, 2026.</p>",
+                ).toString("base64url"),
+              },
+            },
+          },
+    }),
+  );
+  for (const name of [subject, "Our cabin"]) {
+    await save(name);
+    if (name === subject)
+      await expect(page.getByRole("article").getByRole("heading")).toHaveText(
+        "Travel Reservation Center",
+      );
+    await page.getByRole("button", { name: "Refresh from Gmail" }).click();
+    const expected = name === subject ? "Mountain View Lodge" : name;
+    if (name === subject)
+      await expect(page.getByRole("heading", { name: expected })).toBeVisible();
+    else
+      await expect(
+        page.getByText("No additional details found."),
+      ).toBeVisible();
+    await page.goto(path);
+    const card = page.getByRole("region", { name: "Your bookings" });
+    await expect(card).toContainText(expected);
+    await expect(card).not.toContainText("12345678");
+    expect((await get()).reservations[0].reference).toBe("12345678");
+  }
 });

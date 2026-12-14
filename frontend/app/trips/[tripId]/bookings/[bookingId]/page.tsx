@@ -150,6 +150,12 @@ export default function BookingDetails() {
           updated.date = match.date || updated.date;
           if (match.date) updated.inferred = match.inferred;
         }
+        if (
+          match.originalSubject === updated.name &&
+          match.source_hash === booking.source_hash
+        ) {
+          updated.name = match.name;
+        }
         updated.reference ||= match.reference;
         if (match.details && Object.keys(match.details).length) {
           updated.details = { ...match.details, ...updated.details };
@@ -183,8 +189,7 @@ export default function BookingDetails() {
     booking?.source_hash &&
     "https://mail.google.com/mail/u/0/#search/" +
       encodeURIComponent(
-        booking.reference ||
-          'subject:"' + booking.name.replaceAll('"', "") + '"',
+        booking.reference || '"' + booking.name.replaceAll('"', "") + '"',
       );
   const stay = schedule?.stay;
   const provider =

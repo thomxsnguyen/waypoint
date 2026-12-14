@@ -17,7 +17,7 @@ import { GmailError } from "@/lib/gmail-reader";
 import { APIError, json, useAPI, useResource } from "@/lib/api";
 import { dateLabel } from "@/lib/dates";
 import { BookingTimes, timingError } from "@/components/booking-times";
-import { Icon } from "./booking-ui";
+import { Icon, bookingSchedule } from "./booking-ui";
 import { Modal, ErrorMessage } from "./ui";
 import { GmailLogo } from "@/components/booking-logos";
 import { providerNames } from "@/lib/stay-providers";
@@ -103,37 +103,53 @@ export function Bookings({ trip }: { trip: Trip }) {
               .sort((a, b) =>
                 (a.date || "9999").localeCompare(b.date || "9999"),
               )
-              .map((r, i) => (
-                <div className="booking-row" key={r.id ?? i}>
-                  <span>{r.details?.provider || r.kind}</span>
-                  <strong>{r.name}</strong>
-                  {r.date && (
-                    <time dateTime={r.date}>
-                      {dateLabel(r.date)}
-                      {r.inferred && " (estimated year)"}
-                    </time>
-                  )}
-                  <div className="actions">
-                    {r.id && (
-                      <Link href={`/trips/${trip.id}/bookings/${r.id}`}>
-                        View details →
-                      </Link>
-                    )}
-                    <button
-                      type="button"
-                      className="quiet danger booking-remove"
-                      title="Remove from trip"
-                      aria-label={`Remove ${r.name} from trip`}
-                      onClick={() => {
-                        setRemoveError("");
-                        setRemoving(r);
-                      }}
-                    >
-                      <Icon name="trash" />
-                    </button>
+              .map((r, i) => {
+                const { stay, dates } = bookingSchedule(r);
+                const title =
+                  stay && r.source_hash && r.date ? dates.title : r.name;
+                return (
+                  <div className="booking-row" key={r.id ?? i}>
+                    <div className="booking-symbol">
+                      <Icon name={stay ? "moon" : "trip"} />
+                    </div>
+                    <div className="booking-summary">
+                      <strong>{title}</strong>
+                      <div>
+                        {r.details?.provider || r.kind}
+                        {r.date && (
+                          <>
+                            {" "}
+                            ·{" "}
+                            <time dateTime={r.date}>
+                              {dateLabel(r.date)}
+                              {r.inferred && " (estimated year)"}
+                            </time>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <div className="actions">
+                      {r.id && (
+                        <Link href={`/trips/${trip.id}/bookings/${r.id}`}>
+                          View details <Icon name="next" />
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        className="quiet danger booking-remove"
+                        title="Remove from trip"
+                        aria-label={`Remove ${title} from trip`}
+                        onClick={() => {
+                          setRemoveError("");
+                          setRemoving(r);
+                        }}
+                      >
+                        <Icon name="trash" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))
+                );
+              })
           ))}
       </GmailImport>
       {removing ? (
