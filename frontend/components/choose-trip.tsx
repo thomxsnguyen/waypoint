@@ -16,30 +16,24 @@ const dates = new Intl.DateTimeFormat("en-US", {
 });
 
 const covers = new Map([
-  ["kyoto", "kyoto-800"],
-  ["paris", "paris"],
-  ["new york", "new-york"],
-  ["santorini", "santorini"],
-  ["bali", "bali"],
-  ["manarola", "manarola"],
+  // Twin Lakes by Plane777, public domain. https://commons.wikimedia.org/wiki/File:Twin_Lakes_Mammoth.jpg
+  ["mammoth lakes", "mammoth-lakes.jpg"],
+  ["kyoto", "kyoto-800.webp"],
+  ["paris", "paris.webp"],
+  ["new york", "new-york.webp"],
+  ["santorini", "santorini.webp"],
+  ["bali", "bali.webp"],
+  ["manarola", "manarola.webp"],
 ]);
 
-function TripCover({
-  destination,
-  single,
-}: {
-  destination: string;
-  single: boolean;
-}) {
+function TripCover({ destination }: { destination: string }) {
   const cover = covers.get(destination.split(",")[0].trim().toLowerCase());
   return (
     <span
       className={styles.scene}
-      style={
-        cover ? { backgroundImage: `url(/travel/${cover}.webp)` } : undefined
-      }
+      style={cover ? { backgroundImage: `url(/travel/${cover})` } : undefined}
     >
-      {!cover && !single && <DestinationPhoto destination={destination} />}
+      {!cover && <DestinationPhoto destination={destination} />}
     </span>
   );
 }
@@ -64,7 +58,6 @@ function TripDates({ trip }: { trip: Trip }) {
 export function ChooseTrip({ saved = false }: { saved?: boolean }) {
   const [offset, setOffset] = useState(0);
   const trips = useResource<Trip[]>(`/api/v1/trips?offset=${offset}`);
-  const single = trips.data?.length === 1;
   return (
     <main className={`container ${styles.page}`}>
       <Link className="back-link" href="/trips">
@@ -102,7 +95,7 @@ export function ChooseTrip({ saved = false }: { saved?: boolean }) {
             key={trip.id}
             href={`/trips/${trip.id}/itinerary?places=${saved ? "saved" : "search"}#discover`}
           >
-            <TripCover destination={trip.destination} single={single} />
+            <TripCover destination={trip.destination} />
             <span className={styles.details}>
               <span className={styles.location}>
                 <svg
