@@ -108,6 +108,30 @@ async function reserve(cost: number, signal: AbortSignal, onPause?: Pause) {
   }
 }
 
+// A projected search with no matches can be {}. An empty body or a
+// missing message, however, must never advance the cursor or enter the cache.
+function validResponse(body: unknown, id: string, metadata: boolean) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return false;
+  if (id) {
+    // A Subject-only metadata request can return just the message ID.
+    if (!("payload" in body)) return metadata && "id" in body && body.id === id;
+    return (
+      !!body.payload &&
+      typeof body.payload === "object" &&
+      !Array.isArray(body.payload)
+    );
+  }
+  return (
+    !("error" in body) &&
+    (!("nextPageToken" in body) || typeof body.nextPageToken === "string") &&
+    (!("messages" in body) ||
+      (Array.isArray(body.messages) &&
+        body.messages.every(
+          (m) => typeof m?.id === "string" && m.id.length > 0,
+        )))
+  );
+}
+
 export async function getGmail<T>(
   token: string,
   signal: AbortSignal,
@@ -132,10 +156,22 @@ export async function getGmail<T>(
       cache: "no-store",
       signal,
     });
-    if (response.ok) return response.json();
     // A message can disappear after Gmail returns its ID.
     if (id && response.status === 404) return;
-    const error = await gmailError(response, Boolean(id));
+    let error: GmailError;
+    if (response.ok) {
+      const body: unknown = await response.json().catch(() => null);
+      signal.throwIfAborted();
+      if (validResponse(body, id, params.format === "metadata"))
+        return body as T;
+      error = new GmailError(
+        "Gmail returned an incomplete response. Try again in a moment.",
+        true,
+        0,
+      );
+    } else {
+      error = await gmailError(response, Boolean(id));
+    }
     if (!error.retryable) throw error;
     cooldown = Math.max(
       cooldown,

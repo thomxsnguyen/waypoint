@@ -536,3 +536,104 @@ test("Air Seoul search uses a phrase and groups passenger tickets without using 
   await expect(card.getByLabel("Date", { exact: true })).toHaveValue("");
   expect(writes).toHaveLength(0);
 });
+
+test("Flights retries a blank search and a truncated message without dropping the booking", async ({
+  page,
+}) => {
+  const { card, writes } = await inbox(page, [outbound]);
+  let searches = 0,
+    messages = 0;
+  await page.route("https://gmail.googleapis.com/**", (route) => {
+    if (new URL(route.request().url()).pathname.endsWith("/messages")) {
+      if (++searches === 1)
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: "",
+        });
+    } else if (++messages === 1) {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: '{"payload":',
+      });
+    }
+    return route.fallback();
+  });
+  await card.getByLabel("Booking search").selectOption("flights");
+  await card.getByText("Connect Gmail").click();
+  await expect(card.getByRole("status")).toContainText(
+    "1 email checked · 1 new booking",
+  );
+  expect({ searches, messages }).toEqual({ searches: 2, messages: 2 });
+  await expect(card.getByRole("checkbox")).not.toBeChecked();
+  await expect(card).toContainText("UA123");
+  expect(writes).toHaveLength(0);
+});
+
+test("Flights can resume an incomplete Gmail message and keep the other ticket", async ({
+  page,
+}) => {
+  const { card, writes } = await inbox(page, [
+    outbound,
+    {
+      ...outbound,
+      body: outbound.body
+        .replace("K8LM9P", "SECOND")
+        .replace("UA 123", "UA 456"),
+    },
+  ]);
+  const reads: Record<string, number> = {};
+  await page.route("https://gmail.googleapis.com/**", (route) => {
+    const id = new URL(route.request().url()).pathname.split("/").pop()!;
+    reads[id] = (reads[id] ?? 0) + 1;
+    if (id === "1") {
+      if (reads[id] === 1) return route.fulfill({ status: 204 });
+      if (reads[id] === 2)
+        return route.fulfill({ body: "null", contentType: "application/json" });
+      if (reads[id] === 3) return route.fulfill({ json: {} });
+    }
+    return route.fallback();
+  });
+  await card.getByLabel("Booking search").selectOption("flights");
+  await card.getByText("Connect Gmail").click();
+  const resume = card.getByRole("button", { name: "Resume search" });
+  await expect(resume).toBeEnabled({ timeout: 15000 });
+  await expect(card.getByRole("status")).toContainText(
+    "Search incomplete. 1 email checked · 1 new booking",
+  );
+  await expect(card.getByRole("status")).toContainText(
+    "Gmail returned an incomplete response.",
+  );
+  await expect(card).not.toContainText("JSON");
+  await card.getByRole("checkbox").check();
+  await resume.click();
+  await expect(card.getByRole("status")).toContainText(
+    "2 emails checked · 2 new bookings",
+    { timeout: 15000 },
+  );
+  await expect(card.getByRole("checkbox", { name: /UA123/ })).toBeChecked();
+  await expect(card.getByRole("checkbox", { name: /UA456/ })).not.toBeChecked();
+  expect(reads).toEqual({ messages: 1, "0": 1, "1": 4 });
+  expect(writes).toHaveLength(0);
+});
+
+test("Flights treats a valid empty Gmail result as a completed search", async ({
+  page,
+}) => {
+  const { card } = await inbox(page, []);
+  let calls = 0;
+  await page.route("https://gmail.googleapis.com/**", (route) => {
+    calls++;
+    return route.fulfill({ json: {} });
+  });
+  await card.getByLabel("Booking search").selectOption("flights");
+  await card.getByText("Connect Gmail").click();
+  await expect(card.getByRole("status")).toContainText(
+    "No new travel bookings. 0 emails checked",
+  );
+  await expect(
+    card.getByRole("button", { name: "Search Gmail" }),
+  ).toBeEnabled();
+  expect(calls).toBe(1);
+});
