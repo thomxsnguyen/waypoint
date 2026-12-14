@@ -165,15 +165,6 @@
   font-weight: 400;
   color: var(--muted);
 }
-.kind svg {
-  color: var(--green);
-}
-.airbnb {
-  display: flex;
-}
-.kind .airbnb svg {
-  color: #ff385c;
-}
 .reservation h4 {
   text-wrap: balance;
   font-size: clamp(1.15rem, 5.5cqi, 1.4rem);

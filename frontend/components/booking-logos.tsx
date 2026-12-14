@@ -1,5 +1,96 @@
+import Image from "next/image";
+import { carriers } from "@/lib/flight-details";
+import type { Organizer } from "@/lib/types";
+import { Icon } from "./booking-ui";
+
+type Reservation = Organizer["reservations"][number];
+
+// Local copies of provider favicons (via Google's S2 favicon service).
+// Only these filenames can be rendered. Never load a URL from an email.
+const logos = new Map([
+  ["Agoda", "agoda.com.png"],
+  ["American Express Travel", "amextravel.com.png"],
+  ["Booking.com", "booking.com.png"],
+  ["Capital One Travel", "capitalonetravel.com.png"],
+  ["Chase Travel", "chase.com.png"],
+  ["Expedia", "expedia.com.png"],
+  ["Hilton", "hilton.com.png"],
+  ["Hotels.com", "hotels.com.png"],
+  ["Hyatt", "hyatt.com.png"],
+  ["IHG", "ihg.com.png"],
+  ["Marriott", "marriott.com.png"],
+  ["Priceline", "priceline.com.png"],
+  ["Trip.com", "trip.com.png"],
+  ["Vrbo", "vrbo.com.png"],
+  ["Air Canada", "aircanada.com.png"],
+  ["Air France", "airfrance.com.png"],
+  ["Air Premia", "airpremia.com.png"],
+  ["Air Seoul", "flyairseoul.com.png"],
+  ["Alaska Airlines", "alaskaair.com.png"],
+  ["All Nippon Airways", "ana.co.jp.png"],
+  ["American Airlines", "aa.com.png"],
+  ["Asiana Airlines", "flyasiana.com.png"],
+  ["British Airways", "britishairways.com.png"],
+  ["Cathay Pacific", "cathaypacific.com.png"],
+  ["Delta Air Lines", "delta.com.png"],
+  ["Hawaiian Airlines", "hawaiianairlines.com.png"],
+  ["Japan Airlines", "jal.co.jp.png"],
+  ["JetBlue", "jetblue.com.png"],
+  ["Korean Air", "koreanair.com.png"],
+  ["Lufthansa", "lufthansa.com.png"],
+  ["Singapore Airlines", "singaporeair.com.png"],
+  ["Southwest Airlines", "southwest.com.png"],
+  ["Spirit Airlines", "spirit.com.png"],
+  ["United Airlines", "united.com.jpg"],
+]);
+
+function brandFor({ kind, details }: Reservation) {
+  if (kind === "Airbnb" || details?.provider === "Airbnb") return "Airbnb";
+  if (details?.provider && logos.has(details.provider)) return details.provider;
+  if (kind !== "Flight" || !details?.segments?.length) return;
+  const airlines = new Set(
+    details.segments.map(({ airline, flight_number }) => {
+      const code = flight_number?.match(/^([A-Z0-9]{2})\s*\d{1,4}$/)?.[1];
+      return (code && carriers[code]) || airline;
+    }),
+  );
+  if (airlines.size === 1) return [...airlines][0];
+}
+
+export function BookingLogo({ booking }: { booking: Reservation }) {
+  const brand = brandFor(booking);
+  const file = brand && logos.get(brand);
+  const fallback =
+    booking.kind === "Flight"
+      ? "plane"
+      : booking.kind === "Hotel"
+        ? "moon"
+        : "trip";
+  return (
+    <span
+      className="booking-logo"
+      aria-hidden="true"
+      data-booking-logo={file || brand === "Airbnb" ? brand : undefined}
+    >
+      {brand === "Airbnb" ? (
+        <AirbnbLogo />
+      ) : file ? (
+        <Image
+          src={`/providers/${file}`}
+          width={26}
+          height={26}
+          alt=""
+          unoptimized
+        />
+      ) : (
+        <Icon name={fallback} />
+      )}
+    </span>
+  );
+}
+
 // Airbnb via Simple Icons (CC0) https://github.com/simple-icons/simple-icons/blob/develop/icons/airbnb.svg
-export function AirbnbLogo() {
+function AirbnbLogo() {
   return (
     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
       <path

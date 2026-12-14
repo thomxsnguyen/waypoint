@@ -13,7 +13,7 @@ import { useAPI, json, useResource } from "@/lib/api";
 import { dateLabel, tripTimeZoneLabel } from "@/lib/dates";
 import type { Organizer } from "@/lib/types";
 import { FlightItinerary } from "@/components/flight-itinerary";
-import { AirbnbLogo, GmailLogo } from "@/components/booking-logos";
+import { BookingLogo, GmailLogo } from "@/components/booking-logos";
 import { BookingAddress, Icon, bookingSchedule } from "@/components/booking-ui";
 import styles from "./booking.module.css";
 
@@ -230,12 +230,9 @@ export default function BookingDetails() {
       {booking && schedule && (
         <article className={styles.card}>
           <div className={styles.source}>
-            <strong
-              className={booking.kind === "Flight" ? styles.flight : undefined}
-            >
-              {booking.kind === "Airbnb" && <AirbnbLogo />}
-              {booking.kind === "Flight" && <Icon name="plane" />}
-              {segments?.length ? "Flight" : details?.provider || booking.kind}
+            <strong>
+              <BookingLogo booking={booking} />
+              {details?.provider || booking.kind}
             </strong>
             <span>{trip.name}</span>
           </div>

@@ -1713,6 +1713,10 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
 .booking-row {display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:.85rem; container-type:inline-size;}
 .booking-row + .booking-row {margin-top:0;}
 .booking-symbol {display:grid;place-items:center;background:var(--pale);color:var(--green);width:42px;height:42px;border-radius:13px;}
+.booking-logo {display:inline-grid;place-items:center;color:var(--green);width:26px;height:26px;flex:none;}
+.booking-logo img {display:block;border-radius:22%;object-fit:contain;}
+.booking-logo[data-booking-logo="Airbnb"] {color:#ff385c;}
+.booking-symbol:has([data-booking-logo]) {background:white;border:1px solid var(--line);}
 .booking-summary strong {font-size:1.02rem;letter-spacing:-.02em;line-height:1.35;display:block;}
 .booking-summary div {color:var(--muted);font-size:.86rem;margin-top:.18rem;}
 .booking-row .actions a {display:inline-flex;align-items:center;gap:.25rem;color:var(--green);font-weight:600;min-height:42px;}
@@ -1795,10 +1799,11 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
   .gmail-query { flex-wrap:wrap; gap:0 .5rem; }
   .gmail-search .gmail-query select { width:100%; min-height:44px; border:0; border-top:1px solid var(--line); padding:0; }
 }
-.bookings .gmail-match {display:grid;grid-template-columns:auto 1fr;gap:.25rem .7rem;align-items:center;cursor:pointer;}
-.gmail-match input {grid-row:span 2;}
-.gmail-match small {grid-column:2;color:var(--muted);font-weight:400;}
-.bookings .booking-edit {margin:.5rem 0 0 1.7rem; padding:0; border:none; background:transparent;}
+.bookings .gmail-match {display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:.25rem .7rem;align-items:center;cursor:pointer;}
+.gmail-match input, .gmail-match .booking-logo {grid-row:span 2;}
+.gmail-match small {grid-column:3;color:var(--muted);font-weight:400;}
+.bookings .booking-edit {margin:.5rem 0 0; padding:0; border:none; background:transparent;}
+.bookings .booking-edit summary {margin-left:calc(2.4rem + 26px);}
 .booking-edit summary {cursor:pointer; color:var(--green); font-size:.85rem; font-weight:600;}
 
 .booking-row .booking-remove { width: 42px; height: 42px; border-radius: 50%; }

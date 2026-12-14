@@ -21,7 +21,7 @@ import { BookingTimes, timingError } from "@/components/booking-times";
 import { Icon, bookingSchedule } from "./booking-ui";
 import { FlightSummary, FlightTimes } from "./flight-itinerary";
 import { Modal, ErrorMessage } from "./ui";
-import { GmailLogo } from "@/components/booking-logos";
+import { BookingLogo, GmailLogo } from "@/components/booking-logos";
 import { providerNames } from "@/lib/stay-providers";
 import type { Trip, Organizer } from "@/lib/types";
 
@@ -132,11 +132,7 @@ export function Bookings({ trip }: { trip: Trip }) {
                 return (
                   <div className="booking-row" key={r.id ?? i}>
                     <div className="booking-symbol">
-                      <Icon
-                        name={
-                          stay ? "moon" : r.kind === "Flight" ? "plane" : "trip"
-                        }
-                      />
+                      <BookingLogo booking={r} />
                     </div>
                     <div className="booking-summary">
                       <strong>{title}</strong>
@@ -663,6 +659,7 @@ export function GmailImport({
                     checked={row.selected}
                     onChange={(e) => update({ selected: e.target.checked })}
                   />{" "}
+                  <BookingLogo booking={row} />
                   <span>{row.name}</span>
                   <small>
                     {segments && segments.length ? (

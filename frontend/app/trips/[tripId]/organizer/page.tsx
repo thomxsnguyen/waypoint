@@ -6,7 +6,7 @@ import { BookingAddress, Icon, bookingSchedule } from "@/components/booking-ui";
 import { FlightSummary } from "@/components/flight-itinerary";
 import { PlanOpenDays } from "@/components/plan-open-days";
 import { GmailImport } from "@/components/bookings";
-import { AirbnbLogo } from "@/components/booking-logos";
+import { BookingLogo } from "@/components/booking-logos";
 import { BookingTimes, timingError } from "@/components/booking-times";
 import { dateLabel } from "@/lib/dates";
 import styles from "./organizer.module.css";
@@ -173,16 +173,8 @@ function Reservation({
     <article className={styles.reservation}>
       <div className={styles.row}>
         <div className={styles.kind}>
-          {booking.kind === "Airbnb" ? (
-            <span className={styles.airbnb}>
-              <AirbnbLogo />
-            </span>
-          ) : (
-            <Icon name={booking.kind === "Flight" ? "plane" : "calendar"} />
-          )}
-          {details?.segments?.length
-            ? "Flight"
-            : details?.provider || booking.kind}
+          <BookingLogo booking={booking} />
+          {details?.provider || booking.kind}
           {details?.guests && (
             <span className={styles.guests}>
               · {details.guests} {details.guests === "1" ? "guest" : "guests"}
