@@ -4,7 +4,7 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { json, useAPI, useResource } from "@/lib/api";
-import { dateLabel } from "@/lib/dates";
+import { dateLabel, tripTimeZoneLabel } from "@/lib/dates";
 import type { Trip } from "@/lib/types";
 import { ErrorMessage, Modal } from "./ui";
 import { AssistantEntry } from "./assistant-entry";
@@ -62,8 +62,8 @@ export function TripLayout({ children }: { children: ReactNode }) {
                 <h1>{trip.name}</h1>
                 <p className="muted">
                   {dateLabel(trip.start_date)} – {dateLabel(trip.end_date)}{" "}
-                  <span className="separator">/</span>{" "}
-                  {trip.timezone.replaceAll("_", " ")}
+                  <span className="separator">·</span>{" "}
+                  All times in {tripTimeZoneLabel(trip.timezone, trip.start_date)}
                 </p>
               </div>
               <div className="actions">

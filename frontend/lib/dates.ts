@@ -1,3 +1,18 @@
+// Use one name for the whole itinerary, even across daylight saving changes.
+export function tripTimeZoneLabel(timeZone: string, start: string) {
+  try {
+    const formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      timeZoneName: "longGeneric",
+    });
+    return formatter
+      .formatToParts(new Date(`${start}T12:00:00Z`))
+      .find((part) => part.type === "timeZoneName")?.value || "local time";
+  } catch {
+    return "local time";
+  }
+}
+
 export function dateLabel(
   value: string,
   options: Intl.DateTimeFormatOptions = {
