@@ -147,7 +147,6 @@ export default function Planner() {
       </nav>
       <section className="travel-chat">
         <header>
-          <p className="journal-label">Waypoint / AI travel planner</p>
           <h1 className={intro ? "planner-intro" : "planner-title-hidden"}>
             Tell me about
             <br />
