@@ -52,6 +52,15 @@ export type Organizer = {
     id?: string;
     inferred?: boolean;
     source_hash?: string;
+    details?: {
+      checkout?: string;
+      arrival_time?: string;
+      departure_time?: string;
+      address?: string;
+      guests?: string;
+      total?: string;
+      url?: string;
+    };
     name: string;
     kind: string;
     date: string;

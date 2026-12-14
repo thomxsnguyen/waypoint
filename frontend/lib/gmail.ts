@@ -1,3 +1,4 @@
+import { extractDetails } from "./booking-details";
 import type { Organizer } from "./types";
 
 export type Booking = Organizer["reservations"][number];
@@ -62,9 +63,10 @@ type Message = {
   payload?: MailPart;
 };
 
-function mailText(part?: MailPart): string {
+function mailText(part: MailPart | undefined, links: string[]): string {
   if (!part || part.filename) return "";
-  if (part.parts) return part.parts.map(mailText).join(" ");
+  if (part.parts)
+    return part.parts.map((child) => mailText(child, links)).join(" ");
   if (
     !part.body?.data ||
     !["text/plain", "text/html"].includes(part.mimeType ?? "")
@@ -75,10 +77,17 @@ function mailText(part?: MailPart): string {
     const decoded = new TextDecoder().decode(
       Uint8Array.from(raw, (c) => c.charCodeAt(0)),
     );
-    if (part.mimeType === "text/plain") return decoded;
+    if (part.mimeType === "text/plain") {
+      links.push(...(decoded.match(/https:\/\/[^\s<>"]+/g) ?? []));
+      return decoded;
+    }
     // Keep email markup inert. Never render remote images or run email scripts.
     const template = document.createElement("template");
     template.innerHTML = decoded;
+    for (const a of template.content.querySelectorAll("a[href]")) {
+      if (!/cancel|review|change|modify|delete/i.test(a.textContent ?? ""))
+        links.push(a.getAttribute("href") ?? "");
+    }
     template.content
       .querySelectorAll("script,style,head")
       .forEach((node) => node.remove());
@@ -461,7 +470,8 @@ export async function discover(
         staysOnly,
       );
       if (!kind) continue;
-      const body = mailText(msg.payload).replace(/\s+/g, " ").trim();
+      const links: string[] = [];
+      const body = mailText(msg.payload, links).replace(/\s+/g, " ").trim();
       const reference = previewReference || bookingReference(body);
       const { date, inferred } = arrivalDate(
         name,
@@ -469,6 +479,13 @@ export async function discover(
         body,
         msg.internalDate,
       );
+      const stay = kind === "Airbnb" || kind === "Hotel";
+      const details = extractDetails(body, links, stay);
+      const out = body.match(
+        /\bcheck[ -]?out(?: date)?\b[:\s,–-]*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?((?:[a-z]+\s+\d{1,2},?\s+\d{4})|\d{4}-\d{2}-\d{2})/i,
+      );
+      const checkout = findDate(out?.[1] ?? "");
+      if (stay && checkout > date) details.checkout = checkout;
       const hash = await crypto.subtle.digest(
         "SHA-256",
         new TextEncoder().encode(msg.id),
@@ -485,6 +502,7 @@ export async function discover(
         inferred,
         reference,
         source_hash,
+        details,
       });
     }
   }

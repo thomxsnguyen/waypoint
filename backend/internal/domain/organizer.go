@@ -10,14 +10,24 @@ type Expense struct {
 	Category string `json:"category"`
 	Cents    int64  `json:"cents"`
 }
+type BookingDetails struct {
+	Checkout      string `json:"checkout,omitempty"`
+	ArrivalTime   string `json:"arrival_time,omitempty"`
+	DepartureTime string `json:"departure_time,omitempty"`
+	Address       string `json:"address,omitempty"`
+	Guests        string `json:"guests,omitempty"`
+	Total         string `json:"total,omitempty"`
+	URL           string `json:"url,omitempty"`
+}
 type Reservation struct {
-	ID         string `json:"id,omitempty"`
-	Inferred   bool   `json:"inferred,omitempty"`
-	SourceHash string `json:"source_hash,omitempty"`
-	Name       string `json:"name"`
-	Kind       string `json:"kind"`
-	Date       string `json:"date"`
-	Reference  string `json:"reference"`
+	Details    *BookingDetails `json:"details,omitempty"`
+	ID         string          `json:"id,omitempty"`
+	Inferred   bool            `json:"inferred,omitempty"`
+	SourceHash string          `json:"source_hash,omitempty"`
+	Name       string          `json:"name"`
+	Kind       string          `json:"kind"`
+	Date       string          `json:"date"`
+	Reference  string          `json:"reference"`
 }
 type PackingItem struct {
 	Name   string `json:"name"`
@@ -55,6 +65,16 @@ func (o Organizer) Validate() error {
 		missingImportDate := r.SourceHash != "" && r.Date == ""
 		if (err != nil && !missingImportDate) || !label(r.Name) || len(r.Reference) > 200 {
 			return Invalid("Check the reservation name, type, date and reference.")
+		}
+		if d := r.Details; d != nil {
+			if len(d.URL) > 2048 || len(d.Address) > 720 || len(d.ArrivalTime) > 32 || len(d.DepartureTime) > 32 || len(d.Guests) > 8 || len(d.Total) > 80 {
+				return Invalid("Check the booking details.")
+			}
+			if d.Checkout != "" {
+				if _, err := time.Parse(time.DateOnly, d.Checkout); err != nil || d.Checkout <= r.Date {
+					return Invalid("Check the departure date.")
+				}
+			}
 		}
 		switch r.Kind {
 		case "Flight", "Hotel", "Activity", "Airbnb", "Car rental", "Restaurant", "Other":

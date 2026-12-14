@@ -90,6 +90,11 @@ export function Bookings({ trip }: { trip: Trip }) {
           continue;
         }
         const row = merged[index];
+        if (candidate.details)
+          merged[index] = {
+            ...row,
+            details: { ...candidate.details, ...row.details },
+          };
         // Fill gaps from a second confirmation without replacing user edits.
         const preferDate =
           candidate.date &&
@@ -105,7 +110,7 @@ export function Bookings({ trip }: { trip: Trip }) {
             reference: row.original.reference || candidate.reference,
           };
           merged[index] = {
-            ...row,
+            ...merged[index],
             original,
             date: original.date,
             inferred: original.inferred,
@@ -134,7 +139,8 @@ export function Bookings({ trip }: { trip: Trip }) {
     setBusy("Saving bookings…");
     try {
       const additions = selected.map(
-        ({ name, kind, date, reference, source_hash, inferred }) => ({
+        ({ name, kind, date, reference, source_hash, inferred, details }) => ({
+          details,
           inferred,
           name: name.trim(),
           kind,
@@ -254,7 +260,8 @@ export function Bookings({ trip }: { trip: Trip }) {
               </form>
               <small>
                 Waypoint reads matching emails in this browser to fill in
-                booking details. Only selected bookings are saved.
+                booking details. Selected bookings can include stay times,
+                address, guests, total and a provider link.
               </small>
               {nextPage && (
                 <button

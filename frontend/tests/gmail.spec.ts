@@ -379,6 +379,45 @@ test("six Airbnb replies with a yearless range form one booking across pages", a
   await expect(card.getByText("Saved to your trip.")).toBeVisible();
   await page.reload();
   await expect(card.getByText(subject, { exact: true })).toBeVisible();
+  await card.getByRole("link", { name: /View details/ }).click();
+  await expect(page.getByText("Nov 20", { exact: true })).toBeVisible();
+  await expect(page.getByText("Nov 22", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Open Airbnb Trips/ }),
+  ).toHaveAttribute("href", "https://www.airbnb.com/trips");
+  await page.route("https://gmail.googleapis.com/**", (route) => {
+    const id = new URL(route.request().url()).pathname.split("/").pop()!;
+    const html = `<p>Check-in: Nov 20, 2027 at 3:00 PM</p><p>Check-out: Nov 22, 2027 at 11:00 AM</p><p>2 guests</p><p>Total paid: $420.00</p><p>Confirmation code: HM777ABC</p><a href="https://airbnb.com.example.org/trips/bad">View trip</a><a href="https://www.airbnb.com/trips/v1/reservation-details/HM777ABC?tracking=123">View reservation</a>`;
+    return route.fulfill({
+      json:
+        id === "messages"
+          ? { messages: [{ id: "0" }] }
+          : {
+              id,
+              payload: {
+                headers: [
+                  { name: "Subject", value: subject },
+                  { name: "From", value: "host@airbnb.com" },
+                ],
+                mimeType: "text/html",
+                body: { data: Buffer.from(html).toString("base64url") },
+              },
+            },
+    });
+  });
+  await page.getByRole("button", { name: "Refresh from Gmail" }).click();
+  await expect(page.getByText("HM777ABC")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/3:00 PM/)).toBeVisible();
+  await expect(page.getByText(/11:00 AM/)).toBeVisible();
+  await expect(page.getByText("2 nights")).toBeVisible();
+  await expect(page.getByText("$420.00")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Open reservation/ }),
+  ).toHaveAttribute(
+    "href",
+    "https://www.airbnb.com/trips/v1/reservation-details/HM777ABC",
+  );
   await expect(card.getByText(/24–26/)).toHaveCount(0);
 });
 
