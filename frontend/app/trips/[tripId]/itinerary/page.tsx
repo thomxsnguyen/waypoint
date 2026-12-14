@@ -250,6 +250,10 @@ export default function Itinerary() {
                           >
                             <div className="activity-top">
                               <span className="stop-number">{i + 1}</span>
+                              <div className="activity-time">
+                                <strong>{activity.start_time || "Any time"}</strong>
+                                <span>{activity.duration_minutes} min</span>
+                              </div>
                               <button
                                 className="activity-title"
                                 aria-pressed={selected === activity.id}
@@ -258,9 +262,6 @@ export default function Itinerary() {
                                 {p?.details?.name ||
                                   "Saved place (details unavailable)"}
                               </button>
-                              <span className="activity-time">
-                                {activity.start_time || "Any time"}
-                              </span>
                             </div>
                             <div className="activity-body">
                               {p?.details ? (
@@ -284,9 +285,6 @@ export default function Itinerary() {
                                   edit this activity.
                                 </p>
                               )}
-                              <span className="duration">
-                                ◷ {activity.duration_minutes} min
-                              </span>
                               {activity.notes && (
                                 <p className="note">{activity.notes}</p>
                               )}
