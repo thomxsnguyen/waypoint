@@ -7,10 +7,12 @@ import { useTrip } from "@/components/trip-context";
 import { ErrorMessage } from "@/components/ui";
 import Script from "next/script";
 import { authorize, clientId, discover, sameBooking } from "@/lib/gmail";
+import { mergeFlight } from "@/lib/flight-bookings";
 import { officialBooking } from "@/lib/booking-details";
 import { useAPI, json, useResource } from "@/lib/api";
 import { dateLabel, tripTimeZoneLabel } from "@/lib/dates";
 import type { Organizer } from "@/lib/types";
+import { FlightItinerary } from "@/components/flight-itinerary";
 import { AirbnbLogo, GmailLogo } from "@/components/booking-logos";
 import { BookingAddress, Icon, bookingSchedule } from "@/components/booking-ui";
 import styles from "./booking.module.css";
@@ -82,6 +84,11 @@ export default function BookingDetails() {
     `/api/v1${base}/organizer`,
   );
   const booking = data?.reservations.find((r) => r.id === bookingId);
+  const segments =
+    booking?.kind === "Flight" ? booking.details?.segments : undefined;
+  const flightSearch = segments?.length
+    ? `${segments[0].origin} ${segments[0].destination}`
+    : "";
   const api = useAPI();
   const [ready, setReady] = useState(false);
   const [working, setWorking] = useState(false);
@@ -107,6 +114,7 @@ export default function BookingDetails() {
       const grant = await authorize();
       const keyword =
         booking.reference ||
+        flightSearch ||
         booking.name
           .replace(/^reservation for /i, "")
           .split(",")[0]
@@ -135,14 +143,23 @@ export default function BookingDetails() {
         );
         return;
       }
-      const updated = { ...booking };
+      let updated = { ...booking };
       for (const match of matches) {
         if (
           updated.reference &&
           match.reference &&
-          updated.reference !== match.reference
+          updated.reference.toUpperCase() !== match.reference.toUpperCase()
         )
           continue;
+        if (
+          updated.kind === "Flight" &&
+          match.kind === "Flight" &&
+          match.details?.segments?.length
+        ) {
+          // Keep reviewed values. Fill missing fields from newer messages first.
+          updated = mergeFlight(updated, match);
+          continue;
+        }
         if (
           !updated.date ||
           (updated.inferred && match.date && !match.inferred)
@@ -189,7 +206,9 @@ export default function BookingDetails() {
     booking?.source_hash &&
     "https://mail.google.com/mail/u/0/#search/" +
       encodeURIComponent(
-        booking.reference || '"' + booking.name.replaceAll('"', "") + '"',
+        booking.reference ||
+          flightSearch ||
+          '"' + booking.name.replaceAll('"', "") + '"',
       );
   const stay = schedule?.stay;
   const provider =
@@ -209,56 +228,64 @@ export default function BookingDetails() {
       {booking && schedule && (
         <article className={styles.card}>
           <div className={styles.source}>
-            <strong>
+            <strong
+              className={booking.kind === "Flight" ? styles.flight : undefined}
+            >
               {booking.kind === "Airbnb" && <AirbnbLogo />}
-              {details?.provider || booking.kind}
+              {booking.kind === "Flight" && <Icon name="plane" />}
+              {segments?.length ? "Flight" : details?.provider || booking.kind}
             </strong>
             <span>{trip.name}</span>
           </div>
           <h2>{stay ? schedule.dates.title : booking.name}</h2>
           <BookingAddress address={details?.address} />
-          <div className={styles.schedule}>
-            <dl className={styles.dates}>
-              <BookingDate
-                label={
-                  schedule.startLabel === "Date"
-                    ? "Booking date"
-                    : `${schedule.startLabel} date`
-                }
-                date={booking.date}
-                fallback={schedule.dates.startLabel}
-                time={schedule.startTime}
-                inferred={booking.inferred}
-              />
-              {(stay || schedule.endDate) && (
+          {segments?.length ? (
+            <FlightItinerary segments={segments} title={booking.name} />
+          ) : (
+            <div className={styles.schedule}>
+              <dl className={styles.dates}>
                 <BookingDate
-                  label={`${schedule.endLabel} date`}
-                  date={schedule.endDate}
-                  fallback={schedule.dates.endLabel}
-                  time={schedule.endTime}
+                  label={
+                    schedule.startLabel === "Date"
+                      ? "Booking date"
+                      : `${schedule.startLabel} date`
+                  }
+                  date={booking.date}
+                  fallback={schedule.dates.startLabel}
+                  time={schedule.startTime}
+                  inferred={booking.inferred}
                 />
-              )}
-            </dl>
-            <div className={styles.facts}>
-              {stay && schedule.dates.nights && schedule.dates.nights > 0 ? (
-                <span>
-                  <Icon name="moon" />
-                  {schedule.dates.nights}{" "}
-                  {schedule.dates.nights === 1 ? "night" : "nights"}
+                {(stay || schedule.endDate) && (
+                  <BookingDate
+                    label={`${schedule.endLabel} date`}
+                    date={schedule.endDate}
+                    fallback={schedule.dates.endLabel}
+                    time={schedule.endTime}
+                  />
+                )}
+              </dl>
+              <div className={styles.facts}>
+                {stay && schedule.dates.nights && schedule.dates.nights > 0 ? (
+                  <span>
+                    <Icon name="moon" />
+                    {schedule.dates.nights}{" "}
+                    {schedule.dates.nights === 1 ? "night" : "nights"}
+                  </span>
+                ) : null}
+                {details?.guests && (
+                  <span>
+                    <Icon name="guests" />
+                    {details.guests}{" "}
+                    {details.guests === "1" ? "guest" : "guests"}
+                  </span>
+                )}
+                <span title="Trip time zone">
+                  <Icon name="clock" />
+                  {zone}
                 </span>
-              ) : null}
-              {details?.guests && (
-                <span>
-                  <Icon name="guests" />
-                  {details.guests} {details.guests === "1" ? "guest" : "guests"}
-                </span>
-              )}
-              <span title="Trip time zone">
-                <Icon name="clock" />
-                {zone}
-              </span>
+              </div>
             </div>
-          </div>
+          )}
           {(booking.reference || details?.total) && (
             <dl className={styles.extras}>
               {booking.reference && (

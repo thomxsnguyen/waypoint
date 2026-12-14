@@ -50,6 +50,9 @@
   font-size: 1rem;
   font-weight: 650;
 }
+.source .flight svg {
+  color: var(--green);
+}
 .source svg {
   color: #ff385c;
   width: 26px;

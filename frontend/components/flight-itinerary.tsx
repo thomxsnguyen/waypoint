@@ -1,10 +1,14 @@
 import { dateLabel } from "@/lib/dates";
 import type { FlightSegment } from "@/lib/types";
+import { Icon } from "./booking-ui";
 import styles from "./flight-itinerary.module.css";
 
 // Keep each airport's local wall clock, even on international flights.
 function airportTime(date?: string, time?: string) {
-  return [date && dateLabel(date), time].filter(Boolean).join(" · ");
+  // A browser date field may briefly contain a five-digit year while editing.
+  return [date && date.length === 10 && dateLabel(date), time]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export function FlightSummary({ segments }: { segments: FlightSegment[] }) {
@@ -60,6 +64,7 @@ export function FlightTimes({
               {label}
               <input
                 type={field.endsWith("date") ? "date" : "time"}
+                max={field.endsWith("date") ? "9999-12-31" : undefined}
                 value={leg[field] ?? ""}
                 onChange={(event) => {
                   const next = [...segments];
@@ -75,5 +80,85 @@ export function FlightTimes({
         </div>
       ))}
     </details>
+  );
+}
+
+function Airport({
+  label,
+  code,
+  date,
+  time,
+}: {
+  label: string;
+  code: string;
+  date?: string;
+  time?: string;
+}) {
+  return (
+    <div className={styles.airport}>
+      <span>{label}</span>
+      <b>{code}</b>
+      {time && (
+        <time className={styles.time} dateTime={time}>
+          {time}
+        </time>
+      )}
+      {date && <time dateTime={date}>{dateLabel(date)}</time>}
+    </div>
+  );
+}
+
+export function FlightItinerary({
+  segments,
+  title,
+}: {
+  segments: FlightSegment[];
+  title: string;
+}) {
+  return (
+    <div className={styles.ticket}>
+      <ol aria-label="Flight itinerary">
+        {segments.map((leg, i) => {
+          const carrier = [
+            leg.airline !== title && leg.airline,
+            leg.flight_number,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          return (
+            <li key={i}>
+              {carrier && title !== carrier && <strong>{carrier}</strong>}
+              <div className={styles.route}>
+                <Airport
+                  label="Departure"
+                  code={leg.origin}
+                  date={leg.departure_date}
+                  time={leg.departure_time}
+                />
+                <div className={styles.path}>
+                  <Icon name="plane" />
+                </div>
+                <Airport
+                  label="Arrival"
+                  code={leg.destination}
+                  date={leg.arrival_date}
+                  time={leg.arrival_time}
+                />
+              </div>
+              {(leg.cabin || leg.seat) && (
+                <div className={styles.cabin}>
+                  {[leg.cabin, leg.seat && "Seat " + leg.seat]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <div className={styles.local}>
+        <Icon name="clock" /> Local airport times
+      </div>
+    </div>
   );
 }

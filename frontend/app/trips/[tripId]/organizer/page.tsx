@@ -3,6 +3,7 @@ import { Suspense, useState, type ReactNode, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BookingAddress, Icon, bookingSchedule } from "@/components/booking-ui";
+import { FlightSummary } from "@/components/flight-itinerary";
 import { PlanOpenDays } from "@/components/plan-open-days";
 import { GmailImport } from "@/components/bookings";
 import { AirbnbLogo } from "@/components/booking-logos";
@@ -177,9 +178,11 @@ function Reservation({
               <AirbnbLogo />
             </span>
           ) : (
-            <Icon name="calendar" />
+            <Icon name={booking.kind === "Flight" ? "plane" : "calendar"} />
           )}
-          {details?.provider || booking.kind}
+          {details?.segments?.length
+            ? "Flight"
+            : details?.provider || booking.kind}
           {details?.guests && (
             <span className={styles.guests}>
               · {details.guests} {details.guests === "1" ? "guest" : "guests"}
@@ -190,26 +193,30 @@ function Reservation({
       </div>
       <h4>{stay ? dates.title : booking.name}</h4>
       <BookingAddress address={details?.address} />
-      {(start || end) && (
-        <div className={styles.when}>
-          {start && (
-            <div>
-              <small>{schedule.startLabel}</small>
-              <strong>{start}</strong>
-              {schedule.startTime && <span>{schedule.startTime}</span>}
-            </div>
-          )}
-          {end && (
-            <>
-              <Icon name="arrow" />
+      {booking.kind === "Flight" && details?.segments?.length ? (
+        <FlightSummary segments={details.segments} />
+      ) : (
+        (start || end) && (
+          <div className={styles.when}>
+            {start && (
               <div>
-                <small>{schedule.endLabel}</small>
-                <strong>{end}</strong>
-                {schedule.endTime && <span>{schedule.endTime}</span>}
+                <small>{schedule.startLabel}</small>
+                <strong>{start}</strong>
+                {schedule.startTime && <span>{schedule.startTime}</span>}
               </div>
-            </>
-          )}
-        </div>
+            )}
+            {end && (
+              <>
+                <Icon name="arrow" />
+                <div>
+                  <small>{schedule.endLabel}</small>
+                  <strong>{end}</strong>
+                  {schedule.endTime && <span>{schedule.endTime}</span>}
+                </div>
+              </>
+            )}
+          </div>
+        )
       )}
       {booking.inferred && <small>Estimated year</small>}
       <div className={styles.row}>
