@@ -8,7 +8,7 @@ const subscribe = (cb: () => void) => {
   return () => window.removeEventListener("e2e-session", cb);
 };
 const snapshot = () => sessionStorage.getItem("waypoint-e2e-user") || "";
-const empty = () => "";
+const empty = () => null;
 function change(user: string) {
   sessionStorage.setItem("waypoint-e2e-user", user);
   window.dispatchEvent(new Event("e2e-session"));
@@ -39,10 +39,16 @@ export function AppSession({ children }: { children: ReactNode }) {
         <main className="container">
           <h1>Sign in</h1>
           <div className="actions">
-            <button onClick={() => change("e2e-user-a")}>
+            <button
+              disabled={user === null}
+              onClick={() => change("e2e-user-a")}
+            >
               Sign in as traveler A
             </button>
-            <button onClick={() => change("e2e-user-b")}>
+            <button
+              disabled={user === null}
+              onClick={() => change("e2e-user-b")}
+            >
               Sign in as traveler B
             </button>
           </div>

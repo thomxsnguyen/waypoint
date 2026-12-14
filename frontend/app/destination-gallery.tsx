@@ -9,11 +9,7 @@ const destinations = [
     "Higashiyama, Kyoto",
     "A lantern-lit street leading to Yasaka Pagoda at dusk",
   ],
-  [
-    "paris",
-    "Paris, France",
-    "The Eiffel Tower above the Seine at twilight",
-  ],
+  ["paris", "Paris, France", "The Eiffel Tower above the Seine at twilight"],
   [
     "santorini",
     "Santorini, Greece",
@@ -37,7 +33,8 @@ const destinations = [
 ];
 
 export default function DestinationGallery() {
-  const [index, setIndex] = useState(0);
+  const [slide, setSlide] = useState(0);
+  const index = slide % destinations.length;
   const [paused, setPaused] = useState(true);
 
   useEffect(() => {
@@ -51,8 +48,7 @@ export default function DestinationGallery() {
   useEffect(() => {
     if (paused) return;
     const timer = window.setInterval(() => {
-      if (!document.hidden)
-        setIndex((current) => (current + 1) % destinations.length);
+      if (!document.hidden) setSlide((current) => current + 1);
     }, 6000);
     return () => window.clearInterval(timer);
   }, [paused]);
@@ -61,18 +57,25 @@ export default function DestinationGallery() {
   return (
     <figure>
       <div className="land-photo">
-        {destinations.map(([file, , alt], i) => (
-          <Image
-            key={file}
-            src={`/travel/${file}.webp`}
-            alt={alt}
-            aria-hidden={i !== index}
-            data-current={i === index}
-            fill
-            unoptimized
-            loading={i === 0 ? "eager" : "lazy"}
-          />
-        ))}
+        {destinations.map(([file, , alt], i) => {
+          // Keep the outgoing photo for the fade and preload only the next one.
+          const next = !paused && i === (slide + 1) % destinations.length;
+          const previous = slide > 0 && i === (slide - 1) % destinations.length;
+          if (i !== index && !next && !previous) return null;
+          return (
+            <Image
+              key={file}
+              src={`/travel/${file}.webp`}
+              alt={alt}
+              aria-hidden={i !== index}
+              data-current={i === index}
+              fill
+              unoptimized
+              loading={i === index ? "eager" : "lazy"}
+              fetchPriority={i === index ? "high" : "low"}
+            />
+          );
+        })}
       </div>
       <figcaption>{name}</figcaption>
     </figure>

@@ -1,0 +1,45 @@
+- dialog:
+  - button "Close modal"
+  - heading "Sign in to waypoint" [level=1]
+  - paragraph: Welcome back! Please sign in to continue
+  - button "Continue with Google"
+  - paragraph: or
+  - text: Email address
+  - textbox "Email address":
+    - /placeholder: Enter your email address
+  - button "Continue":
+    - text: Continue
+    - img
+  - text: Don’t have an account?
+  - link "Sign up":
+    - /url: http://localhost:3000/CLERK-ROUTER/VIRTUAL/sign-up
+  - paragraph: Secured by
+  - link "Clerk logo":
+    - /url: https://go.clerk.com/components
+    - img
+  - paragraph: Development mode
+- dialog:
+  - button "Close modal"
+  - heading "Create your account" [level=1]
+  - paragraph: Welcome! Please fill in the details to get started.
+  - button "Continue with Google"
+  - paragraph: or
+  - text: Email address
+  - textbox "Email address":
+    - /placeholder: Enter your email address
+  - text: Password
+  - textbox "Password":
+    - /placeholder: Create a password
+  - button "Show password":
+    - img
+  - button "Continue":
+    - text: Continue
+    - img
+  - text: Already have an account?
+  - link "Sign in":
+    - /url: http://localhost:3000/CLERK-ROUTER/VIRTUAL/sign-in
+  - paragraph: Secured by
+  - link "Clerk logo":
+    - /url: https://go.clerk.com/components
+    - img
+  - paragraph: Development mode

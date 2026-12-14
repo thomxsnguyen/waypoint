@@ -244,12 +244,12 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
     "Tokyo National Museum",
   );
   await page.screenshot({
-    path: "test-results/itinerary-desktop.png",
+    path: test.info().outputPath("itinerary-desktop.png"),
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({
-    path: "test-results/itinerary-mobile.png",
+    path: test.info().outputPath("itinerary-mobile.png"),
     fullPage: true,
   });
   expect(

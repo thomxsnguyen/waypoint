@@ -4,19 +4,19 @@ import { mapsScript } from "./maps";
 export * from "@playwright/test";
 
 export const test = base.extend<{ diagnostics: void }>({
-  userAgent: async ({ browserName }, use) => {
+  userAgent: async ({ browserName }, provide) => {
     const desktop = {
       chromium: "Desktop Chrome",
       firefox: "Desktop Firefox",
       webkit: "Desktop Safari",
     };
-    await use(
+    await provide(
       devices[desktop[browserName]].userAgent + " WaypointQA/" + randomUUID(),
     );
   },
-  request: async ({ page }, use) => use(page.request),
+  request: async ({ page }, provide) => provide(page.request),
   diagnostics: [
-    async ({ page, context }, use, info) => {
+    async ({ page, context }, provide, info) => {
       const errors: string[] = [];
       const network: string[] = [];
       const consoleErrors: string[] = [];
@@ -46,7 +46,7 @@ export const test = base.extend<{ diagnostics: void }>({
       await context.route("https://en.wikipedia.org/**", (r) =>
         r.fulfill({ json: {} }),
       );
-      await use();
+      await provide();
       if (errors.length || network.length || consoleErrors.length) {
         await info.attach("diagnostics", {
           body: JSON.stringify({ errors, network, consoleErrors }),

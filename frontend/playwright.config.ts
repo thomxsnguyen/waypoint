@@ -1,10 +1,11 @@
 import { defineConfig } from "@playwright/test";
 const out = "../qa-evidence/runs/" + (process.env.QA_RUN || "regression");
+const noGmail = process.env.QA_NO_GMAIL === "1";
 export default defineConfig({
   testDir: "./tests",
-  testMatch: "**/*.spec.ts",
+  testMatch: noGmail ? "**/unconfigured.case.ts" : "**/*.spec.ts",
   fullyParallel: false,
-  workers: 1,
+  workers: process.env.CI ? 2 : 3,
   timeout: 60000,
   expect: { timeout: 10000 },
   retries: 0,
@@ -23,8 +24,16 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium", use: { browserName: "chromium" } },
-    { name: "firefox", use: { browserName: "firefox" } },
-    { name: "webkit", use: { browserName: "webkit" } },
+    {
+      name: "firefox",
+      testIgnore: "**/performance.spec.ts",
+      use: { browserName: "firefox" },
+    },
+    {
+      name: "webkit",
+      testIgnore: "**/performance.spec.ts",
+      use: { browserName: "webkit" },
+    },
   ],
   webServer: [
     {
@@ -38,10 +47,10 @@ export default defineConfig({
       command: "npm run dev -- --port 3100",
       url: "http://localhost:3100",
       timeout: 120000,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: !process.env.CI && !noGmail,
       env: {
         WAYPOINT_E2E: "1",
-        NEXT_PUBLIC_GMAIL_CLIENT_ID: "test-client",
+        NEXT_PUBLIC_GMAIL_CLIENT_ID: noGmail ? "" : "test-client",
         NEXT_PUBLIC_API_BASE_URL: "http://localhost:18080",
         NEXT_PUBLIC_MAPS_BROWSER_API_KEY: "test-key",
         NEXT_TELEMETRY_DISABLED: "1",

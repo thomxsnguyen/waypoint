@@ -46,6 +46,7 @@ test("gallery changes its caption with the image and honors reduced motion", asy
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   await expect(page.getByRole("img", { name: /lantern-lit/ })).toBeVisible();
+  await expect(page.locator('img[src^="/travel/"]')).toHaveCount(2);
   await page.clock.fastForward(6500);
   await expect(page.getByText("Paris, France")).toBeVisible();
   await expect(page.getByRole("img", { name: /Eiffel/ })).toBeVisible();

@@ -40,7 +40,9 @@ export function AssistantEntry({
     end_date: string;
     timezone: string;
   };
-  const [pending, setPending] = useState<(DraftTrip & { requestId: string }) | null>(null);
+  const [pending, setPending] = useState<
+    (DraftTrip & { requestId: string }) | null
+  >(null);
   const [created, setCreated] = useState<Trip | null>(null);
   const [planningInterrupted, setPlanningInterrupted] = useState(false);
   const [brief, setBrief] = useState("");
@@ -185,22 +187,35 @@ export function AssistantEntry({
       setBusy(false);
     }
   }
+  const launcher = useRef<HTMLButtonElement>(null);
+  const messageInput = useRef<HTMLInputElement>(null);
   const active = trip || chosen;
+  const restoreFocus = useRef(false);
+  useEffect(() => {
+    if (open) messageInput.current?.focus({ preventScroll: true });
+    else if (restoreFocus.current) {
+      launcher.current?.focus({ preventScroll: true });
+      restoreFocus.current = false;
+    }
+  }, [open]);
+  function dismiss() {
+    restoreFocus.current = true;
+    setOpen(false);
+    setChosen(null);
+  }
   if (open && active)
     return (
       <ConnectedAssistant
         key={active.id}
         trip={active}
         refresh={refresh}
-        close={() => {
-          setOpen(false);
-          setChosen(null);
-        }}
+        close={dismiss}
       />
     );
   return (
     <>
       <button
+        ref={launcher}
         className="assistant-launcher"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
@@ -212,10 +227,10 @@ export function AssistantEntry({
           id="trip-assistant"
           aria-label="Waypoint help"
           onKeyDown={(e) => {
-            if (e.key === "Escape") setOpen(false);
+            if (e.key === "Escape") dismiss();
           }}
         >
-          <ChatHeader close={() => setOpen(false)} />
+          <ChatHeader close={dismiss} />
           <div
             className="assistant-log"
             role="log"
@@ -327,6 +342,7 @@ export function AssistantEntry({
             }}
           >
             <input
+              ref={messageInput}
               aria-label="Message Waypoint"
               value={draft}
               maxLength={500}
