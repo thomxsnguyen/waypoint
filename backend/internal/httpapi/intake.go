@@ -27,7 +27,8 @@ var namedTrip = regexp.MustCompile(`(?i)\bplan\s+(?:a\s+|an\s+)?([\p{L}][\p{L} .
 
 var tripToCity = regexp.MustCompile(`(?i)\btrip\s+to\s+([\p{L}][\p{L} .'-]*?)(?:\s+(?:this|next|from|for|in|on|with|starting|tomorrow|today|during|departing)\b|[,!?;.]|$)`)
 var thisWeekend = regexp.MustCompile(`(?i)\bthis weekend\b`)
-var partyCue = regexp.MustCompile(`(?i)\b(solo|alone|partner|girlfriend|boyfriend|wife|husband|friends?|family|kids|children|travelers?|people|couple|both|group|us)\b`)
+var companionCue = regexp.MustCompile(`(?i)\b(solo|alone|just me|myself|partner|girlfriend|boyfriend|wife|husband|spouse|couple|friends?|family|kids?|children|parents?|siblings?|mom|dad|brother|sister)\b`)
+var countCue = regexp.MustCompile(`(?i)\b(travell?ers?|people|persons?|guests?|adults?|kids?|children|both|of us|party of|group of|family of)\b`)
 
 func explicitDestination(message string) string {
 	for _, pattern := range []*regexp.Regexp{tripToCity, namedTrip} {
@@ -46,8 +47,18 @@ func explicitDestination(message string) string {
 var fromCity = regexp.MustCompile(`(?i)\bfrom\s+([\p{L}][\p{L} .'-]*?)(?:\s+(?:on|starting|to|for|with|in|next)\b|[,.!?]|$)`)
 
 var calendarCue = regexp.MustCompile(`(?i)\b(?:today|tomorrow|yesterday|weekend|next|this|monday|tuesday|wednesday|thursday|friday|saturday|sunday|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|\d{1,4}[-/]\d{1,2}|\d{1,2}(?:st|nd|rd|th))\b`)
-var durationCue = regexp.MustCompile(`(?i)\b(a|one|two|three|four|five|six|seven|\d{1,3})\s+(day|week)s?\b`)
-var endCue = regexp.MustCompile(`(?i)\b(?:through|until|return|ending|end|to\s+\d)\b|\d\s*[-–]\s*\d{1,2}\b`)
+var durationCue = regexp.MustCompile(`(?i)\b(a|one|two|three|four|five|six|seven|eight|nine|ten|\d{1,3})\s+(day|week)s?\b`)
+var numericDate = regexp.MustCompile(`\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}-\d{1,2}-\d{4})\b`)
+var rangeCue = regexp.MustCompile(`(?i)\bweekend\b|(?:\d(?:st|nd|rd|th)?|day),?\s*(?:[-–—]|(?:to|through|until|return(?:ing)?|ending)\b)\s*[\p{L}\d]`)
+var returnCue = regexp.MustCompile(`(?i)\b(?:return(?:ing)?|ending|end|through|until)\b`)
+
+func intakeCount(text string) (int, bool) {
+	if n, err := strconv.Atoi(text); err == nil {
+		return n, true
+	}
+	n, ok := map[string]int{"a": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}[text]
+	return n, ok
+}
 
 func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
@@ -81,7 +92,7 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 	}
 	if city := explicitDestination(in.Message); city != "" {
 		b.Destination = city
-	} else if b.Destination != in.Brief.Destination && !strings.Contains(strings.ToLower(in.Message), strings.ToLower(b.Destination)) {
+	} else if b.Destination == "" || b.Destination != in.Brief.Destination && !strings.Contains(strings.ToLower(in.Message), strings.ToLower(b.Destination)) {
 		b.Destination = in.Brief.Destination
 		b.Timezone = in.Brief.Timezone
 	}
@@ -89,32 +100,46 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 		b.Destination = "Mammoth Lakes"
 		b.Timezone = "America/Los_Angeles"
 	}
-	if durationCue.FindString(in.Message) == "" && !calendarCue.MatchString(in.Message) && !strings.Contains(strings.ToLower(in.Question), "how many days") {
-		b.Days = in.Brief.Days
-	}
 	if match := fromCity.FindStringSubmatch(in.Message); match != nil {
 		b.Origin = strings.TrimSpace(match[1])
 	} else if b.Origin == "" || b.Origin != in.Brief.Origin && !strings.Contains(strings.ToLower(in.Message), strings.ToLower(b.Origin)) {
 		b.Origin = in.Brief.Origin
 	}
-	// Ground calendar dates in the traveler's message; a duration alone has no departure date.
-	if !calendarCue.MatchString(in.Message) {
+	question := strings.ToLower(in.Question)
+	askingDays := strings.Contains(question, "how many days")
+	message := strings.ToLower(strings.TrimSpace(in.Message))
+	number, isNumber := intakeCount(message)
+	// A single start date gives no duration. Mask hyphens inside dates before
+	// checking for a range, so 2027-04-10 cannot look like a pair of dates.
+	hasDate := calendarCue.MatchString(in.Message)
+	hasRange := hasDate && rangeCue.MatchString(numericDate.ReplaceAllString(in.Message, "1"))
+	returnOnly := hasDate && !hasRange && (askingDays || returnCue.MatchString(in.Message))
+	if !hasDate {
 		b.Start = in.Brief.Start
 		b.End = in.Brief.End
+	} else if returnOnly {
+		if b.End == "" && b.Start != in.Brief.Start {
+			b.End = b.Start
+		}
+		b.Start = in.Brief.Start
 	}
 	duration := in.Brief.Days
-	if match := durationCue.FindStringSubmatch(strings.ToLower(in.Message)); match != nil {
-		duration, _ = strconv.Atoi(match[1])
-		if duration == 0 {
-			duration = map[string]int{"a": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7}[match[1]]
-		}
+	if match := durationCue.FindStringSubmatch(message); match != nil {
+		duration, _ = intakeCount(match[1])
 		if match[2] == "week" {
 			duration *= 7
 		}
+	} else if askingDays && !hasDate {
+		duration = b.Days
+		if isNumber {
+			duration = number
+		}
 	}
-	if duration > 0 && !endCue.MatchString(in.Message) {
+	if !hasRange && !returnOnly {
 		b.Days = duration
-		b.End = ""
+		if hasDate || duration > 0 {
+			b.End = ""
+		}
 	}
 	if thisWeekend.MatchString(in.Message) {
 		if today, err := time.Parse(time.DateOnly, in.Today); err == nil {
@@ -127,9 +152,15 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 			b.End = sat.AddDate(0, 0, 1).Format(time.DateOnly)
 		}
 	}
-	if explicitDestination(in.Message) != "" && !partyCue.MatchString(in.Message) && !strings.ContainsAny(in.Message, "0123456789") {
-		b.Travelers = in.Brief.Travelers
+	// A headcount doesn't identify a companion, and a date isn't a headcount.
+	companion := companionCue.MatchString(in.Message)
+	if !companion {
 		b.Companion = in.Brief.Companion
+	}
+	if strings.Contains(question, "how many people") && isNumber {
+		b.Travelers = number
+	} else if !countCue.MatchString(message) && (!companion || in.Brief.Travelers > 0 && b.Companion != "Solo") {
+		b.Travelers = in.Brief.Travelers
 	}
 	start, se := time.Parse(time.DateOnly, b.Start)
 	end, ee := time.Parse(time.DateOnly, b.End)
