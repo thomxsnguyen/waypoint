@@ -10,7 +10,7 @@ export default function Home() {
       <nav className="land-nav">
         <Brand />
         <div>
-          <a href="#fieldnotes">Sample itinerary</a>
+          <Link href="#fieldnotes">Sample itinerary</Link>
           <Link href="/trips">My trips ↗</Link>
         </div>
       </nav>

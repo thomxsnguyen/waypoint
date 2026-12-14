@@ -37,13 +37,13 @@ type TripInput struct {
 func (t *TripInput) Validate() error {
 	t.Name = strings.TrimSpace(t.Name)
 	t.Destination = strings.TrimSpace(t.Destination)
-	if len(t.Name) == 0 || len(t.Name) > 120 {
+	if len(t.Name) == 0 || len([]rune(t.Name)) > 120 {
 		return Invalid("Trip name must contain 1–120 characters.")
 	}
-	if len(t.Destination) == 0 || len(t.Destination) > 200 {
+	if len(t.Destination) == 0 || len([]rune(t.Destination)) > 200 {
 		return Invalid("Destination must contain 1–200 characters.")
 	}
-	if len(t.Description) > 5000 {
+	if len([]rune(t.Description)) > 5000 {
 		return Invalid("Description must be at most 5,000 characters.")
 	}
 	a, e1 := time.Parse(time.DateOnly, t.StartDate)

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures/test";
 
 // The browser supplies the position. Waypoint uses its real city directory.
 const location = { latitude: 34.052271, longitude: -118.243857, accuracy: 5 };
@@ -110,6 +110,7 @@ test("location is opt-in and only the reviewed departure city reaches the planne
 test("declining location preserves a typed city and allows retry after granting access", async ({
   page,
   context,
+  browserName,
 }) => {
   const { input, locate } = await openDeparture(page);
   await input.fill("Seattle");
@@ -118,6 +119,15 @@ test("declining location preserves a typed city and allows retry after granting 
   await expect(input).toHaveValue("Seattle");
   await context.grantPermissions(["geolocation"]);
   await page.getByRole("button", { name: "Try again" }).click();
+  // WebKit remembers the original denial for the lifetime of this document.
+  // Verify the fallback, reload, and check the same draft with new permissions.
+  if (browserName === "webkit") {
+    await expect(page.getByRole("status")).toContainText("reload");
+    await expect(input).toHaveValue("Seattle");
+    await page.reload();
+    await expect(input).toHaveValue("Seattle");
+    await locate.click();
+  }
   await expect(input).toHaveValue("Los Angeles");
 });
 

@@ -1,6 +1,9 @@
 package domain
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func validTrip() TripInput {
 	return TripInput{Name: "Tokyo", Destination: "Tokyo, Japan", StartDate: "2026-11-01", EndDate: "2026-11-03", Timezone: "Asia/Tokyo"}
@@ -12,6 +15,12 @@ func TestTripValidation(t *testing.T) {
 		valid bool
 	}{
 		{"valid", func(t *TripInput) {}, true},
+		{"unicode limits", func(t *TripInput) {
+			t.Name = strings.Repeat("旅", 120)
+			t.Destination = strings.Repeat("京", 200)
+			t.Description = strings.Repeat("茶", 5000)
+		}, true},
+		{"unicode too long", func(t *TripInput) { t.Name = strings.Repeat("旅", 121) }, false},
 		{"same day", func(t *TripInput) { t.EndDate = t.StartDate }, true},
 		{"DST range", func(t *TripInput) { t.Timezone = "America/Los_Angeles" }, true},
 		{"leap day", func(t *TripInput) { t.StartDate = "2028-02-29"; t.EndDate = "2028-02-29" }, true},

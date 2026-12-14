@@ -53,7 +53,7 @@ export async function currentCity(): Promise<LocationResult> {
       error instanceof Object && "code" in error ? error.code : undefined;
     const message =
       code === 1
-        ? "Location is blocked. Allow it in your browser settings or type your city."
+        ? "Location is blocked. Allow it in your browser settings and reload, or type your city."
         : code === 3
           ? "Finding your location took too long. Type a city or try again."
           : "We couldn’t find your location. Type a city or try again.";
