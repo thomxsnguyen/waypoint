@@ -48,7 +48,7 @@ export default function Itinerary() {
           ? [
               {
                 activityId: a.id,
-                name: p.name,
+                name: a.name || p.name,
                 position: a.position,
                 ...p.location,
               },
@@ -59,15 +59,12 @@ export default function Itinerary() {
   );
   useEffect(() => {
     if (selected)
-      document
-        .getElementById(`activity-${selected}`)
-        ?.scrollIntoView({
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-            .matches
-            ? "instant"
-            : "smooth",
-          block: "nearest",
-        });
+      document.getElementById(`activity-${selected}`)?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+        block: "nearest",
+      });
   }, [selected]);
   async function mutate(path: string, method: string, body?: unknown) {
     setBusy(true);
@@ -184,8 +181,7 @@ export default function Itinerary() {
                         })}
                       </h3>
                       <p className="muted small">
-                        {trip.destination} ·{" "}
-                        {day.activities.length}{" "}
+                        {trip.destination} · {day.activities.length}{" "}
                         {day.activities.length === 1
                           ? "activity"
                           : "activities"}
@@ -193,7 +189,7 @@ export default function Itinerary() {
                     </div>
                     <button
                       className="small"
-                      disabled={!places.data?.length || busy}
+                      disabled={busy}
                       onClick={() => setEditing("new")}
                     >
                       ＋ Add activity
@@ -208,10 +204,7 @@ export default function Itinerary() {
                         ↗
                       </span>
                       <h3>A fresh day, all yours.</h3>
-                      <p>
-                        Add a place from your saved collection to start this
-                        day.
-                      </p>
+                      <p>Add an activity or explore nearby places.</p>
                       {!places.data?.length && (
                         <Link className="text-link" href="#discover">
                           Discover places →
@@ -251,7 +244,9 @@ export default function Itinerary() {
                             <div className="activity-top">
                               <span className="stop-number">{i + 1}</span>
                               <div className="activity-time">
-                                <strong>{activity.start_time || "Any time"}</strong>
+                                <strong>
+                                  {activity.start_time || "Any time"}
+                                </strong>
                                 <span>{activity.duration_minutes} min</span>
                               </div>
                               <button
@@ -259,8 +254,11 @@ export default function Itinerary() {
                                 aria-pressed={selected === activity.id}
                                 onClick={() => setSelected(activity.id)}
                               >
-                                {p?.details?.name ||
-                                  "Saved place (details unavailable)"}
+                                {activity.name ||
+                                  p?.details?.name ||
+                                  (activity.saved_place_id
+                                    ? "Saved place (details unavailable)"
+                                    : "Untitled activity")}
                               </button>
                             </div>
                             <div className="activity-body">
@@ -279,12 +277,12 @@ export default function Itinerary() {
                                     />
                                   </div>
                                 </div>
-                              ) : (
+                              ) : activity.saved_place_id ? (
                                 <p className="muted">
                                   Place details are unavailable. You can still
                                   edit this activity.
                                 </p>
-                              )}
+                              ) : null}
                               {activity.notes && (
                                 <p className="note">{activity.notes}</p>
                               )}

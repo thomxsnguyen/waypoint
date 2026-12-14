@@ -31,6 +31,7 @@ export type SavedPlace = {
 export type Activity = {
   id: string;
   day_id: string;
+  name: string;
   saved_place_id: string;
   start_time: string | null;
   duration_minutes: number;
@@ -40,7 +41,7 @@ export type Activity = {
 export type Day = { id: string; date: string; activities: Activity[] };
 export type ActivityInput = Pick<
   Activity,
-  "saved_place_id" | "start_time" | "duration_minutes" | "notes"
+  "name" | "saved_place_id" | "start_time" | "duration_minutes" | "notes"
 >;
 
 export type Organizer = {

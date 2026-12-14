@@ -1380,3 +1380,28 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
 .budget-summary {display:flex;flex-wrap:wrap;gap:1rem 2rem;margin-block:1rem;}
 .budget-summary dt {font-size:.875rem;color:var(--muted);}
 .budget-summary dd {margin:0;font-size:1.35rem;font-weight:600;font-variant-numeric:tabular-nums;}
+
+.activity-form {
+  display: grid;
+  gap: 1rem;
+}
+.activity-form label {
+  margin: 0;
+  min-width: 0;
+  font-size: .875rem;
+}
+.activity-form :is(input, select, textarea) {
+  border-radius: .65rem;
+  border-color: var(--line);
+  background: #fafbf8;
+  font-size: 1rem;
+  font-weight: 400;
+}
+.activity-form summary {
+  color: var(--green);
+  padding: .2rem 0;
+  font-size: .875rem;
+}
+.activity-form > button {
+  border-radius: .65rem;
+}

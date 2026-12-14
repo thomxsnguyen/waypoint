@@ -37,13 +37,15 @@ export function ActivityForm({
     setError("");
     const form = new FormData(e.currentTarget);
     const body: Partial<ActivityInput> & { day_id?: string } = {
+      name: String(form.get("name") ?? "").trim(),
       start_time: String(form.get("start_time")) || null,
-      duration_minutes: Number(form.get("duration_minutes")),
+      duration_minutes: Number(form.get("duration_minutes") || 60),
       notes: String(form.get("notes")),
     };
     if (activity && form.get("day_id") && form.get("day_id") !== dayId)
       body.day_id = String(form.get("day_id"));
-    if (!activity) body.saved_place_id = String(form.get("saved_place_id"));
+    if (!activity)
+      body.saved_place_id = String(form.get("saved_place_id") ?? "");
     try {
       await api(
         activity
@@ -53,6 +55,7 @@ export function ActivityForm({
           ? json("PATCH", {
               ...body,
               expected: {
+                name: activity.name,
                 start_time: activity.start_time,
                 duration_minutes: activity.duration_minutes,
                 notes: activity.notes,
@@ -69,19 +72,34 @@ export function ActivityForm({
     }
   }
   return (
-    <form onSubmit={submit} onChange={() => setDirty(true)}>
+    <form
+      className="activity-form"
+      onSubmit={submit}
+      onChange={() => setDirty(true)}
+    >
       <ErrorMessage message={error} />
-      {!activity && (
-        <label>
-          Saved place
+      <label>
+        Name the activity
+        <input
+          name="name"
+          maxLength={200}
+          defaultValue={activity?.name}
+          placeholder={
+            places.find(
+              (p) => p.id === (activity?.saved_place_id || initialPlaceId),
+            )?.details?.name || "e.g. Lunch with friends"
+          }
+        />
+      </label>
+      {!activity && places.length > 0 && (
+        <details open={Boolean(initialPlaceId)}>
+          <summary>Link a saved place</summary>
           <select
+            aria-label="Saved place"
             name="saved_place_id"
-            required
             defaultValue={initialPlaceId || ""}
           >
-            <option disabled value="">
-              Choose a place
-            </option>
+            <option value="">No place linked</option>
             {places.map((p, i) => (
               <option value={p.id} key={p.id}>
                 {p.details?.name ||
@@ -89,7 +107,7 @@ export function ActivityForm({
               </option>
             ))}
           </select>
-        </label>
+        </details>
       )}
       {activity && days && days.length > 1 && (
         <label>
@@ -105,7 +123,7 @@ export function ActivityForm({
       )}
       <div className="form-grid">
         <label>
-          Start time <span className="optional">optional</span>
+          Start time
           <input
             name="start_time"
             type="time"
@@ -119,8 +137,8 @@ export function ActivityForm({
             type="number"
             min={1}
             max={1440}
-            required
-            defaultValue={activity?.duration_minutes || 60}
+            placeholder="60 min by default"
+            defaultValue={activity?.duration_minutes}
           />
         </label>
       </div>
@@ -128,15 +146,12 @@ export function ActivityForm({
         Notes
         <textarea
           name="notes"
-          rows={3}
+          rows={2}
           maxLength={5000}
           defaultValue={activity?.notes}
-          placeholder="Tickets, a reminder, or a little detail…"
+          placeholder="Add a reminder…"
         />
       </label>
-      <p className="muted small">
-        Times are local to your trip. Activities stay in the order you choose.
-      </p>
       <button disabled={busy}>
         {busy ? "Saving…" : activity ? "Save activity" : "Add activity"}
       </button>

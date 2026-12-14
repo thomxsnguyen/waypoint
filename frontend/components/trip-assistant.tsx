@@ -104,7 +104,7 @@ export function TripAssistant({
     setTurns((t) => [...t, { role: "You", text: message }]);
     const names = day.activities.map(
       (a, i) =>
-        places.find((p) => p.id === a.saved_place_id)?.details?.name ||
+        a.name || places.find((p) => p.id === a.saved_place_id)?.details?.name ||
         `Stop ${i + 1}`,
     );
     try {

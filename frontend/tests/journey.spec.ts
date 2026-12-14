@@ -114,6 +114,7 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   await page.getByRole("button", { name: /Day 2/ }).click();
   const add = async (place: string, time: string, duration: string) => {
     await page.getByRole("button", { name: "Add activity" }).click();
+    await page.getByText("Link a saved place").click();
     await page
       .getByRole("combobox", { name: /^Saved place/ })
       .selectOption({ label: place });
@@ -264,4 +265,41 @@ test("New trip asks one question at a time", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText("Kyoto", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Where would you like to go?")).toHaveCount(0);
+});
+
+test("activities can be added and renamed without saved places", async ({
+  page,
+}) => {
+  await page.goto("/trips");
+  await page.getByRole("button", { name: "Sign in as traveler A" }).click();
+  await openTrip(page, {
+    name: "Flexible day",
+    destination: "Kyoto",
+    start_date: "2027-04-10",
+    end_date: "2027-04-10",
+    timezone: "Asia/Tokyo",
+  });
+  await page.getByRole("link", { name: "Trip planner" }).click();
+  const dialog = page.getByRole("dialog");
+  for (const name of ["Lunch with friends", ""]) {
+    await page.getByRole("button", { name: "Add activity" }).click();
+    await dialog.getByLabel("Name the activity").fill(name);
+    await dialog.getByRole("button", { name: "Add activity" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(
+      page.getByRole("button", { name: name || "Untitled activity" }),
+    ).toBeVisible();
+  }
+  await page.reload();
+  await expect(page.getByText("Lunch with friends")).toBeVisible();
+  const card = page
+    .locator(".activity-card")
+    .filter({ hasText: "Untitled activity" });
+  await card.getByRole("button", { name: "Edit", exact: true }).click();
+  await dialog.getByLabel("Name the activity").fill("Check in");
+  await dialog.getByRole("button", { name: "Save activity" }).click();
+  await expect(page.getByText("Check in", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Place details are unavailable.", { exact: false }),
+  ).toHaveCount(0);
 });

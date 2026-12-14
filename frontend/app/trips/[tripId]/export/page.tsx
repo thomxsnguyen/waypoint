@@ -39,8 +39,7 @@ export default function ExportPage() {
                   return (
                     <li key={a.id}>
                       <strong>
-                        {place?.details?.name ??
-                          "Saved place (details unavailable)"}
+                        {a.name || place?.details?.name || (a.saved_place_id ? "Saved place (details unavailable)" : "Untitled activity")}
                       </strong>
                       <p>
                         {a.start_time ?? "Flexible start"} ·{" "}
