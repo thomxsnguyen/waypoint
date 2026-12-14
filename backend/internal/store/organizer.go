@@ -15,16 +15,21 @@ func (s *Store) Organizer(ctx context.Context, owner, id string) (domain.Organiz
 		return o, err
 	}
 	err := s.Pool.QueryRow(ctx, `SELECT organizer, organizer_revision FROM trips WHERE id=$1 AND user_id=$2`, id, owner).Scan(&o, &o.Revision)
-	// Legacy reservations have no ID. Keep read-only links stable until the
-	// next save persists the ID. Never reuse a deleted row's index alone.
+	AssignLegacyBookingIDs(&o, id)
+	return o, mapped(err)
+}
+
+// AssignLegacyBookingIDs preserves existing detail URLs when a writer
+// upgrades old entries. Use the revision from before the write.
+func AssignLegacyBookingIDs(o *domain.Organizer, id string) {
 	for i := range o.Reservations {
 		if o.Reservations[i].ID == "" {
 			key := fmt.Sprintf("%s/%d/%d", id, o.Revision, i)
 			o.Reservations[i].ID = uuid.NewSHA1(uuid.NameSpaceURL, []byte(key)).String()
 		}
 	}
-	return o, mapped(err)
 }
+
 func (s *Store) SaveOrganizer(ctx context.Context, owner, id string, o domain.Organizer) (domain.Organizer, error) {
 	if err := validID(id); err != nil {
 		return o, err

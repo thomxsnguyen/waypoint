@@ -11,6 +11,7 @@ import (
 	"time"
 	"waypoint/internal/domain"
 	"waypoint/internal/routing"
+	"waypoint/internal/store"
 )
 
 type Request struct {
@@ -162,10 +163,11 @@ func (w Work) importMail(ctx context.Context, tx pgx.Tx, trip, subject string, r
 		return "", err
 	}
 	var org domain.Organizer
-	if err = tx.QueryRow(ctx, "SELECT organizer FROM trips WHERE id=$1", trip).Scan(&org); err != nil {
+	if err = tx.QueryRow(ctx, "SELECT organizer,organizer_revision FROM trips WHERE id=$1", trip).Scan(&org, &org.Revision); err != nil {
 		return "", err
 	}
-	org.Reservations = append(org.Reservations, domain.Reservation{Name: name, Kind: r.Category, Date: r.Date})
+	store.AssignLegacyBookingIDs(&org, trip)
+	org.Reservations = append(org.Reservations, domain.Reservation{ID: uuid.NewString(), Name: name, Kind: r.Category, Date: r.Date})
 	if err = org.Validate(); err != nil {
 		return "", err
 	}
