@@ -3,6 +3,7 @@ package domain
 import (
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 type Expense struct {
@@ -44,7 +45,7 @@ type Organizer struct {
 }
 
 func (o Organizer) Validate() error {
-	label := func(s string) bool { return strings.TrimSpace(s) != "" && len(s) <= 200 }
+	label := func(s string) bool { return strings.TrimSpace(s) != "" && utf8.RuneCountInString(s) <= 200 }
 	const maxCents = 99999999999
 	if o.Revision < 0 || o.Budget < 0 || o.Budget > maxCents || o.Expenses == nil || o.Reservations == nil || o.Packing == nil || o.Destinations == nil {
 		return Invalid("Provide a valid budget and organizer lists.")
@@ -64,7 +65,7 @@ func (o Organizer) Validate() error {
 		}
 		_, err := time.Parse(time.DateOnly, r.Date)
 		missingImportDate := r.SourceHash != "" && r.Date == ""
-		if (err != nil && !missingImportDate) || !label(r.Name) || len(r.Reference) > 200 {
+		if (err != nil && !missingImportDate) || !label(r.Name) || utf8.RuneCountInString(r.Reference) > 200 {
 			return Invalid("Check the reservation name, type, date and reference.")
 		}
 		if d := r.Details; d != nil {

@@ -17,6 +17,11 @@ const months = [
   "Nov",
   "Dec",
 ];
+export function monthIndex(name: string) {
+  const prefix = name.slice(0, 3).toLowerCase();
+  return months.findIndex((m) => m.toLowerCase() === prefix);
+}
+
 const range =
   /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})\s*[-–—]\s*(?:(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+)?(\d{1,2})\b/i;
 
@@ -27,10 +32,8 @@ export function stayDates(booking: Booking) {
   let startLabel = "",
     endLabel = "";
   if (match) {
-    const month = (v: string) =>
-      months.findIndex((m) => m.toLowerCase() === v.toLowerCase());
-    const first = month(match[1]),
-      last = month(match[3] || match[1]);
+    const first = monthIndex(match[1]),
+      last = monthIndex(match[3] || match[1]);
     const a = Number(match[2]),
       b = Number(match[4]);
     if (a > 0 && a <= 31 && b > 0 && b <= 31) {

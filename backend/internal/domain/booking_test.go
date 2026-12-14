@@ -55,3 +55,22 @@ func TestOptionalBookingProvider(t *testing.T) {
 		}
 	}
 }
+
+func TestOrganizerUnicodeBoundaries(t *testing.T) {
+	name := strings.Repeat("旅", 200)
+	o := Organizer{
+		Expenses: []Expense{{Name: name, Category: name, Cents: 1}},
+		Packing:  []PackingItem{}, Destinations: []string{},
+		Reservations: []Reservation{{Name: name, Kind: "Other", Date: "2027-03-12", Reference: name}},
+	}
+	if err := o.Validate(); err != nil {
+		t.Errorf("valid Unicode organizer rejected: %v", err)
+	}
+	for _, field := range []*string{&o.Expenses[0].Name, &o.Expenses[0].Category, &o.Reservations[0].Name, &o.Reservations[0].Reference} {
+		*field += "旅"
+		if err := o.Validate(); err == nil {
+			t.Error("accepted a 201-character string")
+		}
+		*field = name
+	}
+}

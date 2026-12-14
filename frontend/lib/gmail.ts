@@ -1,4 +1,4 @@
-import { extractDetails } from "./booking-details";
+import { extractDetails, monthIndex } from "./booking-details";
 import { providerQuery, staySender } from "./stay-providers";
 import type { Organizer } from "./types";
 
@@ -210,19 +210,30 @@ function classify(
 }
 
 function findDate(text: string) {
-  // Use the arrival day when a year applies to a whole stay range.
-  text = text.replace(
-    /\b([a-z]{3,9}\.?\s+\d{1,2})\s*[-–—]\s*\d{1,2},?\s+(\d{4})\b/gi,
-    "$1, $2",
-  );
-  const matches =
-    text.match(
-      /\b(?:\d{4}-\d\d-\d\d|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{4})\b/gi,
-    ) ?? [];
-  for (const match of matches) {
-    // No trip year is implied when scanning the whole mailbox.
-    const ms = Date.parse(match.includes("-") ? match : match + " 00:00 UTC");
-    if (Number.isFinite(ms)) return new Date(ms).toISOString().slice(0, 10);
+  // A trailing year describes the end of a range, including Dec 31 – Jan 2.
+  const dates =
+    /\b(?:(\d{4})-(\d\d)-(\d\d)|([a-z]{3,9})\.?\s+(\d{1,2})(?:\s*[-–—]\s*(?:([a-z]{3,9})\.?\s+)?\d{1,2})?,?\s+(\d{4}))\b/gi;
+  for (const [
+    ,
+    isoYear,
+    isoMonth,
+    isoDay,
+    start,
+    day,
+    end,
+    year,
+  ] of text.matchAll(dates)) {
+    const m = isoYear ? Number(isoMonth) - 1 : monthIndex(start);
+    const d = Number(isoDay ?? day);
+    const y = Number(isoYear ?? year) - (end && monthIndex(end) < m ? 1 : 0);
+    // Date.UTC rolls Feb 30 into March. Keep an invalid date pending for review.
+    const candidate = new Date(Date.UTC(y, m, d));
+    if (
+      candidate.getUTCFullYear() === y &&
+      candidate.getUTCMonth() === m &&
+      candidate.getUTCDate() === d
+    )
+      return candidate.toISOString().slice(0, 10);
   }
   return "";
 }
@@ -451,15 +462,18 @@ export function sameBooking(a: Booking, b: Booking) {
   const code = (v: string) => v.toUpperCase().replace(/[\s-]/g, "");
   const left = code(a.reference),
     right = code(b.reference);
-  if (left && right) return left === right;
-  // Generic subjects like "Your reservation is confirmed" can coincide
-  // across providers, even on the same day.
-  if (
+  const differentProviders =
     a.details?.provider &&
     b.details?.provider &&
-    a.details.provider !== b.details.provider
-  )
-    return false;
+    a.details.provider !== b.details.provider;
+  // Codes can be reused by unrelated hotels. Preserve cross-provider
+  // confirmations of the same stay unless their known dates disagree.
+  const dated = a.date && b.date && !a.inferred && !b.inferred;
+  if (left && right)
+    return (
+      left === right && !(differentProviders && dated && a.date !== b.date)
+    );
+  if (differentProviders) return false;
   const title = (v: string) =>
     v
       .normalize("NFKC")
@@ -470,7 +484,7 @@ export function sameBooking(a: Booking, b: Booking) {
       .toLowerCase();
   const subject = title(a.name);
   if (subject !== title(b.name)) return false;
-  if (a.date && b.date && !a.inferred && !b.inferred) return a.date === b.date;
+  if (dated) return a.date === b.date;
   // A stay range distinguishes repeated host replies even without a year.
   // Never apply this fallback to generic undated subjects.
   return (
