@@ -1233,26 +1233,47 @@ footer a {
   margin: 0;
   font-size: 1.35rem;
 }
-.discovery-heading button.secondary {
-  border-radius: 2rem;
-  background: var(--pale);
-  border: 0;
+.filter-dropdown {
+  position: relative;
+  margin-left: auto;
 }
-.discovery-heading button.secondary:is(:hover, [aria-expanded="true"]) {
-  color: white;
-  background: var(--green);
+.filter-dropdown .filter-trigger {
+  color: var(--green);
+  background: transparent;
+  border: 0;
+  padding: .55rem .4rem;
+  font-size: .9rem;
+}
+.filter-dropdown .filter-trigger:hover {background: var(--pale);}
+.filter-trigger::after {
+  content: "";
+  width: .42rem;
+  height: .42rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 180ms ease;
+}
+.filter-trigger[aria-expanded="true"]::after {
+  transform: translateY(2px) rotate(225deg);
 }
 #place-filters:not([hidden]) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
+  position: absolute;
+  z-index: 8;
+  right: 0;
+  top: calc(100% + .35rem);
+  width: min(15rem, 100cqi);
+  display: grid;
   gap: .75rem;
-  padding-top: 1rem;
+  padding: 1rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: .9rem;
+  box-shadow: 0 10px 30px #203c3020;
 }
 #place-filters label {
   margin: 0;
   font-size: .85rem;
-  flex: 1 1 9rem;
 }
 #place-filters select {border-radius: .65rem;}
 .planner-search {

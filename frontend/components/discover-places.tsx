@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PlaceThumbnail } from "@/components/place-thumbnail";
 import { ActivityForm } from "@/components/activity-form";
 import { useTrip } from "@/components/trip-context";
@@ -42,6 +42,24 @@ export function DiscoverPlaces({
   });
   const [results, setResults] = useState<Place[] | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const dropdown = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!filtersOpen) return;
+    function dismiss(event: Event) {
+      if (
+        event.target instanceof Node &&
+        !dropdown.current?.contains(event.target)
+      )
+        setFiltersOpen(false);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [filtersOpen]);
   const [rating, setRating] = useState(0);
   const [reviews, setReviews] = useState(0);
   const filterCount = Number(rating > 0) + Number(reviews > 0);
@@ -127,29 +145,68 @@ export function DiscoverPlaces({
     <>
       <div className="discovery-heading">
         <h2>Explore places</h2>
-        <button
-          type="button"
-          className="secondary small"
-          aria-expanded={filtersOpen}
-          aria-controls="place-filters"
-          onClick={() => setFiltersOpen((open) => !open)}
+        <div
+          className="filter-dropdown"
+          ref={dropdown}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && filtersOpen) {
+              setFiltersOpen(false);
+              trigger.current?.focus();
+            }
+          }}
         >
-          <svg
-            aria-hidden="true"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
+          <button
+            ref={trigger}
+            type="button"
+            className="filter-trigger"
+            aria-expanded={filtersOpen}
+            aria-controls="place-filters"
+            onClick={() => setFiltersOpen((open) => !open)}
           >
-            <path d="M3 7h4m6 0h8M3 17h9m6 0h3" />
-            <circle cx="10" cy="7" r="3" />
-            <circle cx="15" cy="17" r="3" />
-          </svg>
-          Filters{filterCount > 0 && ` (${filterCount})`}
-        </button>
+            Filters{filterCount > 0 && ` (${filterCount})`}
+          </button>
+          <div id="place-filters" hidden={!filtersOpen}>
+            <label>
+              Minimum rating
+              <select
+                value={rating}
+                onChange={(e) => setRating(Number(e.target.value))}
+              >
+                <option value={0}>Any rating</option>
+                {[3, 4, 4.5].map((value) => (
+                  <option key={value} value={value}>
+                    {value}+ stars
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Review count
+              <select
+                value={reviews}
+                onChange={(e) => setReviews(Number(e.target.value))}
+              >
+                <option value={0}>Any number</option>
+                {[10, 50, 100, 500].map((value) => (
+                  <option key={value} value={value}>
+                    {value}+ reviews
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="quiet small"
+              disabled={!filterCount}
+              onClick={() => {
+                setRating(0);
+                setReviews(0);
+              }}
+            >
+              Clear filters
+            </button>
+          </div>
+        </div>
       </div>
       <div role="search" aria-label="Trip places" className="planner-search">
         <div className="place-query">
@@ -193,47 +250,6 @@ export function DiscoverPlaces({
             ))}
           </select>
         )}
-      </div>
-      <div id="place-filters" hidden={!filtersOpen}>
-        <label>
-          Minimum rating
-          <select
-            value={rating}
-            onChange={(e) => setRating(Number(e.target.value))}
-          >
-            <option value={0}>Any rating</option>
-            {[3, 4, 4.5].map((value) => (
-              <option key={value} value={value}>
-                {value}+ stars
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Review count
-          <select
-            value={reviews}
-            onChange={(e) => setReviews(Number(e.target.value))}
-          >
-            <option value={0}>Any number</option>
-            {[10, 50, 100, 500].map((value) => (
-              <option key={value} value={value}>
-                {value}+ reviews
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          className="quiet small"
-          disabled={!filterCount}
-          onClick={() => {
-            setRating(0);
-            setReviews(0);
-          }}
-        >
-          Clear filters
-        </button>
       </div>
       <ErrorMessage message={error || saved.error} retry={saved.reload} />
       {notice && (
