@@ -220,7 +220,9 @@ export function AssistantEntry({
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        Ask Waypoint
+        <span>
+          Ask<span className="assistant-name"> Waypoint</span>
+        </span>
       </button>
       {open && (
         <section

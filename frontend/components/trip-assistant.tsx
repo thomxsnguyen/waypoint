@@ -312,7 +312,9 @@ export function TripAssistant({
         aria-controls="trip-assistant"
         onClick={() => (open ? close() : setOpen(true))}
       >
-        Ask Waypoint
+        <span>
+          Ask<span className="assistant-name"> Waypoint</span>
+        </span>
       </button>
       {open && (
         <section

@@ -176,3 +176,46 @@ test("keyboard opens and dismisses a dialog, restores focus at 200% reflow", asy
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
 });
+
+test("mobile chat stays in navigation and each day label fits its button", async ({
+  page,
+}, info) => {
+  const trip = await create(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await login(page, "/trips/" + trip.id + "/itinerary");
+  const days = page.getByRole("region", { name: "Choose itinerary day" });
+  const buttons = days.getByRole("button");
+  await expect(buttons).toHaveCount(5);
+  const chat = page.getByRole("button", { name: "Ask Waypoint" });
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(chat).toBeVisible();
+  for (const [width, height] of screens.slice(0, 4)) {
+    await page.setViewportSize({ width, height });
+    await stable(page);
+    const overflow = await buttons.evaluateAll((elements) =>
+      elements.map((el) => el.scrollWidth - el.clientWidth),
+    );
+    expect
+      .soft(Math.max(...overflow), "day label at " + width)
+      .toBeLessThanOrEqual(1);
+    const dock = (await nav.boundingBox())!;
+    const launcher = (await chat.boundingBox())!;
+    const saved = (await nav
+      .getByRole("link", { name: "Saved places" })
+      .boundingBox())!;
+    expect.soft(launcher.y, "chat at " + width).toBeGreaterThanOrEqual(dock.y);
+    expect
+      .soft(launcher.x, "last link at " + width)
+      .toBeGreaterThanOrEqual(saved.x + saved.width);
+    expect.soft(launcher.y + launcher.height).toBeLessThanOrEqual(height);
+    if (width === 320)
+      await info.attach("navigation", {
+        body: await page.screenshot(),
+        contentType: "image/png",
+      });
+  }
+  await buttons.last().click();
+  await expect(buttons.last()).toHaveAttribute("aria-pressed", "true");
+  await chat.click();
+  await expect(page.getByLabel("Message Waypoint")).toBeFocused();
+});

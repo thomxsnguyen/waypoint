@@ -11,6 +11,7 @@ export default function config(phase: string): NextConfig {
     poweredByHeader: false,
     ...(testing
       ? {
+          devIndicators: false,
           turbopack: {
             resolveAlias: {
               "@/components/session": "./tests/fixtures/session.tsx",

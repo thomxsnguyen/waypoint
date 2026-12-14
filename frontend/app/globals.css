@@ -539,6 +539,7 @@ button.small {
   .trip-sidebar {grid-template-columns: repeat(2, minmax(0, 1fr));}
   .trip-sidebar a {font-size: .875rem; overflow-wrap: anywhere;}
   .day-tabs {display: flex; overflow-x: auto;}
+  .trip-rail .day-tab {flex: none;}
   .trip-rail .day-tab.active {background: #dae7dd;}
 }
 @media print {
@@ -1574,8 +1575,31 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
 @media (max-width:680px) {
   .topbar .workspace-controls {position:fixed;inset:auto 0 0;z-index:21;justify-content:space-evenly;flex-wrap:nowrap;gap:.25rem;margin:0;background:var(--paper);border-top:1px solid var(--line);padding:0 .4rem env(safe-area-inset-bottom);}
   body:has(.topbar .workspace-controls) {padding-bottom:calc(48px + env(safe-area-inset-bottom));}
-  body:has(.topbar .workspace-controls) .assistant-launcher {bottom:calc(54px + env(safe-area-inset-bottom));}
-  body:has(.topbar .workspace-controls) #trip-assistant {bottom:calc(112px + env(safe-area-inset-bottom));max-height:calc(100dvh - 128px);}
+  body:has(.assistant-launcher) .topbar .workspace-controls {
+    padding-right: calc(3.5rem + env(safe-area-inset-right));
+    font-size: .8125rem;
+  }
+  body:has(.topbar .workspace-controls) .assistant-launcher {
+    bottom: env(safe-area-inset-bottom);
+    right: calc(.25rem + env(safe-area-inset-right));
+    z-index: 22;
+    padding: 0;
+    width: 3rem;
+    height: 44px;
+    font-size: .875rem;
+    box-shadow: none;
+  }
+  body:has(.topbar .workspace-controls) .assistant-name {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  body:has(.topbar .workspace-controls) #trip-assistant {
+    bottom: calc(54px + env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 70px - env(safe-area-inset-bottom));
+  }
 }
 
 .activity-form {
