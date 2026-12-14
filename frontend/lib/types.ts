@@ -49,6 +49,7 @@ export type Organizer = {
   budget: number;
   expenses: { name: string; category: string; cents: number }[];
   reservations: {
+    source_hash?: string;
     name: string;
     kind: string;
     date: string;

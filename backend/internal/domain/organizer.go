@@ -11,10 +11,11 @@ type Expense struct {
 	Cents    int64  `json:"cents"`
 }
 type Reservation struct {
-	Name      string `json:"name"`
-	Kind      string `json:"kind"`
-	Date      string `json:"date"`
-	Reference string `json:"reference"`
+	SourceHash string `json:"source_hash,omitempty"`
+	Name       string `json:"name"`
+	Kind       string `json:"kind"`
+	Date       string `json:"date"`
+	Reference  string `json:"reference"`
 }
 type PackingItem struct {
 	Name   string `json:"name"`
@@ -40,9 +41,21 @@ func (o Organizer) Validate() error {
 			return Invalid("Each expense needs a name, category and positive amount.")
 		}
 	}
+	imports := map[string]bool{}
 	for _, r := range o.Reservations {
+		if r.SourceHash != "" {
+			if len(r.SourceHash) != 64 || imports[r.SourceHash] {
+				return Invalid("Check for duplicate booking imports.")
+			}
+			imports[r.SourceHash] = true
+		}
 		_, err := time.Parse(time.DateOnly, r.Date)
-		if err != nil || !label(r.Name) || len(r.Reference) > 200 || (r.Kind != "Flight" && r.Kind != "Hotel" && r.Kind != "Activity") {
+		if err != nil || !label(r.Name) || len(r.Reference) > 200 {
+			return Invalid("Check the reservation name, type, date and reference.")
+		}
+		switch r.Kind {
+		case "Flight", "Hotel", "Activity", "Airbnb", "Car rental", "Restaurant", "Other":
+		default:
 			return Invalid("Check the reservation name, type, date and reference.")
 		}
 	}

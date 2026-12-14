@@ -3,6 +3,7 @@ import { useState, type ReactNode, type FormEvent } from "react";
 import { useTrip } from "@/components/trip-context";
 import { ErrorMessage } from "@/components/ui";
 import { APIError, json, useAPI, useResource } from "@/lib/api";
+import { kinds } from "@/lib/gmail";
 import type { Organizer } from "@/lib/types";
 
 const money = (cents: number) =>
@@ -209,7 +210,7 @@ function Workspace({ id }: { id: string }) {
             <label>
               Type
               <select name="kind">
-                {["Flight", "Hotel", "Activity"].map((k) => (
+                {kinds.map((k) => (
                   <option key={k}>{k}</option>
                 ))}
               </select>

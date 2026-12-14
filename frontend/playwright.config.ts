@@ -30,6 +30,7 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       env: {
         WAYPOINT_E2E: "1",
+        NEXT_PUBLIC_GMAIL_CLIENT_ID: "test-client",
         NEXT_PUBLIC_API_BASE_URL: "http://localhost:18080",
         NEXT_PUBLIC_MAPS_BROWSER_API_KEY: "test-key",
         NEXT_TELEMETRY_DISABLED: "1",

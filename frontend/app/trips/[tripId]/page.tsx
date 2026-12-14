@@ -1,4 +1,5 @@
 "use client";
+import { Bookings } from "@/components/bookings";
 import { DestinationPhoto } from "@/components/destination-photo";
 import { PlaceThumbnail } from "@/components/place-thumbnail";
 import Link from "next/link";
@@ -63,22 +64,7 @@ export default function Dashboard() {
           places.reload();
         }}
       />
-      <div className="stats">
-        <div>
-          <strong>{days.data?.length ?? "—"}</strong>
-          <span>days to explore</span>
-        </div>
-        <div>
-          <strong>{places.data?.length ?? "—"}</strong>
-          <span>saved places</span>
-        </div>
-        <div>
-          <strong>
-            {days.data?.reduce((n, d) => n + d.activities.length, 0) ?? "—"}
-          </strong>
-          <span>planned activities</span>
-        </div>
-      </div>
+      <Bookings key={trip.id} trip={trip} />
       <div className="section-heading">
         <div>
           <p className="eyebrow">One day at a time</p>

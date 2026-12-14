@@ -139,3 +139,16 @@ during requests=200 failed=0 p95_ms=5.37
 after requests=100 failed=0 p95_ms=4.96
 total=400 failed=0
 ```
+
+### Optional Gmail booking import
+
+1. Enable the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) in your Google Cloud project. Configure the OAuth consent screen for `https://www.googleapis.com/auth/gmail.readonly` and add your account as a test user during testing.
+2. Create a **Web application** OAuth client. Add `http://localhost:3000` as an authorized JavaScript origin, plus the exact HTTPS origin for any hosted deployment.
+3. Set `NEXT_PUBLIC_GMAIL_CLIENT_ID` in the root `.env` to the public client ID. Never put a client secret there. Rebuild with `docker compose up -d --build --no-deps web` using your usual Compose overlays.
+4. Open a trip’s Overview, choose **Import from Gmail**, then **Connect Gmail**. Review the proposed fields and select only the bookings you want.
+
+The [Google browser token flow](https://developers.google.com/identity/oauth2/web/guides/use-token-model) grants mailbox-wide read access. Scans are user initiated. The short-lived token stays in memory on the trip page. There is no offline sync. Review [Google’s restricted scope requirements](https://developers.google.com/workspace/gmail/api/auth/scopes) before public deployment.
+
+Waypoint checks headers and snippets from up to 30 matching messages for the destination or a date within the trip. English month names and ISO dates are recognized. Dates and references are suggestions. The server stores the approved fields and a hash of the Gmail message ID in the trip organizer. Separate emails for the same booking can still appear. Attachments and booking updates are not processed.
+
+With the test database configured, run `cd frontend && npm run test:e2e -- gmail.spec.ts`. Chromium uses simulated Google responses and the real local organizer API.

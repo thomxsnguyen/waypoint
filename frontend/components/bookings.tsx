@@ -1,0 +1,265 @@
+"use client";
+import Script from "next/script";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import {
+  authorize,
+  clientId,
+  discover,
+  kinds,
+  type Booking,
+} from "@/lib/gmail";
+import { APIError, json, useAPI, useResource } from "@/lib/api";
+import { dateLabel } from "@/lib/dates";
+import type { Trip, Organizer } from "@/lib/types";
+
+export function Bookings({ trip }: { trip: Trip }) {
+  const path = `/api/v1/trips/${trip.id}/organizer`;
+  const api = useAPI();
+  const resource = useResource<Organizer>(path);
+  const [saved, setSaved] = useState<Organizer>();
+  const organizer =
+    saved && saved.revision >= (resource.data?.revision ?? 0)
+      ? saved
+      : resource.data;
+  const [open, setOpen] = useState(false);
+  const [connected, setConnected] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [notice, setNotice] = useState("");
+  const [rows, setRows] = useState<(Booking & { selected: boolean })[]>([]);
+  const grant = useRef<{ token: string; until: number } | null>(null);
+  const scan = useRef<AbortController | null>(null);
+  useEffect(
+    () => () => {
+      scan.current?.abort();
+      grant.current = null;
+    },
+    [],
+  );
+  const pending = rows.filter(
+    (row) =>
+      !organizer?.reservations.some((r) => r.source_hash === row.source_hash),
+  );
+  const selected = pending.filter((row) => row.selected);
+
+  async function search() {
+    const controller = new AbortController();
+    scan.current = controller;
+    setBusy("Looking for bookings…");
+    setNotice("");
+    setRows([]);
+    try {
+      if (!grant.current || grant.current.until <= Date.now()) {
+        const auth = await authorize();
+        if (controller.signal.aborted) return;
+        setConnected(true);
+        grant.current = {
+          token: auth.access_token,
+          until: Date.now() + (auth.expires_in - 60) * 1000,
+        };
+      }
+      const results = await discover(
+        grant.current.token,
+        trip,
+        controller.signal,
+      );
+      const fresh = results.filter(
+        (r) =>
+          !organizer?.reservations.some((b) => r.source_hash === b.source_hash),
+      );
+      setRows(fresh.map((r) => ({ ...r, selected: false })));
+      setNotice(
+        fresh.length
+          ? "Check the details and select the bookings you want to save."
+          : "No new matches among the latest 30 confirmation emails.",
+      );
+    } catch (e) {
+      setConnected(false);
+      grant.current = null;
+      if (!controller.signal.aborted) setNotice((e as Error).message);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function save() {
+    if (!organizer || !selected.length) return;
+    setBusy("Saving bookings…");
+    try {
+      const additions = selected.map(
+        ({ name, kind, date, reference, source_hash }) => ({
+          name: name.trim(),
+          kind,
+          date,
+          reference: reference.trim(),
+          source_hash,
+        }),
+      );
+      const result = await api<Organizer>(
+        path,
+        json("PUT", {
+          ...organizer,
+          reservations: [...organizer.reservations, ...additions],
+        }),
+      );
+      setSaved(result);
+      setRows([]);
+      setOpen(false);
+      setNotice("Saved to your trip.");
+    } catch (e) {
+      if (e instanceof APIError && e.status === 409) resource.reload();
+      setNotice((e as Error).message);
+    } finally {
+      setBusy("");
+    }
+  }
+  return (
+    <section className="bookings panel" aria-label="Your bookings">
+      <div className="booking-heading">
+        <h2>Your bookings</h2>
+        <button
+          className="small"
+          disabled={!!busy}
+          aria-expanded={open}
+          onClick={() => {
+            setOpen(!open);
+            setRows([]);
+            setNotice("");
+          }}
+        >
+          {open ? "Close" : "Import from Gmail"}
+        </button>
+      </div>
+      {open && (
+        <div className="booking-review">
+          {clientId ? (
+            <>
+              <Script
+                src="https://accounts.google.com/gsi/client"
+                onReady={() => setReady(true)}
+                onError={() =>
+                  setNotice(
+                    "Google sign-in couldn’t load. Refresh to try again.",
+                  )
+                }
+              />
+              <p>
+                Google grants read access to your inbox. Waypoint checks up to
+                30 recent confirmation emails in this browser for your
+                destination or trip dates. Only bookings you approve are saved.
+              </p>
+              {!pending.length && (
+                <button
+                  disabled={!ready || !!busy || !organizer}
+                  onClick={search}
+                >
+                  {connected ? "Search again" : "Connect Gmail"}
+                </button>
+              )}
+            </>
+          ) : (
+            <p>
+              Gmail import hasn’t been configured yet. You can still add
+              reservations in the Organizer.
+            </p>
+          )}
+        </div>
+      )}
+      {(busy || notice || resource.error) && (
+        <p role="status">{busy || notice || resource.error}</p>
+      )}
+      {pending.length > 0 && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          {pending.map((row) => {
+            const update = (patch: Partial<typeof row>) =>
+              setRows((old) =>
+                old.map((r) =>
+                  r.source_hash === row.source_hash ? { ...r, ...patch } : r,
+                ),
+              );
+            return (
+              <fieldset key={row.source_hash} disabled={!!busy}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={row.selected}
+                    onChange={(e) => update({ selected: e.target.checked })}
+                  />{" "}
+                  {row.name}
+                </label>
+                {row.selected && (
+                  <div className="booking-fields">
+                    <label>
+                      Booking name
+                      <input
+                        required
+                        maxLength={120}
+                        value={row.name}
+                        onChange={(e) => update({ name: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Type
+                      <select
+                        value={row.kind}
+                        onChange={(e) => update({ kind: e.target.value })}
+                      >
+                        {kinds.map((k) => (
+                          <option key={k}>{k}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Date
+                      <input
+                        type="date"
+                        required
+                        value={row.date}
+                        onChange={(e) => update({ date: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Confirmation reference
+                      <input
+                        maxLength={120}
+                        value={row.reference}
+                        onChange={(e) => update({ reference: e.target.value })}
+                      />
+                    </label>
+                  </div>
+                )}
+              </fieldset>
+            );
+          })}
+          <button disabled={!selected.length || !!busy}>
+            Import selected ({selected.length})
+          </button>
+        </form>
+      )}
+      {organizer &&
+        !open &&
+        (!organizer.reservations.length ? (
+          <p>
+            Keep stays, flights and tickets together for {trip.destination}.
+          </p>
+        ) : (
+          [...organizer.reservations]
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .map((r, i) => (
+              <div className="booking-row" key={i}>
+                <span>{r.kind}</span>
+                <strong>{r.name}</strong>
+                <time dateTime={r.date}>{dateLabel(r.date)}</time>
+              </div>
+            ))
+        ))}
+      <Link href={`/trips/${trip.id}/organizer`}>Manage reservations →</Link>
+    </section>
+  );
+}

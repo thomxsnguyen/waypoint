@@ -1665,3 +1665,17 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
   0%, 60%, 100% {opacity:.35;}
   30% {opacity:1; transform:translateY(-4px);}
 }
+
+.bookings {margin: 1.5rem 0; padding: clamp(1rem, 3vw, 2rem); border-radius: 18px;}
+.booking-heading, .booking-row {display:flex; align-items:center; justify-content:space-between; gap:.85rem; flex-wrap:wrap;}
+.booking-heading h2 {margin:0;}
+.bookings p, .booking-row time {color:var(--muted);}
+.bookings > a {display:inline-block; margin-top:1rem; font-size:.9rem;}
+.booking-row, .bookings fieldset {border:0; border-top:1px solid var(--line); padding:1rem 0; margin:.8rem 0 0; min-width:0; overflow-wrap:anywhere;}
+.booking-row strong {flex:1 1 12rem;}
+.booking-row span {font-size:.8rem; font-weight:650; color:var(--green); background:#e6efe6; border-radius:2rem; padding:.25rem .65rem;}
+.booking-fields {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.8rem; margin-top:1rem;}
+.bookings input[type=checkbox] {width:1rem; height:1rem; accent-color:var(--green);}
+@media (prefers-reduced-motion:no-preference) {
+  .booking-review, .booking-fields {animation:chat-arrive .24s ease-out;}
+}
