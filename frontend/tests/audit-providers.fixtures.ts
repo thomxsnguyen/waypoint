@@ -416,3 +416,74 @@ export const rejected: Message[] = [
     body: "Your reservation has been canceled.\n" + rooms[0].body,
   },
 ];
+
+// Probes of unsupported formats. Keep the full traveler expectation to
+// quantify the gap even though the product supports one booking per message.
+export const bundled: Message = {
+  id: "bundle",
+  sender: "assistant@example.test",
+  subject: "Fwd: Your flight itinerary",
+  body: `Confirmation code: TRV321
+AA 212 DFW → LAX
+Departure: Jan 6, 2027 07:10
+Arrival: Jan 6, 2027 08:30
+----- Forwarded message -----
+Confirmation code: TRV332
+UA 119 SFO → DEN
+Departure: Jan 8, 2027 13:50
+Arrival: Jan 8, 2027 17:10`,
+};
+export const spanish: Message = {
+  id: "spanish",
+  sender: "reservas@example.test",
+  subject: "Confirmación de reserva en Hotel Jardín",
+  body: `Hotel: Hotel Jardín
+Código de reserva: JAR221
+Entrada: 8 de enero de 2027
+Salida: 10 de enero de 2027`,
+};
+
+export const limits: Sample[] = [
+  {
+    ...bundled,
+    provider: "Bundled AA",
+    format: "text",
+    expected: {
+      kind: "Flight",
+      reference: "TRV321",
+      date: "2027-01-06",
+      origin: "DFW",
+      destination: "LAX",
+      flight_number: "AA212",
+      departure_time: "07:10",
+      arrival_time: "08:30",
+    },
+  },
+  {
+    ...bundled,
+    provider: "Bundled UA",
+    format: "text",
+    expected: {
+      kind: "Flight",
+      reference: "TRV332",
+      date: "2027-01-08",
+      origin: "SFO",
+      destination: "DEN",
+      flight_number: "UA119",
+      departure_time: "13:50",
+      arrival_time: "17:10",
+    },
+  },
+  {
+    ...spanish,
+    provider: "Spanish only",
+    format: "text",
+    expected: {
+      kind: "Hotel",
+      reference: "JAR221",
+      name: "Hotel Jardín",
+      date: "2027-01-08",
+      checkout: "2027-01-10",
+    },
+  },
+];

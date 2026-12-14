@@ -3,6 +3,9 @@ import { test, expect, type Page } from "./fixtures/test";
 import { openTrip } from "./fixtures/trip";
 import type { Organizer } from "../lib/types";
 import {
+  bundled,
+  spanish,
+  limits,
   direct,
   platforms,
   rooms,
@@ -51,7 +54,11 @@ async function review(page: Page, messages: Message[], scope = "all") {
             {
               filename,
               mimeType: filename
-                ? "application/octet-stream"
+                ? filename.endsWith(".pdf")
+                  ? "application/pdf"
+                  : filename.endsWith(".png")
+                    ? "image/png"
+                    : "application/zip"
                 : body.startsWith("<")
                   ? "text/html"
                   : "text/plain",
@@ -116,9 +123,13 @@ async function review(page: Page, messages: Message[], scope = "all") {
 
 const hash = (id: string) => createHash("sha256").update(id).digest("hex");
 
-function score(samples: Sample[], rows: Reservation[]) {
+function score(samples: Sample[], rows: Reservation[], matchReference = false) {
   return samples.map(({ provider, format, id, expected }) => {
-    const row = rows.find((r) => r.source_hash === hash(id));
+    const row = rows.find(
+      (r) =>
+        r.source_hash === hash(id) &&
+        (!matchReference || r.reference === expected.reference),
+    );
     const actual: Record<string, unknown> = {
       ...row,
       ...row?.details,
@@ -246,4 +257,31 @@ test("group confirmations by identity without merging distinct rooms, passengers
   await card.getByText("Import from Gmail").click();
   await expect(card.getByRole("status")).toContainText("6 already saved");
   await expect(card.getByRole("checkbox")).toHaveCount(0);
+});
+
+// A safety assertion, not a full-extraction pass. The accuracy report counts
+// missing records and fields from these formats separately and in its total.
+test("unsupported formats never splice one passenger's flight into another confirmation", async ({
+  page,
+}, info) => {
+  const { save } = await review(page, [bundled, spanish]);
+  const rows = await save();
+  const scores = score(limits, rows, true);
+  await info.attach("limits.json", {
+    body: JSON.stringify(scores),
+    contentType: "application/json",
+  });
+  for (const row of rows) {
+    const expected = limits.find(
+      (s) => s.expected.reference === row.reference,
+    )?.expected;
+    expect(expected).toBeDefined();
+    expect(row.kind).toBe(expected!.kind);
+    if (row.date) expect(row.date).toBe(expected!.date);
+    for (const leg of row.details?.segments ?? []) {
+      expect(leg.origin).toBe(expected!.origin);
+      expect(leg.destination).toBe(expected!.destination);
+      expect(leg.flight_number).toBe(expected!.flight_number);
+    }
+  }
 });
