@@ -44,7 +44,9 @@ test("persistent multi-day itinerary, marker selection, ownership, and deletion"
   const width = await itineraryRegion.evaluate((node) => node.clientWidth);
   await page.getByRole("button", { name: "Hide sidebar" }).click();
   await expect(sections).toBeHidden();
-  expect(await itineraryRegion.evaluate((node) => node.clientWidth)).toBeGreaterThan(width);
+  await expect
+    .poll(() => itineraryRegion.evaluate((node) => node.clientWidth))
+    .toBeGreaterThan(width);
   await page.getByRole("button", { name: "Show sidebar" }).click();
   await expect(sections).toBeVisible();
   await expect(page.getByRole("link", { name: "Simulation" })).toHaveCount(0);

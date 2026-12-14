@@ -58,7 +58,7 @@ export function TripLayout({ children }: { children: ReactNode }) {
         {trip && !loading && (
           <button
             type="button"
-            className="secondary small"
+            className="secondary small sidebar-toggle"
             aria-controls="trip-sidebar"
             aria-expanded={sidebarOpen}
             onClick={() => setSidebarOpen((open) => !open)}
@@ -73,59 +73,61 @@ export function TripLayout({ children }: { children: ReactNode }) {
       ) : (
         trip && (
           <Context.Provider value={{ trip, reload, revision, dayMenu }}>
-            <div className="trip-workspace">
-              <aside id="trip-sidebar" className="trip-rail" hidden={!sidebarOpen}>
-                <div className="trip-heading">
-                  <h1>{trip.name}</h1>
-                  <p>
-                    {tripLength(trip.start_date, trip.end_date)}{" "}
-                    {trip.start_date === trip.end_date ? "day" : "days"} ·{" "}
-                    {trip.destination}
-                  </p>
-                  <p>
-                    {dateLabel(trip.start_date)} – {dateLabel(trip.end_date)}
-                  </p>
-                  <p>
-                    All times in{" "}
-                    {tripTimeZoneLabel(trip.timezone, trip.start_date)}
-                  </p>
-                </div>
-                <nav className="trip-sidebar" aria-label="Trip sections">
-                  {[
-                    ["", "Overview"],
-                    ["/itinerary", "Trip planner"],
-                    ["/organizer", "Organizer"],
-                    ["/jobs", "Background planning"],
-                  ].map(([suffix, label]) => (
-                    <Link
-                      key={suffix}
-                      href={`/trips/${tripId}${suffix}`}
-                      aria-current={
-                        pathname === `/trips/${tripId}${suffix}`
-                          ? "page"
-                          : undefined
-                      }
+            <div className="trip-workspace" data-collapsed={!sidebarOpen}>
+              <div className="rail-frame" inert={!sidebarOpen}>
+                <aside id="trip-sidebar" className="trip-rail">
+                  <div className="trip-heading">
+                    <h1>{trip.name}</h1>
+                    <p>
+                      {tripLength(trip.start_date, trip.end_date)}{" "}
+                      {trip.start_date === trip.end_date ? "day" : "days"} ·{" "}
+                      {trip.destination}
+                    </p>
+                    <p>
+                      {dateLabel(trip.start_date)} – {dateLabel(trip.end_date)}
+                    </p>
+                    <p>
+                      All times in{" "}
+                      {tripTimeZoneLabel(trip.timezone, trip.start_date)}
+                    </p>
+                  </div>
+                  <nav className="trip-sidebar" aria-label="Trip sections">
+                    {[
+                      ["", "Overview"],
+                      ["/itinerary", "Trip planner"],
+                      ["/organizer", "Organizer"],
+                      ["/jobs", "Background planning"],
+                    ].map(([suffix, label]) => (
+                      <Link
+                        key={suffix}
+                        href={`/trips/${tripId}${suffix}`}
+                        aria-current={
+                          pathname === `/trips/${tripId}${suffix}`
+                            ? "page"
+                            : undefined
+                        }
+                      >
+                        {label}
+                      </Link>
+                    ))}
+                  </nav>
+                  <div ref={setDayMenu} />
+                  <div className="actions">
+                    <button
+                      className="secondary small"
+                      onClick={() => setEdit(true)}
                     >
-                      {label}
-                    </Link>
-                  ))}
-                </nav>
-                <div ref={setDayMenu} />
-                <div className="actions">
-                  <button
-                    className="secondary small"
-                    onClick={() => setEdit(true)}
-                  >
-                    Edit trip
-                  </button>
-                  <button
-                    className="quiet danger small"
-                    onClick={() => setRemove(true)}
-                  >
-                    Delete trip
-                  </button>
-                </div>
-              </aside>
+                      Edit trip
+                    </button>
+                    <button
+                      className="quiet danger small"
+                      onClick={() => setRemove(true)}
+                    >
+                      Delete trip
+                    </button>
+                  </div>
+                </aside>
+              </div>
               <div className="trip-content">{children}</div>
             </div>
             {!pathname.endsWith("/itinerary") && (
