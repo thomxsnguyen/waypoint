@@ -57,6 +57,20 @@ export type ActivityInput = Pick<
   "name" | "saved_place_id" | "start_time" | "duration_minutes" | "notes"
 >;
 
+// Dates and times are local to each airport, never the trip time zone.
+export type FlightSegment = {
+  origin: string;
+  destination: string;
+  airline?: string;
+  flight_number?: string;
+  departure_date?: string;
+  departure_time?: string;
+  arrival_date?: string;
+  arrival_time?: string;
+  cabin?: string;
+  seat?: string;
+};
+
 export type Organizer = {
   revision: number;
   budget: number;
@@ -66,6 +80,7 @@ export type Organizer = {
     inferred?: boolean;
     source_hash?: string;
     details?: {
+      segments?: FlightSegment[];
       provider?: string;
       checkout?: string;
       arrival_time?: string;
