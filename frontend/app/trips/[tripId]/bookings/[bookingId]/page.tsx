@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTrip } from "@/components/trip-context";
 import { ErrorMessage } from "@/components/ui";
 import Script from "next/script";
@@ -85,6 +85,8 @@ export default function BookingDetails() {
   const api = useAPI();
   const [ready, setReady] = useState(false);
   const [working, setWorking] = useState(false);
+  const refreshScan = useRef<AbortController | null>(null);
+  useEffect(() => () => refreshScan.current?.abort(), [bookingId]);
   const [notice, setNotice] = useState("");
   useEffect(() => {
     if (
@@ -97,6 +99,8 @@ export default function BookingDetails() {
   }, [notice]);
   async function refresh() {
     if (!booking || !data || working) return;
+    const controller = new AbortController();
+    refreshScan.current = controller;
     setWorking(true);
     setNotice("");
     try {
@@ -107,12 +111,15 @@ export default function BookingDetails() {
           .replace(/^reservation for /i, "")
           .split(",")[0]
           .slice(0, 65);
-      const result = await discover(
+      const matches = [];
+      for await (const { candidates } of discover(
         grant.access_token,
-        new AbortController().signal,
+        controller.signal,
         { keyword, staysOnly: false },
-      );
-      const matches = result.candidates.filter((r) => sameBooking(booking, r));
+      )) {
+        matches.push(...candidates.filter((r) => sameBooking(booking, r)));
+      }
+      if (controller.signal.aborted) return;
       if (!matches.length) {
         setNotice(
           "No matching confirmation found. Try opening the original email in Gmail.",

@@ -15,6 +15,26 @@ import { dateLabel } from "@/lib/dates";
 import { providerNames } from "@/lib/stay-providers";
 import type { Trip, Organizer } from "@/lib/types";
 
+type ReviewRow = Booking & { selected: boolean };
+
+function mergeBooking(rows: ReviewRow[], candidate: Booking) {
+  const i = rows.findIndex((r) => sameBooking(r, candidate));
+  if (i < 0) {
+    rows.push({ ...candidate, selected: false });
+    return;
+  }
+  const row = rows[i];
+  const preferDate =
+    candidate.date && (!row.date || (row.inferred && !candidate.inferred));
+  rows[i] = {
+    ...row,
+    details: { ...candidate.details, ...row.details },
+    date: preferDate ? candidate.date : row.date,
+    inferred: preferDate ? candidate.inferred : row.inferred,
+    reference: row.reference || candidate.reference,
+  };
+}
+
 export function Bookings({ trip }: { trip: Trip }) {
   const path = `/api/v1/trips/${trip.id}/organizer`;
   const api = useAPI();
@@ -31,10 +51,8 @@ export function Bookings({ trip }: { trip: Trip }) {
   const [notice, setNotice] = useState("");
   const [keyword, setKeyword] = useState("");
   const [staysOnly, setStaysOnly] = useState(false);
-  const [nextPage, setNextPage] = useState<string>();
-  const [rows, setRows] = useState<
-    (Booking & { selected: boolean; original: Booking })[]
-  >([]);
+  const [searching, setSearching] = useState(false);
+  const [rows, setRows] = useState<ReviewRow[]>([]);
   const grant = useRef<{ token: string; until: number } | null>(null);
   const scan = useRef<AbortController | null>(null);
   useEffect(
@@ -57,15 +75,26 @@ export function Bookings({ trip }: { trip: Trip }) {
           .slice(0, 8)
       : [];
 
-  async function search(pageToken?: string) {
+  async function search() {
+    if (scan.current) return;
     const controller = new AbortController();
     scan.current = controller;
     setBusy("Looking for bookings…");
     setNotice("");
-    if (!pageToken) {
-      setRows([]);
-      setNextPage(undefined);
-    }
+    setRows([]);
+    const merged: ReviewRow[] = [];
+    const alreadySaved = new Set<Booking>();
+    let checked = 0;
+    const summary = (showNew = true) =>
+      [
+        `${checked} ${checked === 1 ? "email" : "emails"} checked`,
+        showNew
+          ? `${merged.length} new ${merged.length === 1 ? "booking" : "bookings"}`
+          : "",
+        alreadySaved.size ? `${alreadySaved.size} already saved` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
     try {
       if (!grant.current || grant.current.until <= Date.now()) {
         const auth = await authorize();
@@ -76,68 +105,43 @@ export function Bookings({ trip }: { trip: Trip }) {
           until: Date.now() + (auth.expires_in - 60) * 1000,
         };
       }
-      const results = await discover(grant.current.token, controller.signal, {
-        keyword: keyword.trim(),
-        staysOnly,
-        pageToken,
-      });
-      setNextPage(results.nextPageToken);
-      const merged = pageToken ? [...rows] : [];
-      let changed = false;
-      for (const candidate of results.candidates) {
-        if (
-          organizer?.reservations.some((saved) => sameBooking(saved, candidate))
-        )
-          continue;
-        const index = merged.findIndex((row) =>
-          sameBooking(row.original, candidate),
-        );
-        if (index < 0) {
-          merged.push({ ...candidate, original: candidate, selected: false });
-          changed = true;
-          continue;
+      setSearching(true);
+      for await (const batch of discover(
+        grant.current.token,
+        controller.signal,
+        {
+          keyword: keyword.trim(),
+          staysOnly,
+        },
+      )) {
+        checked = batch.checked;
+        for (const candidate of batch.candidates) {
+          const existing = organizer?.reservations.find((saved) =>
+            sameBooking(saved, candidate),
+          );
+          if (existing) alreadySaved.add(existing);
+          else mergeBooking(merged, candidate);
         }
-        const row = merged[index];
-        if (candidate.details)
-          merged[index] = {
-            ...row,
-            details: { ...candidate.details, ...row.details },
-          };
-        // Fill gaps from a second confirmation without replacing user edits.
-        const preferDate =
-          candidate.date &&
-          (!row.date || (row.inferred && !candidate.inferred));
-        if (
-          !row.selected &&
-          (preferDate || (!row.reference && candidate.reference))
-        ) {
-          const original = {
-            ...row.original,
-            date: preferDate ? candidate.date : row.original.date,
-            inferred: preferDate ? candidate.inferred : row.original.inferred,
-            reference: row.original.reference || candidate.reference,
-          };
-          merged[index] = {
-            ...merged[index],
-            original,
-            date: original.date,
-            inferred: original.inferred,
-            reference: row.reference || candidate.reference,
-          };
-          changed = true;
-        }
+        if (batch.candidates.length) setRows([...merged]);
+        setBusy(`Searching Gmail… ${summary()}`);
       }
-      setRows(merged);
       setNotice(
-        changed
-          ? "Select the bookings you want to save."
-          : "No new travel bookings on this page. Try a different search or check older emails.",
+        merged.length
+          ? `${summary()}. Select the bookings you want to save.`
+          : `No new travel bookings. ${summary(false)}. Try a provider or booking code.`,
       );
     } catch (e) {
-      setConnected(false);
-      grant.current = null;
-      if (!controller.signal.aborted) setNotice((e as Error).message);
+      if (controller.signal.aborted) {
+        setNotice(`Search stopped. ${summary()}.`);
+      } else {
+        setConnected(false);
+        grant.current = null;
+        const partial = checked ? `Search incomplete. ${summary()}. ` : "";
+        setNotice(partial + (e as Error).message);
+      }
     } finally {
+      scan.current = null;
+      setSearching(false);
       setBusy("");
     }
   }
@@ -206,7 +210,6 @@ export function Bookings({ trip }: { trip: Trip }) {
               return;
             }
             setOpen(!open);
-            setNextPage(undefined);
             setRows([]);
             setNotice("");
           }}
@@ -245,7 +248,6 @@ export function Bookings({ trip }: { trip: Trip }) {
                   value={staysOnly ? "stays" : "all"}
                   onChange={(e) => {
                     setStaysOnly(e.target.value === "stays");
-                    setNextPage(undefined);
                   }}
                 >
                   <option value="all">All bookings</option>
@@ -261,7 +263,6 @@ export function Bookings({ trip }: { trip: Trip }) {
                   value={keyword}
                   onChange={(e) => {
                     setKeyword(e.target.value);
-                    setNextPage(undefined);
                   }}
                 />
                 {staysOnly && (
@@ -280,13 +281,12 @@ export function Bookings({ trip }: { trip: Trip }) {
                 booking details. Selected bookings can include stay times,
                 address, guests, total and a provider link.
               </small>
-              {nextPage && (
+              {searching && (
                 <button
                   className="quiet small"
-                  disabled={!!busy}
-                  onClick={() => void search(nextPage)}
+                  onClick={() => scan.current?.abort()}
                 >
-                  Show older emails
+                  Stop search
                 </button>
               )}
             </>

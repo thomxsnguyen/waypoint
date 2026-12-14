@@ -13,14 +13,18 @@ test.beforeEach(async ({ page }) => {
     }),
   );
   await page.goto("/trips");
-  await page.getByRole("button", { name: "Sign in as traveler A" }).click();
-  await openTrip(page, {
-    name: "Winter trip",
-    destination: "Mammoth Lakes",
-    start_date: "2027-01-05",
-    end_date: "2027-01-11",
-    timezone: "America/Los_Angeles",
-  });
+  await page.getByRole("button", { name: "Sign in as traveler B" }).click();
+  await openTrip(
+    page,
+    {
+      name: "Winter trip",
+      destination: "Mammoth Lakes",
+      start_date: "2027-01-05",
+      end_date: "2027-01-11",
+      timezone: "America/Los_Angeles",
+    },
+    "e2e-user-b",
+  );
 });
 
 test("Gmail failures distinguish disabled API and missing consent without displaying raw errors", async ({
@@ -144,7 +148,74 @@ test("only reviewed Gmail bookings persist and repeat imports skip saved message
   await expect(card.getByRole("checkbox")).toHaveCount(2);
 });
 
-test("stay search accepts missing dates, pages older results and supports direct lookup", async ({
+test("one search finds distinct bookings after 30 messages and an empty page", async ({
+  page,
+}) => {
+  const pages: (string | null)[] = [];
+  const fetched: string[] = [];
+  await page.route("https://gmail.googleapis.com/**", (route) => {
+    const url = new URL(route.request().url());
+    const id = url.pathname.split("/").pop()!;
+    if (id === "messages") {
+      const token = url.searchParams.get("pageToken");
+      pages.push(token);
+      if (!token)
+        return route.fulfill({
+          json: {
+            messages: Array.from({ length: 30 }, (_, i) => ({ id: String(i) })),
+            nextPageToken: "older",
+          },
+        });
+      if (token === "older")
+        return route.fulfill({
+          json: { messages: [], nextPageToken: "oldest" },
+        });
+      return route.fulfill({
+        json: { messages: [{ id: "29" }, { id: "30" }] },
+      });
+    }
+    fetched.push(id);
+    const older = id === "30";
+    return route.fulfill({
+      json: {
+        id,
+        snippet: older
+          ? "Confirmation code: COAST23. Mar 4, 2025"
+          : "Confirmation code: FOREST7. Jan 5, 2027",
+        payload: {
+          headers: [
+            { name: "From", value: "host@airbnb.com" },
+            {
+              name: "Subject",
+              value: older
+                ? "Your stay at Coast House"
+                : "RE: Your stay at Pine Lodge",
+            },
+          ],
+        },
+      },
+    });
+  });
+  const card = page.getByRole("region", { name: "Your bookings" });
+  await card.getByText("Import from Gmail").click();
+  await card.getByRole("button", { name: "Connect Gmail" }).click();
+  await expect(
+    card.getByRole("checkbox", { name: /Coast House/ }),
+  ).toBeVisible();
+  await expect(
+    card.getByRole("checkbox", { name: /Pine Lodge/ }),
+  ).toBeVisible();
+  await expect(card.getByRole("checkbox")).toHaveCount(2);
+  await expect(card.getByRole("status")).toContainText(
+    "31 emails checked · 2 new bookings",
+  );
+  expect(pages).toEqual([null, "older", "oldest"]);
+  expect(fetched.sort()).toEqual(
+    Array.from({ length: 31 }, (_, i) => String(i)).sort(),
+  );
+});
+
+test("stay search accepts missing dates, automatically pages older results and supports direct lookup", async ({
   page,
 }) => {
   const queries: string[] = [];
@@ -179,9 +250,10 @@ test("stay search accepts missing dates, pages older results and supports direct
   await card.getByText("Import from Gmail").click();
   await card.getByLabel("Booking search").selectOption("stays");
   await card.getByText("Connect Gmail", { exact: true }).click();
-  await card.getByText("Show older emails").click();
   const stay = card.getByRole("checkbox", { name: "Your stay at Pine Lodge" });
   await expect(stay).toBeVisible();
+  expect(queries).toHaveLength(2);
+  expect(queries[1]).toEqual(queries[0]);
   expect(queries[0]).toContain("from:booking.com");
   expect(queries[0]).toContain("from:airbnb.com");
   expect(queries[0]).toContain("subject:stay");
@@ -190,7 +262,7 @@ test("stay search accepts missing dates, pages older results and supports direct
   await card.getByText("Search Gmail").click();
   await stay.check();
   await card.getByText("Edit details").click();
-  expect(queries[2]).toContain('"CABIN234"');
+  expect(queries[2]).toBe('"CABIN234"');
   await expect(card.getByRole("combobox", { name: "Type" })).toHaveValue(
     "Airbnb",
   );
@@ -257,7 +329,7 @@ test("Stays recognizes specialist and rewards bookings without treating every po
   const trip = page.url();
   const organizer = await page.request.get(
     "http://localhost:18080/api/v1" + new URL(trip).pathname + "/organizer",
-    { headers: { Authorization: "Bearer e2e-user-a" } },
+    { headers: { Authorization: "Bearer e2e-user-b" } },
   );
   expect(organizer.ok()).toBeTruthy();
   const { data } = await organizer.json();
@@ -393,7 +465,7 @@ test("group confirmations automatically, ignore review requests and skip saved r
         json: url.searchParams.has("pageToken")
           ? { messages: [{ id: "2" }] }
           : {
-              messages: mail.map((_, i) => ({ id: String(i) })),
+              messages: [{ id: "0" }, { id: "1" }, { id: "3" }],
               nextPageToken: "older",
             },
       });
@@ -422,15 +494,13 @@ test("group confirmations automatically, ignore review requests and skip saved r
     "2027-01-05",
   );
   await card.getByLabel("Booking name").fill("Pine Lodge");
-  await card.getByText("Show older emails").click();
-  await expect(card.getByText("Show older emails")).toHaveCount(0);
-  await expect(card.getByRole("checkbox")).toHaveCount(2);
-  await expect(card.getByLabel("Booking name")).toHaveValue("Pine Lodge");
   await card.getByText("Import selected (1)").click();
   await expect(card.getByText("Saved to your trip.")).toBeVisible();
+  await expect(card.getByText("Pine Lodge", { exact: true })).toBeVisible();
   await card.getByText("Import from Gmail").click();
   await expect(card.getByRole("checkbox")).toHaveCount(1);
   await expect(card.getByText(/1234567890/)).toHaveCount(0);
+  await expect(card.getByRole("status")).toContainText("1 already saved");
 });
 
 test("six Airbnb replies with a yearless range form one booking across pages", async ({
@@ -474,15 +544,12 @@ test("six Airbnb replies with a yearless range form one booking across pages", a
   const card = page.getByRole("region", { name: "Your bookings" });
   await card.getByText("Import from Gmail").click();
   await card.getByText("Connect Gmail", { exact: true }).click();
-  await expect(card.getByText(/Select the bookings/)).toBeVisible();
   const choices = card.getByRole("checkbox");
-  await expect(choices).toHaveCount(1, { timeout: 1500 });
-  await choices.check();
-  await expect(card.getByLabel("Booking name")).toBeHidden();
-  await expect(card.getByText("Date needed")).toHaveCount(0);
-  await card.getByText("Show older emails").click();
   await expect(choices).toHaveCount(2);
   await expect(card.getByText(/24–26/)).toBeVisible();
+  await card.getByRole("checkbox", { name: /20–22/ }).check();
+  await expect(card.getByLabel("Booking name")).toBeHidden();
+  await expect(card.getByText("Date needed")).toHaveCount(0);
   await card.getByText("Import selected (1)").click();
   await expect(card.getByText("Saved to your trip.")).toBeVisible();
   await page.reload();
@@ -600,3 +667,98 @@ test("autofill uses the confirmation body over a reply's estimated year", async 
   await page.getByRole("link", { name: /Your bookings/ }).click();
   await expect(card).toBeVisible();
 });
+
+test("a stay with both dates in the email body survives a generic subject", async ({
+  page,
+}) => {
+  await page.route("https://gmail.googleapis.com/**", (route) => {
+    const url = new URL(route.request().url());
+    const id = url.pathname.split("/").pop()!;
+    if (id === "messages") {
+      expect(url.searchParams.get("q")).toContain('"check-out"');
+      return route.fulfill({
+        json: {
+          messages: [{ id: "stay" }, { id: "offer" }, { id: "missing" }],
+        },
+      });
+    }
+    const subject =
+      id === "offer" ? "Special offers for your stay" : "Welcome to Lake House";
+    const text =
+      id === "missing"
+        ? "Check-in: May 2, 2025"
+        : "Check-in: May 2, 2025 Check-out: May 4, 2025";
+    return route.fulfill({
+      json: {
+        id,
+        payload: {
+          headers: [{ name: "Subject", value: subject }],
+          mimeType: "text/plain",
+          body: { data: Buffer.from(text).toString("base64url") },
+        },
+      },
+    });
+  });
+  const card = page.getByRole("region", { name: "Your bookings" });
+  await card.getByText("Import from Gmail").click();
+  await card.getByLabel("Booking search").selectOption("stays");
+  await card.getByRole("button", { name: "Connect Gmail" }).click();
+  await expect(card.getByRole("status")).toContainText(
+    "3 emails checked · 1 new booking",
+  );
+  await expect(
+    card.getByRole("checkbox", { name: /Welcome to Lake House/ }),
+  ).toBeVisible();
+  await expect(card.getByText(/May 2, 2025/)).toBeVisible();
+});
+
+for (const stopped of [true, false]) {
+  test(`keeps earlier bookings when a later Gmail page ${stopped ? "is stopped" : "fails"}`, async ({
+    page,
+  }) => {
+    let finish!: () => void;
+    const blocked = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    await page.route("https://gmail.googleapis.com/**", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.searchParams.has("pageToken")) {
+        if (stopped) await blocked;
+        return route.fulfill({ status: 429, json: {} });
+      }
+      return route.fulfill({
+        json: url.pathname.endsWith("/messages")
+          ? { messages: [{ id: "one" }], nextPageToken: "older" }
+          : {
+              id: "one",
+              payload: {
+                headers: [
+                  { name: "Subject", value: "Hotel booking confirmed" },
+                ],
+              },
+            },
+      });
+    });
+    const card = page.getByRole("region", { name: "Your bookings" });
+    await card.getByText("Import from Gmail").click();
+    await card.getByRole("button", { name: "Connect Gmail" }).click();
+    try {
+      const match = card.getByRole("checkbox", {
+        name: /Hotel booking confirmed/,
+      });
+      await expect(match).toBeVisible();
+      if (stopped)
+        await card.getByRole("button", { name: "Stop search" }).click();
+      await expect(card.getByRole("status")).toContainText(
+        stopped ? "Search stopped" : "Search incomplete",
+      );
+      await expect(card.getByRole("status")).toContainText("1 email checked");
+      await match.check();
+      await expect(
+        card.getByRole("button", { name: "Import selected (1)" }),
+      ).toBeEnabled();
+    } finally {
+      finish();
+    }
+  });
+}

@@ -10,11 +10,12 @@ export async function openTrip(
     timezone: string;
     description?: string;
   },
+  user: "e2e-user-a" | "e2e-user-b" = "e2e-user-a",
 ) {
   const created = await page.request.post(
     "http://localhost:18080/api/v1/trips",
     {
-      headers: { Authorization: "Bearer e2e-user-a" },
+      headers: { Authorization: `Bearer ${user}` },
       data,
     },
   );

@@ -114,9 +114,12 @@ function arrivalDate(
     /\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*)\s+(\d{1,2})\s*[-–—]\s*\d{1,2}\b/i,
   );
   const arrival = body.match(
-    /\b(?:check[ -]?in|arrival|departure|departing|pick[ -]?up)(?: date)?\b[:\s,–-]*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?((?:[a-z]+\s+\d{1,2},?\s+\d{4})|\d{4}-\d{2}-\d{2})/i,
+    /\b(check[ -]?in|arrival|departure|departing|pick[ -]?up)(?: date)?\b[:\s,–-]*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?((?:[a-z]+\s+\d{1,2},?\s+\d{4})|\d{4}-\d{2}-\d{2})/i,
   );
-  const explicit = findDate(subject) || findDate(arrival?.[1] ?? "");
+  const labeled = findDate(arrival?.[2] ?? "");
+  if (arrival && labeled)
+    return { date: labeled, checkIn: /^(?:check|arrival)/i.test(arrival[1]) };
+  const explicit = findDate(subject);
   if (explicit) return { date: explicit };
   if (!range)
     return {
@@ -169,12 +172,14 @@ function classify(
   body: string,
   sender: string,
   site: ReturnType<typeof staySender>,
+  datedStay: boolean,
 ) {
   // A flight confirmation may mention hotel offers or online check-in.
   const primary = otherTravel(subject);
   if (primary) return primary;
-  if (site?.name === "Airbnb" || /\bairbnb\b/i.test(subject)) return "Airbnb";
-  if (stayWords.test(subject)) return "Hotel";
+  if (site?.name === "Airbnb" || /\bairbnb\b/i.test(datedStay ? text : subject))
+    return "Airbnb";
+  if (datedStay || stayWords.test(subject)) return "Hotel";
   const preview = otherTravel(text);
   if (preview) return preview;
   if (/\bairbnb\b/i.test(text)) return "Airbnb";
@@ -354,6 +359,7 @@ const bookingSignals = [
   "reservation",
   "booking",
   "confirmed",
+  "booked",
   "confirmation",
   "itinerary",
   '"boarding pass"',
@@ -367,6 +373,9 @@ const bookingSignals = [
 ].map((term) => "subject:" + term);
 
 function bookingQuery(keyword: string, staysOnly: boolean) {
+  // An explicit confirmation code can locate a generic receipt even if
+  // Gmail categorized it as a promotion. Still validate the email locally.
+  if (/^(?=.*\d)[a-z0-9-]{5,24}$/i.test(keyword)) return '"' + keyword + '"';
   const provider = providerQuery(keyword);
   const terms = staysOnly ? stays : travel;
   const words = keyword.match(/[\p{L}\p{N}-]+/gu) ?? [];
@@ -379,7 +388,7 @@ function bookingQuery(keyword: string, staysOnly: boolean) {
         ]),
     "{" +
       bookingSignals.join(" ") +
-      ' "confirmation code" "booking reference" "reservation number"}',
+      ' "confirmation code" "confirmation number" "booking reference" "booking ID" "reservation number" "record locator" "check-out"}',
     "-category:promotions -subject:canceled -subject:cancelled -subject:cancellation -subject:newsletter -subject:deals -subject:survey -subject:feedback",
   ];
   return filters.join(" ");
@@ -392,12 +401,14 @@ function bookingKind(
   sender: string,
   text: string,
   body: string,
-  reference: string,
+  evidence: { reference: string; datedStay: boolean },
   staysOnly: boolean,
 ) {
+  const { reference, datedStay } = evidence;
   if (
+    (!datedStay && /\b(order|payment) confirmation\b/i.test(subject)) ||
     /\b(cancelled|canceled|verification code|password reset)\b/i.test(text) ||
-    /\b(cancellation|deals?|newsletter|sale|promo code|save up to|price (alerts?|drops?)|book now|special offers?|bonus points|password|sign.in|order confirmation|payment confirmation|transfer confirmation|account confirmation|membership confirmation|subscription confirmation|appointment reminder|applying|score changed)\b|%\s*off/i.test(
+    /\b(cancellation|deals?|newsletter|sale|promo code|save up to|price (alerts?|drops?)|book now|special offers?|bonus points|password|sign.in|transfer confirmation|account confirmation|membership confirmation|subscription confirmation|appointment reminder|applying|score changed)\b|%\s*off/i.test(
       subject,
     )
   )
@@ -410,7 +421,7 @@ function bookingKind(
   )
     return;
   const site = staySender(sender);
-  const kind = classify(subject, text, body, sender, site);
+  const kind = classify(subject, text, body, sender, site, datedStay);
   const lodging = kind === "Airbnb" || kind === "Hotel";
   if (staysOnly && !lodging) return;
   const travelContext =
@@ -424,11 +435,12 @@ function bookingKind(
       subject,
     );
   const details =
-    /\b(booking confirmed|reservation confirmed|(?:booking|reservation|trip|flight|stay) is confirmed|check-in instructions|arrival instructions|boarding pass)\b/i.test(
+    /\b(booking confirmed|reservation confirmed|(?:booking|reservation|trip|flight|stay) is (?:confirmed|booked)|check-in instructions|arrival instructions|boarding pass)\b/i.test(
       text,
     );
   const stay =
-    lodging && /\byour (?:upcoming )?stay (at|in|with)\b/i.test(subject);
+    lodging &&
+    (datedStay || /\byour (?:upcoming )?stay (at|in|with)\b/i.test(subject));
   if (confirmed || details || stay || reference)
     return { kind, provider: lodging ? site?.name : undefined };
 }
@@ -474,15 +486,76 @@ function bookingReference(text: string) {
     /\[(?:booking|reservation)\s+#?([a-z0-9-]{5,24})\]/i,
   );
   const labeled = text.match(
-    /\b(?:confirmation|booking|reservation)\s*(?:code|number|reference|#|ID)[: #]+([a-z0-9-]{5,24})\b/i,
+    /\b(?:(?:confirmation|booking|reservation)\s*(?:code|number|reference|no\.?|ID)|record locator|PNR)[: #]+([a-z0-9-]{5,24})\b/i,
   );
-  return bracket?.[1] ?? labeled?.[1] ?? "";
+  const numbered = text.match(
+    /\b(?:confirmation|booking|reservation)\s*#\s*([a-z0-9-]{5,24})\b/i,
+  );
+  return bracket?.[1] ?? labeled?.[1] ?? numbered?.[1] ?? "";
 }
 
-export async function discover(
+async function parseBooking(
+  msg: Message,
+  staysOnly: boolean,
+): Promise<Booking | undefined> {
+  const header = (name: string) =>
+    msg.payload?.headers?.find((h) => h.name.toLowerCase() === name)?.value ??
+    "";
+  const name = header("subject").trim();
+  const text = name + " " + (msg.snippet ?? "");
+  if (!name) return;
+  const links: string[] = [];
+  const body = mailText(msg.payload, links).replace(/\s+/g, " ").trim();
+  const reference = bookingReference(text) || bookingReference(body);
+  const { date, inferred, checkIn } = arrivalDate(
+    name,
+    msg.snippet ?? "",
+    body,
+    msg.internalDate,
+  );
+  const out = body.match(
+    /\bcheck[ -]?out(?: date)?\b[:\s,–-]*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?((?:[a-z]+\s+\d{1,2},?\s+\d{4})|\d{4}-\d{2}-\d{2})/i,
+  );
+  const checkout = findDate(out?.[1] ?? "");
+  const datedStay = Boolean(checkIn && checkout > date);
+  const match = bookingKind(
+    name,
+    header("from"),
+    text,
+    body,
+    { reference, datedStay },
+    staysOnly,
+  );
+  if (!match) return;
+  const { kind, provider } = match;
+  const stay = kind === "Airbnb" || kind === "Hotel";
+  const details = extractDetails(body, links, stay);
+  if (provider) details.provider = provider;
+  if (stay && checkout > date) details.checkout = checkout;
+  const hash = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(msg.id),
+  );
+  const source_hash = Array.from(new Uint8Array(hash), (x) =>
+    x.toString(16).padStart(2, "0"),
+  ).join("");
+  return {
+    name:
+      name.replace(/^(?:(?:re|fw|fwd):\s*)+/i, "").slice(0, 120) ||
+      name.slice(0, 120),
+    kind,
+    date,
+    inferred,
+    reference,
+    source_hash,
+    details,
+  };
+}
+
+export async function* discover(
   token: string,
   signal: AbortSignal,
-  options: { keyword: string; staysOnly: boolean; pageToken?: string },
+  options: { keyword: string; staysOnly: boolean },
 ) {
   async function get<T>(
     suffix: string,
@@ -502,80 +575,49 @@ export async function discover(
     if (!response.ok) throw await gmailError(response, Boolean(suffix));
     return response.json();
   }
-  const { keyword, staysOnly, pageToken } = options;
-  const list = await get<{
-    messages?: { id: string }[];
-    nextPageToken?: string;
-  }>("", {
-    q: bookingQuery(keyword, staysOnly),
-    maxResults: "30",
-    fields: "messages(id),nextPageToken",
-    ...(pageToken ? { pageToken } : {}),
-  });
-  const candidates: Booking[] = [];
-  const messages = list.messages ?? [];
-  for (let i = 0; i < messages.length; i += 5) {
-    const batch = await Promise.all(
-      messages.slice(i, i + 5).map(({ id }) =>
-        get<Message>("/" + encodeURIComponent(id), {
-          format: "full",
-          fields: "id,internalDate,snippet,payload",
-        }),
-      ),
-    );
-    for (const msg of batch) {
-      const header = (name: string) =>
-        msg.payload?.headers?.find((h) => h.name.toLowerCase() === name)
-          ?.value ?? "";
-      const name = header("subject").trim();
-      const text = name + " " + (msg.snippet ?? "");
-      if (!name) continue;
-      const links: string[] = [];
-      const body = mailText(msg.payload, links).replace(/\s+/g, " ").trim();
-      const reference = bookingReference(text) || bookingReference(body);
-      const match = bookingKind(
-        name,
-        header("from"),
-        text,
-        body,
-        reference,
-        staysOnly,
-      );
-      if (!match) continue;
-      const { kind, provider } = match;
-      const { date, inferred } = arrivalDate(
-        name,
-        msg.snippet ?? "",
-        body,
-        msg.internalDate,
-      );
-      const stay = kind === "Airbnb" || kind === "Hotel";
-      const details = extractDetails(body, links, stay);
-      if (provider) details.provider = provider;
-      const out = body.match(
-        /\bcheck[ -]?out(?: date)?\b[:\s,–-]*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+)?((?:[a-z]+\s+\d{1,2},?\s+\d{4})|\d{4}-\d{2}-\d{2})/i,
-      );
-      const checkout = findDate(out?.[1] ?? "");
-      if (stay && checkout > date) details.checkout = checkout;
-      const hash = await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(msg.id),
-      );
-      const source_hash = Array.from(new Uint8Array(hash), (x) =>
-        x.toString(16).padStart(2, "0"),
-      ).join("");
-      candidates.push({
-        name:
-          name.replace(/^(?:(?:re|fw|fwd):\s*)+/i, "").slice(0, 120) ||
-          name.slice(0, 120),
-        kind,
-        date,
-        inferred,
-        reference,
-        source_hash,
-        details,
-      });
+  const query = bookingQuery(options.keyword, options.staysOnly);
+  const seen = new Set<string>();
+  const pages = new Set<string>();
+  let pageToken: string | undefined;
+  let checked = 0;
+  do {
+    if (pageToken) {
+      if (pages.has(pageToken))
+        throw new Error(
+          "Gmail repeated a page. Search again to check the remaining emails.",
+        );
+      pages.add(pageToken);
     }
-  }
-  return { candidates, nextPageToken: list.nextPageToken };
+    const list: { messages?: { id: string }[]; nextPageToken?: string } =
+      await get("", {
+        q: query,
+        maxResults: "30",
+        fields: "messages(id),nextPageToken",
+        ...(pageToken ? { pageToken } : {}),
+      });
+    const ids = [];
+    for (const { id } of list.messages ?? []) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      ids.push(id);
+    }
+    for (let i = 0; i < ids.length; i += 5) {
+      const batch = await Promise.all(
+        ids.slice(i, i + 5).map(async (id) => {
+          const message = await get<Message>("/" + encodeURIComponent(id), {
+            format: "full",
+            fields: "id,internalDate,snippet,payload",
+          });
+          return parseBooking(message, options.staysOnly);
+        }),
+      );
+      checked += batch.length;
+      yield {
+        candidates: batch.filter((booking) => booking !== undefined),
+        checked,
+      };
+    }
+    // Empty pages and pages of duplicate IDs can still have older matches.
+    pageToken = list.nextPageToken;
+  } while (pageToken);
 }
