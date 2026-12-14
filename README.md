@@ -55,6 +55,16 @@ npm run dev
 
 The API applies numbered migrations transactionally at startup, with a database advisory lock to serialize runners. No manual schema setup is required.
 
+## Plan a trip together
+
+Open an owned trip in [My trips](http://localhost:3000/trips) and select **Share**. Choose **Editor** or **Viewer**, select **Create link**, then **Copy link**. Send it privately. The link expires in seven days and the first other signed-in person to join uses it up. Invitations are shared manually. A localhost link works in another browser profile on the same computer.
+
+Editors can add places and change the itinerary. Viewers can follow along. Both can see the notes on activities and saved places. The Organizer, bookings, expenses and trip description remain private. Use **Share** again to change a role, remove access or revoke an unused link.
+
+Saved changes appear automatically. If another traveler updates the same activity while you edit it, review the latest version, choose **Combine with my edits**, then check the fields before saving again.
+
+See the [implementation plan and local proof runs](docs/engineering/trip-collaboration.md) and [API contract](docs/engineering/api-reference.md#sharing-and-live-updates).
+
 ## Planning shortcuts
 
 Start at [Plan a trip](http://localhost:3000/plan). Try “I want to visit Japan for a week in April with my girlfriend. Budget is $3,000.” Review the suggested start date and change it before saving. An explicit total in dollars seeds the Organizer’s USD budget. Waypoint does not check live prices or enforce a spending cap.

@@ -1,15 +1,15 @@
 # Waypoint API
 
-Base path: `/api/v1`. Protected requests require `Authorization: Bearer <Clerk session token>`. Bodies use `Content-Type: application/json`; unknown fields are rejected. Ownership always comes from the verified subject. A missing or not-owned resource returns `404`.
+Base path: `/api/v1`. Protected requests require `Authorization: Bearer <Clerk session token>`. Bodies use `Content-Type: application/json`; unknown fields are rejected. The verified subject identifies the actor. PostgreSQL determines access for each operation. Missing resources and disallowed trip access return `404`. The WebSocket handshake uses the separate authentication flow below.
 
 Success: `{"data": ...}`. Deletion: `204`, no body. Errors: `{"error":{"code":"VALIDATION_ERROR","message":"..."}}`.
 
 | Method | Path | Request / response |
 | --- | --- | --- |
 | GET | `/health` (outside base path) | Database readiness; `data.status: "ok"` |
-| GET | `/trips?offset=0` | Up to 50 owned trips, ordered by date then ID |
+| GET | `/trips?offset=0` | Up to 50 owned or shared trips, ordered by date then ID |
 | POST | `/trips` | Trip fields below; returns trip, `201` |
-| GET | `/trips/{id}` | Trip |
+| GET | `/trips/{id}` | Trip with `role`, `shared`, `live_revision` and `places_revision`. Guests receive an empty description. |
 | PATCH | `/trips/{id}` | Any subset of trip fields; returns trip |
 | DELETE | `/trips/{id}` | Delete trip and all dependent planning data |
 | GET | `/places/search?trip_id=...&q=...` | 2–200 character query, destination added by API; up to 20 normalized results |
@@ -20,9 +20,9 @@ Success: `{"data": ...}`. Deletion: `204`, no body. Errors: `{"error":{"code":"V
 | DELETE | `/trips/{id}/places/{placeId}` | Delete the saved place and its activities across all trip days |
 | GET | `/trips/{id}/days` | Ordered days with ordered activity arrays |
 | POST | `/days/{id}/activities` | Activity fields below; appends and returns activity, `201` |
-| PATCH | `/activities/{id}` | Subset of `start_time`, `duration_minutes`, `notes`; returns activity |
-| DELETE | `/activities/{id}` | Removes activity and compacts remaining positions |
-| PUT | `/days/{id}/order` | `activity_ids`: exact permutation of that day's IDs; returns `saved: true` |
+| PATCH | `/activities/{id}` | Activity revision and changes to name, time, duration, notes or day. Returns the activity. |
+| DELETE | `/activities/{id}?revision={revision}` | Removes activity and compacts remaining positions |
+| PUT | `/days/{id}/order` | Day `revision` and `activity_ids` containing an exact permutation of that day’s IDs |
 
 Trip example:
 
@@ -48,15 +48,32 @@ Activity example:
 }
 ```
 
-`start_time` is optional or `null`, and `notes` defaults to empty. An activity's day/place association cannot be patched. Remove and add it to change days. The same saved place may be scheduled multiple times.
+`start_time` is optional or `null`, and `notes` defaults to empty. Pass `day_id` to move an activity within the same trip. The linked place stays the same. The same saved place may be scheduled multiple times.
 
 A saved record returns `id`, `trip_id`, `provider_place_id`, `notes`, `details`, and `unavailable`. Resolved place details include `provider`, `provider_place_id`, `name`, `address`, nullable `location: {lat,lng}`, `external_url`, and third-party `attributions: [{name,url}]`. Search results and resolved details also include `rating` and `user_rating_count` when Google provides them. These fields use Google’s Enterprise SKU for Text Search and Place Details. [Google Places field reference](https://developers.google.com/maps/documentation/places/web-service/data-fields). Details are transient. Search and details have Google attribution in the UI.
 
-A day returns `id`, `date`, `activities`. Each activity returns `id`, `day_id`, `saved_place_id`, nullable `start_time`, `duration_minutes`, `notes`, and zero-based `position`.
+A day returns `id`, `revision`, `date` and `activities`. Each activity returns `id`, `revision`, `name`, `day_id`, `saved_place_id`, nullable `start_time`, `duration_minutes`, `notes`, and zero-based `position`.
 
 Responses use `Cache-Control: no-store`. `X-Request-ID` correlates structured logs. `429` includes `Retry-After: 60`. Common errors: `400 VALIDATION_ERROR`, `401 UNAUTHENTICATED`, `403 FORBIDDEN_ORIGIN`, `404 NOT_FOUND`, `409 CONFLICT`, `429 RATE_LIMITED/PROVIDER_RATE_LIMIT`, `502 PROVIDER_ERROR/PLACE_UNAVAILABLE`, `503 PLACES_UNAVAILABLE/DATABASE_UNAVAILABLE`, and `500 INTERNAL_ERROR`.
 
-Concurrent writes are serialized per trip. The last successful edit wins; clients refetch after mutation. A failed reorder/date change rolls back the entire transaction. Authentication uses the Clerk SDK with signature, expiry/not-before, exact issuer, authorized browser origin, session identity, and optional audience checks.
+Concurrent writes are serialized per trip. On a shared trip, edits and deletes require the activity revision. Reordering requires the day revision. Use the values returned by GET days. A stale revision or a missing required revision returns `409`. Keep the draft and review the latest data before explicitly submitting a new edit. Older clients may omit revisions for private trips. A failed reorder/date change rolls back the entire transaction. Authentication uses the Clerk SDK with signature, expiry/not-before, exact issuer, authorized browser origin, session identity, and optional audience checks.
+
+## Sharing and live updates
+
+The [collaboration plan](trip-collaboration.md) describes roles and test commands. Owners manage membership and invitations. The first other authenticated account to redeem a link gets its assigned role. The token is sent only on creation and redemption.
+
+| Method | Path | Body and result |
+| --- | --- | --- |
+| GET | `/trips/{id}/sharing` | Returns members and unexpired pending invites. The response excludes tokens. |
+| POST | `/trips/{id}/invites` | `{"role":"editor"}` or `{"role":"viewer"}` returns `201` with `id`, `role`, `expires_at` and `token`. |
+| DELETE | `/trips/{id}/invites/{invite}` | Revoke an unused invitation. Returns `204`. |
+| POST | `/trip-invites/accept` | `{"token":"…","display_name":"Sam"}` returns `trip_id` and `role`. Invalid, expired, revoked and used links return `404`. Existing members and owners receive `409`. |
+| PATCH | `/trips/{id}/members/{user}` | `{"role":"viewer"}` or `{"role":"editor"}` changes the role. Returns `204`. |
+| DELETE | `/trips/{id}/members/{user}` | Remove access. Returns `204`. |
+
+Open a WebSocket to `/api/v1/trips/{id}/live` from the configured frontend origin. The first client frame must be `{"token":"<session token>"}` within five seconds. Never include the token in the URL. The server sends `{"revision":12,"role":"editor","shared":true}` on connection and when this state changes. Compare the revision to the trip’s `live_revision` and refetch through the authorized API. A revision may jump by more than one in a single transaction. The socket carries no trip contents or writes.
+
+Close code `4401` requires fresh credentials. On `4404`, clear the trip view. On `4429`, wait a minute before reconnecting.
 
 ## v2 optimization preview
 
