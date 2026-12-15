@@ -417,8 +417,7 @@ export const rejected: Message[] = [
   },
 ];
 
-// Probes of unsupported formats. Keep the full traveler expectation to
-// quantify the gap even though the product supports one booking per message.
+// Originally missed formats, retained to test bundled confirmations and Spanish stays.
 export const bundled: Message = {
   id: "bundle",
   sender: "assistant@example.test",

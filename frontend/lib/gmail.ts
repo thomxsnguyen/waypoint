@@ -1,10 +1,12 @@
 import { airportCodes } from "./airport-search";
+import { confirmationParts, normalizedConfirmation } from "./confirmation-text";
 import { flightTitle, sharesFlight } from "./flight-bookings";
 import {
   dates,
   extractFlight,
   times,
   listedPassengers,
+  structuredGroups,
 } from "./flight-details";
 import {
   airlineDomains,
@@ -20,6 +22,8 @@ import type { Organizer } from "./types";
 export type Booking = Organizer["reservations"][number] & {
   // Only used in memory to recognize the old default title on refresh.
   originalSubject?: string;
+  // In-memory review evidence only. Never send message metadata to the API.
+  change?: "cancelled" | "rescheduled";
 };
 export const kinds = [
   "Flight",
@@ -381,6 +385,13 @@ const travel = [
 // Keep flight searches independent of stay signals like “check-out”,
 // which also match newsletters, job alerts and unrelated shopping mail.
 const flightSignals = [
+  "subject:cancelled",
+  "subject:canceled",
+  "subject:cancellation",
+  "subject:rescheduled",
+  'subject:"schedule change"',
+  'subject:"flight update"',
+  "subject:vuelo",
   "subject:itinerary",
   'subject:"flight booking"',
   'subject:"flight receipt"',
@@ -402,6 +413,15 @@ const flightSignals = [
 ];
 const bookingSignals = [
   "reservation",
+  "cancelled",
+  "canceled",
+  "cancellation",
+  "rescheduled",
+  "updated",
+  '\"schedule change\"',
+  "reserva",
+  "réservation",
+  "buchung",
   "booking",
   "전자항공권",
   "confirmed",
@@ -476,7 +496,7 @@ async function bookingQuery({
           ? ' "check-in" "reservation confirmed" "pickup time" "rental agreement" "lift ticket" "ski pass" "ticket holder" subject:tickets subject:voucher'
           : "") +
         "}",
-    '-category:promotions -subject:canceled -subject:cancelled -subject:cancellation -subject:newsletter -subject:deals -subject:survey -subject:feedback -subject:"would you recommend" -subject:"rate your" -subject:"price drops"',
+    '-category:promotions -subject:newsletter -subject:deals -subject:survey -subject:feedback -subject:"would you recommend" -subject:"rate your" -subject:"price drops"',
   ];
   return filters.join(" ");
 }
@@ -708,41 +728,76 @@ export function confirmationName(kind: string, text: string) {
   if (names.size === 1) return [...names][0];
 }
 
-async function parseBooking(
-  msg: Message,
+function parseBooking(
+  {
+    name,
+    sender,
+    snippet,
+    received,
+    rawBody,
+    links,
+    jsonLD,
+    source,
+  }: {
+    name: string;
+    sender: string;
+    snippet: string;
+    received?: string;
+    rawBody: string;
+    links: string[];
+    jsonLD: string[];
+    source?: Booking["source"];
+  },
   source_hash: string,
-): Promise<Booking | undefined> {
-  const name = header(msg, "subject");
-  const text = name + " " + (msg.snippet ?? "");
-  if (!name) return;
-  const links: string[] = [];
-  const jsonLD: string[] = [];
-  const rawBody = mailText(msg.payload, links, jsonLD);
+): Booking | undefined {
+  const text = name + " " + snippet;
   const body = rawBody.replace(/\s+/g, " ").trim();
   const reference = bookingReference(text) || bookingReference(body);
   const { date, inferred, checkIn } = arrivalDate(
     name,
-    msg.snippet ?? "",
+    snippet,
     body,
-    msg.internalDate,
+    received,
   );
   const checkout = labeledDate(body, "checkout")?.date ?? "";
   const datedStay = Boolean(checkIn && checkout > date);
   const flight = extractFlight(
-    name + "\n" + (body ? rawBody : (msg.snippet ?? "")),
+    name + "\n" + (body ? rawBody : snippet),
     jsonLD,
   );
-  if (
-    flight.excluded ||
+  const cancelled =
+    flight.cancelled ||
+    /\b(?:cancell?ed|cancellation(?! (?:policy|terms|fees?)))\b/i.test(name) ||
     /(?<!\bif )\b(?:your|this) (?:booking|reservation|stay|flight)(?: [a-z0-9]{2} ?\d{1,4})? (?:is|was|has been) cancell?ed\b/i.test(
-      body,
+      snippet + " " + body,
+    );
+  if (cancelled) {
+    const code = flight.reference || reference;
+    if (!code) return;
+    const kind =
+      flight.cancelled || flight.segments.length
+        ? "Flight"
+        : classify(name, text, body, sender, staySender(sender), datedStay);
+    return {
+      name: kind,
+      kind,
+      date,
+      reference: code,
+      source_hash,
+      change: "cancelled",
+    };
+  }
+  if (flight.excluded) return;
+  const change =
+    /\b(?:rescheduled|schedule change|(?:flight|itinerary|reservation|booking) (?:has (?:been )?)?(?:changed|updated|update)|(?:updated|revised|changed) (?:flight|booking|itinerary|reservation)|new (?:departure|arrival) time)\b/i.test(
+      name + " " + body.slice(0, 200),
     )
-  )
-    return;
-  const itinerary = providerItinerary(name, rawBody, header(msg, "from"));
+      ? "rescheduled"
+      : undefined;
+  const itinerary = providerItinerary(name, rawBody, sender);
   const segments = itinerary?.segments ?? flight.segments;
   if (segments.length > 24) return;
-  const match = bookingKind(name, header(msg, "from"), text, body, {
+  const match = bookingKind(name, sender, text, body, {
     reference,
     datedStay,
     hasFlight:
@@ -750,6 +805,7 @@ async function parseBooking(
       (segments.length > 0 &&
         Boolean(
           flight.reference ||
+          source ||
           reference ||
           jsonLD.length ||
           /\b(?:confirmed|confirmation|boarding pass|e-ticket|itinerary|ticket receipt)\b/i.test(
@@ -775,12 +831,11 @@ async function parseBooking(
     name.replace(/^(?:(?:re|fw|fwd):\s*)+/i, "").slice(0, 120) ||
     name.slice(0, 120);
   if (kind === "Flight") {
-    const from = header(msg, "from");
     const passengers = listedPassengers(rawBody);
     if (passengers && !segments.length) details.passengers = passengers;
     for (const leg of segments) leg.passengers ??= passengers;
     const agency =
-      itinerary?.provider ?? airlineSender(from) ?? staySender(from)?.name;
+      itinerary?.provider ?? airlineSender(sender) ?? staySender(sender)?.name;
     if (agency) details.provider = agency;
   }
   if (kind === "Flight" && (segments.length || itinerary)) {
@@ -795,8 +850,11 @@ async function parseBooking(
         ? (itinerary.reference ?? "")
         : flight.reference || reference,
       source_hash,
+      change,
+      source,
       details: {
         ...(details.provider && { provider: details.provider }),
+        passengers: details.passengers,
         total: flight.total ?? details.total,
         segments: segments.length ? segments : undefined,
       },
@@ -804,15 +862,125 @@ async function parseBooking(
   }
   const title = confirmationName(kind, rawBody);
   return {
-    name: title || subject,
+    name: title || (source ? provider || kind : subject),
     originalSubject: title ? subject : undefined,
     kind,
     date: mealDate ?? date,
     inferred: mealDate ? undefined : inferred,
     reference,
     source_hash,
+    change,
+    source,
     details,
   };
+}
+
+type Confirmation = {
+  subject: string;
+  sender: string;
+  snippet: string;
+  received?: string;
+  source?: Booking["source"];
+};
+
+// Split before extracting dates and references. A forwarded reservation must
+// not inherit the outer message's snippet, dates or link to a different trip.
+async function parseDocument(
+  input: string,
+  hash: string,
+  meta: Confirmation,
+  links: string[],
+  scripts: string[],
+) {
+  const normalized = normalizedConfirmation(input);
+  const groups = structuredGroups(scripts);
+  const parts =
+    groups.size > 1
+      ? [...groups.values()].map((group) => ({
+          rawBody: "",
+          jsonLD: [JSON.stringify(group)],
+        }))
+      : (groups.size ? [normalized] : confirmationParts(normalized)).map(
+          (rawBody) => ({ rawBody, jsonLD: scripts }),
+        );
+  const split = parts.length > 1;
+  const results: Booking[] = [];
+  for (const { rawBody, jsonLD } of parts) {
+    const subject = rawBody.trim().split("\n", 1)[0].slice(0, 120);
+    const name =
+      split && jsonLD.length
+        ? "Flight itinerary"
+        : split || meta.source
+          ? subject
+          : meta.subject;
+    if (!name) continue;
+    const item = parseBooking(
+      {
+        ...meta,
+        rawBody,
+        name,
+        jsonLD,
+        links: split ? [] : links,
+        snippet: split ? "" : meta.snippet,
+      },
+      hash,
+    );
+    if (!item) continue;
+    // Keep unstructured pasted text out of saved titles and metadata.
+    if (
+      meta.source &&
+      !item.reference &&
+      !item.date &&
+      !item.details?.segments?.length
+    )
+      continue;
+    if (split)
+      item.source_hash = await sourceHash(
+        hash + "/" + (item.reference || rawBody),
+      );
+    results.push(item);
+  }
+  return results;
+}
+
+export async function parseConfirmation(
+  input: string,
+  source: "paste" | "file",
+) {
+  const text = input.trim();
+  if (text.length > 250000)
+    throw new Error("Try a shorter confirmation or one ticket at a time.");
+  const links = text.match(/https:\/\/[^\s<>"]+/g) ?? [];
+  return parseDocument(
+    text,
+    await sourceHash("confirmation/" + text),
+    {
+      subject: "",
+      sender: "",
+      snippet: "",
+      source,
+    },
+    links,
+    [],
+  );
+}
+
+function parseMail(message: Message, hash: string) {
+  const links: string[] = [],
+    scripts: string[] = [];
+  const body = mailText(message.payload, links, scripts);
+  return parseDocument(
+    body,
+    hash,
+    {
+      subject: header(message, "subject"),
+      sender: header(message, "from"),
+      snippet: message.snippet ?? "",
+      received: message.internalDate,
+    },
+    links,
+    scripts,
+  );
 }
 
 // One cursor per query. A successful ID is only marked complete after its
@@ -834,7 +1002,7 @@ type Options = {
   places?: string[];
   cursor?: GmailSearch;
   // Parsed fields only. Never hold raw messages or bodies between searches.
-  cache?: Map<string, Booking | undefined>;
+  cache?: Map<string, Booking[]>;
   saved?: Booking[];
   onPause?: (seconds: number) => void;
 };
@@ -852,7 +1020,7 @@ export async function* discover(
     getGmail<T>(token, signal, id, params, options.onPause);
   async function read(id: string, screen: boolean) {
     const hash = await sourceHash(id);
-    if (saved.has(hash)) return saved.get(hash);
+    if (saved.has(hash)) return [saved.get(hash)!];
     if (cache?.has(hash)) return cache.get(hash);
     // With large, noisy result sets, screen cheap headers first. Stop
     // screening when fewer than one third are rejected (20 vs 60 units).
@@ -866,9 +1034,13 @@ export async function* discover(
         fields: "id,payload(headers)",
       });
       cursor.screened++;
-      if (!meta || skipSubject(header(meta, "subject"))) {
+      const subject = meta && header(meta, "subject");
+      if (
+        !subject ||
+        (skipSubject(subject) && !/\bcancell?(?:ed|ation)\b/i.test(subject))
+      ) {
         cursor.rejected++;
-        cache?.set(hash, undefined);
+        cache?.set(hash, []);
         return;
       }
       cursor.needsBody.add(id);
@@ -877,7 +1049,7 @@ export async function* discover(
       format: "full",
       fields: "id,internalDate,snippet,payload",
     });
-    const result = message ? await parseBooking(message, hash) : undefined;
+    const result = message ? await parseMail(message, hash) : [];
     cursor.needsBody.delete(id);
     cache?.set(hash, result);
     return result;
@@ -919,15 +1091,19 @@ export async function* discover(
       for (const [i, result] of results.entries()) {
         if (result.status === "rejected") continue;
         cursor.completed.add(ids[i]);
-        const item = result.value;
-        if (
-          item &&
-          (!options.flightsOnly || item.kind === "Flight") &&
-          (!options.staysOnly ||
-            item.kind === "Hotel" ||
-            item.kind === "Airbnb")
-        )
-          candidates.push(item);
+        for (const item of result.value ?? []) {
+          // Refresh enriches a booking without changing its schedule. Explicit
+          // updates belong to the user-approved import workflow.
+          if (item.change && !options.saved) continue;
+          if (
+            item &&
+            (!options.flightsOnly || item.kind === "Flight") &&
+            (!options.staysOnly ||
+              item.kind === "Hotel" ||
+              item.kind === "Airbnb")
+          )
+            candidates.push(item);
+        }
       }
       page.ids = page.ids.filter((id) => !cursor.completed.has(id));
       yield { candidates, checked: cursor.completed.size };

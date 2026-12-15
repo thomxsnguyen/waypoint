@@ -1,0 +1,50 @@
+.input {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 1rem;
+}
+.input textarea {
+  background: white;
+  width: 100%;
+  resize: vertical;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  margin-top: 0.35rem;
+}
+.actions {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.upload {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+  align-items: center;
+  min-height: 44px;
+  color: var(--green);
+  font-size: 0.9rem;
+}
+.upload:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.detail {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-block: 0.35rem;
+}
+.warning {
+  display: block;
+  color: var(--danger);
+  font-weight: 600;
+}

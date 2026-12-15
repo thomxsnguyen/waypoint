@@ -125,9 +125,11 @@ const hash = (id: string) => createHash("sha256").update(id).digest("hex");
 
 function score(samples: Sample[], rows: Reservation[], matchReference = false) {
   return samples.map(({ provider, format, id, expected }) => {
+    const source =
+      id === bundled.id ? hash(hash(id) + "/" + expected.reference) : hash(id);
     const row = rows.find(
       (r) =>
-        r.source_hash === hash(id) &&
+        r.source_hash === source &&
         (!matchReference || r.reference === expected.reference),
     );
     const actual: Record<string, unknown> = {
@@ -271,9 +273,7 @@ test("group confirmations by identity without merging distinct rooms, passengers
   await expect(card.getByRole("checkbox")).toHaveCount(0);
 });
 
-// A safety assertion, not a full-extraction pass. The accuracy report counts
-// missing records and fields from these formats separately and in its total.
-test("unsupported formats never splice one passenger's flight into another confirmation", async ({
+test("split forwarded confirmations by code without mixing passengers and parse a Spanish stay", async ({
   page,
 }, info) => {
   const { save } = await review(page, [bundled, spanish]);
@@ -283,6 +283,11 @@ test("unsupported formats never splice one passenger's flight into another confi
     body: JSON.stringify(scores),
     contentType: "application/json",
   });
+  expect(rows).toHaveLength(3);
+  expect(new Set(rows.map((r) => r.source_hash)).size).toBe(3);
+  expect(
+    scores.flatMap((s) => s.fields.filter((f) => f.result !== "correct")),
+  ).toEqual([]);
   for (const row of rows) {
     const expected = limits.find(
       (s) => s.expected.reference === row.reference,

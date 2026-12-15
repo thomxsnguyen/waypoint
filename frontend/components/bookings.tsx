@@ -8,6 +8,7 @@ import {
   discover,
   GmailSearch,
   isBookingCode,
+  parseConfirmation,
   tripPlaces,
   sameBooking,
   kinds,
@@ -24,6 +25,8 @@ import { Modal, ErrorMessage } from "./ui";
 import { BookingLogo, GmailLogo } from "@/components/booking-logos";
 import { providerNames } from "@/lib/stay-providers";
 import type { Trip, Organizer } from "@/lib/types";
+import { confirmationText } from "@/lib/confirmation-file";
+import styles from "./confirmation.module.css";
 
 type ReviewRow = Booking & { selected: boolean };
 
@@ -84,7 +87,18 @@ export function Bookings({ trip }: { trip: Trip }) {
         (item) => item !== removing,
       );
       setSaved(
-        await api<Organizer>(path, json("PUT", { ...organizer, reservations })),
+        await api<Organizer>(
+          path,
+          json("PUT", {
+            ...organizer,
+            reservations,
+            expenses: organizer.expenses.map((expense) =>
+              removing.id && expense.reservation_id === removing.id
+                ? { ...expense, reservation_id: undefined }
+                : expense,
+            ),
+          }),
+        ),
       );
       setRemoving(undefined);
     } catch (error) {
@@ -136,6 +150,9 @@ export function Bookings({ trip }: { trip: Trip }) {
                     </div>
                     <div className="booking-summary">
                       <strong>{title}</strong>
+                      {r.status === "cancelled" && (
+                        <span className={styles.warning}>Cancelled</span>
+                      )}
                       {segments && segments.length ? (
                         <FlightSummary
                           segments={segments}
@@ -267,6 +284,8 @@ export function GmailImport({
 }) {
   const api = useAPI();
   const [open, setOpen] = useState(false);
+  const [local, setLocal] = useState(false);
+  const [pasted, setPasted] = useState("");
   const [connected, setConnected] = useState(false);
   const [ready, setReady] = useState(false);
   const [script, setScript] = useState(identityClient);
@@ -291,7 +310,7 @@ export function GmailImport({
   const grant = useRef<{
     token: string;
     until: number;
-    cache: Map<string, Booking | undefined>;
+    cache: Map<string, Booking[]>;
   } | null>(null);
   const scan = useRef<AbortController | null>(null);
   const review = useRef<HTMLDivElement>(null);
@@ -320,6 +339,41 @@ export function GmailImport({
           .filter((name) => name.toLowerCase().includes(term))
           .slice(0, 8)
       : [];
+
+  async function reviewConfirmation(file?: File) {
+    if (busy || !organizer) return;
+    setBusy("Reading confirmation…");
+    setNotice("");
+    setRows([]);
+    try {
+      const text = file ? await confirmationText(file) : pasted;
+      const candidates = await parseConfirmation(text, file ? "file" : "paste");
+      const merged: ReviewRow[] = [];
+      for (const item of candidates) {
+        if (
+          item.change !== "cancelled" &&
+          !organizer.reservations.some((saved) => sameBooking(saved, item))
+        )
+          mergeBooking(merged, item);
+      }
+      setRows(merged);
+      if (merged.length) {
+        setPasted("");
+        setNotice(
+          "Check the details and select the bookings you want to save.",
+        );
+      } else
+        setNotice(
+          candidates.some((c) => c.change !== "cancelled")
+            ? "This booking is already saved."
+            : "No booking found. Include the confirmation code, itinerary or check-in dates.",
+        );
+    } catch (error) {
+      setNotice((error as Error).message);
+    } finally {
+      setBusy("");
+    }
+  }
 
   async function search() {
     if (scan.current) return;
@@ -380,6 +434,7 @@ export function GmailImport({
       )) {
         checked = batch.checked;
         for (const candidate of batch.candidates) {
+          if (candidate.change === "cancelled") continue;
           const existing = organizer?.reservations.find((saved) =>
             sameBooking(saved, candidate),
           );
@@ -432,8 +487,18 @@ export function GmailImport({
     onSaving?.(true);
     try {
       const additions = selected.map(
-        ({ name, kind, date, reference, source_hash, inferred, details }) => ({
+        ({
+          name,
+          kind,
+          date,
+          reference,
+          source_hash,
+          source,
+          inferred,
           details,
+        }) => ({
+          details,
+          source,
           inferred,
           name: name.trim(),
           kind,
@@ -476,6 +541,8 @@ export function GmailImport({
       setPaused(undefined);
       setRows([]);
       setOpen(false);
+      setLocal(false);
+      setPasted("");
       setNotice("Saved to your trip.");
     } catch (e) {
       if (e instanceof APIError && e.status === 409) reload();
@@ -489,12 +556,31 @@ export function GmailImport({
     <>
       <div className="booking-heading">
         {heading}
+        {!open && (
+          <button
+            type="button"
+            className="small secondary"
+            disabled={!organizer || !!busy}
+            onClick={() => {
+              setOpen(true);
+              setLocal(true);
+              setNotice("");
+              setRows([]);
+              setPaused(undefined);
+            }}
+          >
+            Paste or upload
+          </button>
+        )}
         <button
+          type="button"
           className={open ? "gmail-close" : "small secondary"}
           aria-label={open ? "Close" : undefined}
           disabled={!!busy}
           aria-expanded={open}
           onClick={() => {
+            setLocal(false);
+            setPasted("");
             if (!open && grant.current && grant.current.until > Date.now()) {
               setOpen(true);
               void search();
@@ -535,7 +621,56 @@ export function GmailImport({
       </div>
       {open && (
         <div className="booking-review" ref={review}>
-          {clientId ? (
+          {local ? (
+            <div className={styles.input}>
+              <label>
+                Paste confirmation
+                <textarea
+                  rows={4}
+                  maxLength={250000}
+                  value={pasted}
+                  placeholder="Paste your booking email or flight itinerary"
+                  autoComplete="off"
+                  spellCheck={false}
+                  disabled={!!busy}
+                  onChange={(e) => {
+                    setPasted(e.target.value);
+                    setRows([]);
+                    setNotice("");
+                  }}
+                />
+              </label>
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  className="small"
+                  disabled={!pasted.trim() || !!busy}
+                  onClick={() => void reviewConfirmation()}
+                >
+                  Review confirmation
+                </button>
+                <label className={styles.upload}>
+                  Upload PDF or screenshot
+                  <input
+                    type="file"
+                    aria-label="Upload PDF or screenshot"
+                    accept="application/pdf,image/png,image/jpeg"
+                    disabled={!!busy}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file) void reviewConfirmation(file);
+                    }}
+                  />
+                </label>
+              </div>
+              <small>
+                Processed in this browser. Only selected booking details are
+                saved. PDF, PNG or JPEG up to 10 MB. English text recognition
+                for images and scans.
+              </small>
+            </div>
+          ) : clientId ? (
             <>
               <Script
                 src={script}
@@ -720,7 +855,21 @@ export function GmailImport({
                     )}
                   </small>
                 </label>
-                {row.kind === "Flight" &&
+                {row.details?.total && (
+                  <small className={styles.detail}>
+                    Total · {row.details.total}
+                  </small>
+                )}
+                {row.details?.segments?.map((leg, i) =>
+                  leg.passengers?.length ? (
+                    <small className={styles.detail} key={i}>
+                      {leg.origin} → {leg.destination} ·{" "}
+                      {leg.passengers.join(", ")}
+                    </small>
+                  ) : null,
+                )}
+                {!local &&
+                  row.kind === "Flight" &&
                   !segments?.length &&
                   !row.date &&
                   row.reference && (
