@@ -53,12 +53,14 @@ export async function request<T>(
     );
   // Notify read-only views in other tabs. Never broadcast booking data,
   // and never turn a successful write into a failure if storage is blocked.
-  if (options.method === "PUT" && path.endsWith("/organizer")) {
-    const channel = organizerChannel(path);
-    channel?.postMessage("reload");
-    channel?.close();
-  }
+  if (options.method === "PUT" && path.endsWith("/organizer"))
+    notifyOrganizer(path);
   return body.data as T;
+}
+export function notifyOrganizer(path: string) {
+  const channel = organizerChannel(path);
+  channel?.postMessage("reload");
+  channel?.close();
 }
 
 function organizerChannel(path: string) {

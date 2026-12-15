@@ -398,3 +398,51 @@
     opacity: 0;
   }
 }
+
+.filters {
+  margin-top: 1rem;
+  display: flex;
+  gap: 0.5rem;
+}
+.organizer .filters :is(input, select),
+.organizer .move select {
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  font-size: 0.9rem;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+}
+.organizer .filters :is(input, select) {
+  margin: 0;
+}
+.organizer .filters select {
+  width: auto;
+  color: var(--green);
+  font-weight: 600;
+}
+.move {
+  display: grid;
+  gap: 1.1rem;
+}
+.move p {
+  margin: 0.25rem 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.review {
+  background: var(--pale);
+  border-radius: 0.9rem;
+  padding: 1rem;
+  font-size: 0.9rem;
+}
+.reservation .cancelled {
+  color: var(--danger);
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+@container (max-width: 21rem) {
+  .filters {
+    flex-direction: column;
+  }
+}

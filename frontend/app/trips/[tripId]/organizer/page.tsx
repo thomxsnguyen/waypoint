@@ -16,9 +16,16 @@ import { BookingLogo } from "@/components/booking-logos";
 import { BookingTimes, timingError } from "@/components/booking-times";
 import { dateLabel } from "@/lib/dates";
 import styles from "./organizer.module.css";
+import { MoveBooking, ReservationList } from "./reservation-tools";
 import { useTrip } from "@/components/trip-context";
 import { ErrorMessage, Modal } from "@/components/ui";
-import { APIError, json, useAPI, useResource } from "@/lib/api";
+import {
+  APIError,
+  json,
+  notifyOrganizer,
+  useAPI,
+  useResource,
+} from "@/lib/api";
 import { times } from "@/lib/flight-details";
 import { kinds, sameBooking, type Booking } from "@/lib/gmail";
 import type { Organizer, Trip } from "@/lib/types";
@@ -69,6 +76,8 @@ function matchesDraft(saved: Booking, draft: Booking) {
     saved.date === draft.date &&
     saved.reference === draft.reference &&
     saved.details?.address === draft.details?.address &&
+    JSON.stringify(saved.details?.passengers) ===
+      JSON.stringify(draft.details?.passengers) &&
     saved.details?.checkout === draft.details?.checkout &&
     saved.details?.arrival_time === draft.details?.arrival_time &&
     saved.details?.departure_time === draft.details?.departure_time
@@ -143,12 +152,29 @@ function ReservationForm({
         const date = structured
           ? (legs[0].departure_date ?? "")
           : value(f, "Date");
+        const passengers = value(f, "passengers")
+          .split(/\r?\n/)
+          .map((name) => name.trim())
+          .filter(Boolean);
+        if (
+          passengers.length > 50 ||
+          passengers.some((name) => [...name].length > 120)
+        ) {
+          setIssue(
+            "Add up to 50 passengers with names of 120 characters or fewer.",
+          );
+          return false;
+        }
         const details = {
           ...old,
           address: value(f, "Address") || undefined,
           ...(structured
             ? { segments: legs }
             : {
+                passengers:
+                  kind === "Flight" && passengers.length
+                    ? passengers
+                    : undefined,
                 checkout: value(f, "checkout") || undefined,
                 arrival_time: value(f, "arrival_time") || undefined,
                 departure_time: value(f, "departure_time") || undefined,
@@ -206,6 +232,18 @@ function ReservationForm({
             optional={!!booking?.source_hash}
           />
           <BookingTimes trip={trip} kind={kind} key={kind} details={initial} />
+          {kind === "Flight" && (
+            <label>
+              Passengers <span className="optional">(optional)</span>
+              <textarea
+                name="passengers"
+                aria-label="Passengers"
+                defaultValue={old?.passengers?.join("\n")}
+                rows={2}
+                placeholder="One name per line"
+              />
+            </label>
+          )}
         </>
       )}
       <Field label="Address" optional initial={old?.address} />
@@ -303,11 +341,13 @@ function Reservation({
   tripId,
   booking,
   edit,
+  move,
   remove,
 }: {
   tripId: string;
   booking: Organizer["reservations"][number];
   edit: () => void;
+  move: () => void;
   remove: () => void;
 }) {
   const schedule = bookingSchedule(booking);
@@ -338,11 +378,29 @@ function Reservation({
           >
             Edit
           </button>
+          {booking.id && (
+            <button
+              type="button"
+              aria-label={"Move " + booking.name}
+              className={styles.textButton}
+              onClick={move}
+            >
+              Move
+            </button>
+          )}
           <Remove what={booking.name} onClick={remove} />
         </div>
       </div>
+      {booking.status === "cancelled" && (
+        <span className={styles.cancelled}>Cancelled</span>
+      )}
       <h4>{stay ? dates.title : booking.name}</h4>
       <BookingAddress address={details?.address} />
+      {booking.kind === "Flight" &&
+        !details?.segments?.length &&
+        !!details?.passengers?.length && (
+          <small>Passengers · {details.passengers.join(" · ")}</small>
+        )}
       {booking.kind === "Flight" && details?.segments?.length ? (
         <FlightSummary segments={details.segments} />
       ) : (
@@ -403,6 +461,8 @@ function Workspace({ trip }: { trip: Trip }) {
   const [entry, setEntry] = useState<"reservation" | "expense" | null>(null);
   const [editing, setEditing] = useState<Booking>();
   const [removing, setRemoving] = useState<Booking>();
+  const [moving, setMoving] = useState<Booking>();
+  const [moved, setMoved] = useState<Trip>();
   const [editingBudget, setEditingBudget] = useState(false);
   const path = `/api/v1/trips/${id}/organizer`;
   const api = useAPI();
@@ -466,6 +526,7 @@ function Workspace({ trip }: { trip: Trip }) {
     setEntry(null);
     setEditing(undefined);
     setRemoving(undefined);
+    setMoving(undefined);
     setError("");
   }
   return (
@@ -485,7 +546,7 @@ function Workspace({ trip }: { trip: Trip }) {
         </div>
         <TripPicker trip={trip} />
       </div>
-      {!entry && !removing && (
+      {!entry && !removing && !moving && (
         <ErrorMessage message={error || resource.error} />
       )}
       <fieldset className={styles.grid} disabled={busy}>
@@ -514,23 +575,41 @@ function Workspace({ trip }: { trip: Trip }) {
                 </button>
               }
             >
+              {moved && (
+                <p role="status">
+                  Booking moved.{" "}
+                  <Link
+                    className="text-link"
+                    href={`/trips/${moved.id}/organizer`}
+                  >
+                    View {moved.name} →
+                  </Link>
+                </p>
+              )}
               {reservations.length ? (
-                reservations.map((r) => (
-                  <Reservation
-                    key={r.id}
-                    tripId={id}
-                    booking={r}
-                    edit={() => {
-                      setEditing(r);
-                      setEntry("reservation");
-                      setError("");
-                    }}
-                    remove={() => {
-                      setRemoving(r);
-                      setError("");
-                    }}
-                  />
-                ))
+                <ReservationList bookings={reservations}>
+                  {(r) => (
+                    <Reservation
+                      key={r.id}
+                      tripId={id}
+                      booking={r}
+                      edit={() => {
+                        setEditing(r);
+                        setEntry("reservation");
+                        setError("");
+                      }}
+                      move={() => {
+                        setMoving(r);
+                        setMoved(undefined);
+                        setError("");
+                      }}
+                      remove={() => {
+                        setRemoving(r);
+                        setError("");
+                      }}
+                    />
+                  )}
+                </ReservationList>
               ) : (
                 <div className={styles.empty}>
                   <Icon name="calendar" />
@@ -653,6 +732,52 @@ function Workspace({ trip }: { trip: Trip }) {
           </div>
         </section>
       </fieldset>
+      {moving && (
+        <MoveBooking
+          origin={trip}
+          booking={moving}
+          busy={busy}
+          error={error}
+          onClose={closeEntry}
+          hasExpense={o.expenses.some((e) => e.reservation_id === moving.id)}
+          move={async (target) => {
+            if (busy || !moving.id) return;
+            if (!o.reservations.includes(moving)) {
+              setError(
+                "This organizer changed. Close and review the latest booking.",
+              );
+              return;
+            }
+            setBusy(true);
+            setError("");
+            try {
+              setSaved(
+                await api<Organizer>(
+                  path + "/move",
+                  json("POST", {
+                    reservation_id: moving.id,
+                    destination_trip_id: target.id,
+                    revision: o.revision,
+                  }),
+                ),
+              );
+              notifyOrganizer(path);
+              notifyOrganizer(`/api/v1/trips/${target.id}/organizer`);
+              setMoved(target);
+              closeEntry();
+            } catch (e) {
+              setError(
+                e instanceof TypeError
+                  ? "We couldn’t confirm the move. Check both trips before trying again."
+                  : (e as Error).message,
+              );
+              if (e instanceof APIError && e.status === 409) resource.reload();
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      )}
       {removing && (
         <Modal
           title="Remove booking?"
