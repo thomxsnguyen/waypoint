@@ -1,7 +1,14 @@
 "use client";
 import Script from "next/script";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import {
   authorize,
   clientId,
@@ -84,101 +91,105 @@ export function Bookings({ trip }: { trip: Trip }) {
   return (
     <section
       id="bookings"
-      className="bookings panel"
+      className={`bookings panel ${styles.overview}`}
       aria-label="Your bookings"
     >
+      <header className={styles.header}>
+        <h2>Your bookings</h2>
+        <Link
+          className={styles.manage}
+          href={`/trips/${trip.id}/organizer`}
+          aria-label="Manage reservations"
+        >
+          <span>
+            Manage<span className={styles.fullLabel}> reservations</span>
+          </span>
+          <Icon name="arrow" />
+        </Link>
+      </header>
       <GmailImport
         trip={trip}
         organizer={organizer}
         onSaved={setSaved}
         reload={resource.reload}
         error={resource.error}
-        heading={<h2>Your bookings</h2>}
       >
         {organizer &&
-          (!organizer.reservations.length ? (
-            <p>
-              Keep stays, flights and tickets together for {trip.destination}.
-            </p>
-          ) : (
-            [...organizer.reservations]
-              .sort((a, b) =>
-                (a.date || "9999").localeCompare(b.date || "9999"),
-              )
-              .map((r, i) => {
-                const { stay, dates, startTime, endDate, endTime } =
-                  bookingSchedule(r);
-                const segments = r.kind === "Flight" && r.details?.segments;
-                const checkout = endDate ? dateLabel(endDate) : dates.endLabel;
-                const title =
-                  stay && r.source_hash && r.date ? dates.title : r.name;
-                return (
-                  <div className="booking-row" key={r.id ?? i}>
-                    <div className="booking-symbol">
-                      <BookingLogo booking={r} />
-                    </div>
-                    <div className="booking-summary">
-                      <strong>{title}</strong>
-                      {r.status === "cancelled" && (
-                        <span className={styles.warning}>Cancelled</span>
-                      )}
-                      {segments && segments.length ? (
-                        <FlightSummary
-                          segments={segments}
-                          provider={r.details?.provider}
-                        />
-                      ) : (
-                        <div>
-                          {r.details?.provider || r.kind}
-                          {r.date && (
-                            <>
-                              {" "}
-                              ·{" "}
-                              <time dateTime={r.date}>
-                                {dateLabel(r.date)}
-                                {stay && startTime && ` at ${startTime}`}
-                                {r.inferred && " (estimated year)"}
-                              </time>
-                            </>
-                          )}
-                        </div>
-                      )}
-                      {stay && (checkout || endTime) && (
-                        <div>
-                          Check-out ·{" "}
-                          {endDate ? (
-                            <time dateTime={endDate}>{checkout}</time>
-                          ) : (
-                            checkout
-                          )}
-                          {checkout && endTime && " at "}
-                          {endTime}
-                        </div>
-                      )}
-                    </div>
-                    <div className="actions">
-                      {r.id && (
-                        <Link href={`/trips/${trip.id}/bookings/${r.id}`}>
-                          View details <Icon name="next" />
-                        </Link>
-                      )}
-                      <button
-                        type="button"
-                        className="quiet danger booking-remove"
-                        title="Remove from trip"
-                        aria-label={`Remove ${title} from trip`}
-                        onClick={() => {
-                          setRemoveError("");
-                          setRemoving(r);
-                        }}
-                      >
-                        <Icon name="trash" />
-                      </button>
-                    </div>
+          [...organizer.reservations]
+            .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"))
+            .map((r, i) => {
+              const { stay, dates, startTime, endDate, endTime } =
+                bookingSchedule(r);
+              const segments = r.kind === "Flight" && r.details?.segments;
+              const checkout = endDate ? dateLabel(endDate) : dates.endLabel;
+              const title =
+                stay && r.source_hash && r.date ? dates.title : r.name;
+              return (
+                <div className="booking-row" key={r.id ?? i}>
+                  <div className="booking-symbol">
+                    <BookingLogo booking={r} />
                   </div>
-                );
-              })
-          ))}
+                  <div className="booking-summary">
+                    <strong>{title}</strong>
+                    {r.status === "cancelled" && (
+                      <span className={styles.warning}>Cancelled</span>
+                    )}
+                    {segments && segments.length ? (
+                      <FlightSummary
+                        segments={segments}
+                        provider={r.details?.provider}
+                      />
+                    ) : (
+                      <div>
+                        {r.details?.provider || r.kind}
+                        {r.date && (
+                          <>
+                            {" "}
+                            ·{" "}
+                            <time dateTime={r.date}>
+                              {dateLabel(r.date)}
+                              {stay && startTime && ` at ${startTime}`}
+                              {r.inferred && " (estimated year)"}
+                            </time>
+                          </>
+                        )}
+                      </div>
+                    )}
+                    {stay && (checkout || endTime) && (
+                      <div>
+                        Check-out ·{" "}
+                        {endDate ? (
+                          <time dateTime={endDate}>{checkout}</time>
+                        ) : (
+                          checkout
+                        )}
+                        {checkout && endTime && " at "}
+                        {endTime}
+                      </div>
+                    )}
+                  </div>
+                  <div className="actions">
+                    {r.id && (
+                      <Link href={`/trips/${trip.id}/bookings/${r.id}`}>
+                        View details <Icon name="next" />
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      className="quiet danger booking-remove"
+                      title="Remove from trip"
+                      aria-label={`Remove ${title} from trip`}
+                      onClick={() => {
+                        setRemoveError("");
+                        setRemoving(r);
+                      }}
+                    >
+                      <Icon name="trash" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
       </GmailImport>
       {removing ? (
         <Modal
@@ -216,7 +227,6 @@ export function Bookings({ trip }: { trip: Trip }) {
       ) : (
         <ErrorMessage message={removeError} />
       )}
-      <Link href={`/trips/${trip.id}/organizer`}>Manage reservations →</Link>
     </section>
   );
 }
@@ -231,6 +241,42 @@ function placeList(places: string[]) {
 
 const identityClient = "https://accounts.google.com/gsi/client";
 const identityFailure = "waypoint:gsi-load-failed";
+
+function ImportOption({
+  ref,
+  label,
+  description,
+  icon,
+  disabled,
+  onClick,
+}: {
+  ref?: Ref<HTMLButtonElement>;
+  label: string;
+  description: string;
+  icon: ReactNode;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const hint = useId();
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={styles.option}
+      disabled={disabled}
+      aria-label={label}
+      aria-describedby={hint}
+      onClick={onClick}
+    >
+      <span className={styles.symbol}>{icon}</span>
+      <span>
+        <strong>{label}</strong>
+        <small id={hint}>{description}</small>
+      </span>
+      <Icon name="next" />
+    </button>
+  );
+}
 
 export function GmailImport({
   trip,
@@ -248,12 +294,13 @@ export function GmailImport({
   reload: () => void;
   onSaving?: (saving: boolean) => void;
   error?: string;
-  heading: ReactNode;
+  heading?: ReactNode;
   children?: ReactNode;
 }) {
   const api = useAPI();
   const [open, setOpen] = useState(false);
-  const [local, setLocal] = useState(false);
+  const [method, setMethod] = useState<"local" | "gmail">();
+  const local = method === "local";
   const [pasted, setPasted] = useState("");
   const [connected, setConnected] = useState(false);
   const [ready, setReady] = useState(false);
@@ -285,9 +332,17 @@ export function GmailImport({
   } | null>(null);
   const scan = useRef<AbortController | null>(null);
   const review = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const modeTitle = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
+    if (!open) {
+      // Restore keyboard focus when the chosen import button reappears.
+      trigger.current?.focus();
+      return;
+    }
+    modeTitle.current?.focus({ preventScroll: true });
     // Reveal the whole newly opened form above the fixed mobile navigation.
-    if (open && window.matchMedia("(max-width: 680px)").matches) {
+    if (window.matchMedia("(max-width: 680px)").matches) {
       review.current?.scrollIntoView({ block: "nearest" });
     }
   }, [open]);
@@ -574,7 +629,6 @@ export function GmailImport({
         : [];
       setRows(remaining);
       setOpen(!!remaining.length);
-      if (!remaining.length) setLocal(false);
       setPasted("");
       setNotice(
         elsewhere
@@ -591,73 +645,120 @@ export function GmailImport({
       setBusy("");
     }
   }
+  function showImport(method: "gmail" | "local") {
+    setMethod(method);
+    setOpen(true);
+    setNotice("");
+    setRows([]);
+    setPaused(undefined);
+    if (method === "local") return;
+    if (grant.current && grant.current.until > Date.now()) {
+      void search();
+      return;
+    }
+    // WebKit can reuse a failed script load even after a reload.
+    // Only change the URL on an explicit retry after a failure.
+    if (!ready) {
+      try {
+        if (sessionStorage.getItem(identityFailure))
+          setScript(identityClient + "?retry=" + Date.now());
+      } catch {
+        // Storage may be disabled. The default URL still works.
+      }
+    }
+  }
+
+  function closeImport() {
+    setOpen(false);
+    setPasted("");
+    setPaused(undefined);
+    setRows([]);
+    setNotice("");
+  }
+
+  const disabled = !organizer || !!busy;
   return (
     <>
-      <div className="booking-heading">
-        {heading}
-        {!open && (
-          <button
-            type="button"
-            className="small secondary"
-            disabled={!organizer || !!busy}
-            onClick={() => {
-              setOpen(true);
-              setLocal(true);
-              setNotice("");
-              setRows([]);
-              setPaused(undefined);
-            }}
-          >
-            Paste or upload
-          </button>
-        )}
-        <button
-          type="button"
-          className={open ? "gmail-close" : "small secondary"}
-          aria-label={open ? "Close" : undefined}
-          disabled={!!busy}
-          aria-expanded={open}
-          onClick={() => {
-            setLocal(false);
-            setPasted("");
-            if (!open && grant.current && grant.current.until > Date.now()) {
-              setOpen(true);
-              void search();
-              return;
-            }
-            // WebKit can reuse a failed script load even after a reload.
-            // Only change the URL on an explicit retry after a failure.
-            if (!open && !ready) {
-              try {
-                if (sessionStorage.getItem(identityFailure))
-                  setScript(identityClient + "?retry=" + Date.now());
-              } catch {
-                // Storage may be disabled. The default URL still works.
-              }
-            }
-            setOpen(!open);
-            setPaused(undefined);
-            setRows([]);
-            setNotice("");
-          }}
-        >
+      {!heading && !open ? (
+        <>
+          {organizer && !organizer.reservations.length && (
+            <p className={styles.intro}>
+              Add flights, stays and tickets for {trip.destination}.
+            </p>
+          )}
+          <div className={styles.options}>
+            <ImportOption
+              ref={method === "gmail" ? trigger : null}
+              label="Import from Gmail"
+              description="Find confirmations in your inbox"
+              icon={<GmailLogo />}
+              disabled={disabled}
+              onClick={() => showImport("gmail")}
+            />
+            <ImportOption
+              ref={local ? trigger : null}
+              label="Paste or upload"
+              description="Email text, PDF or screenshot"
+              icon={<Icon name="upload" />}
+              disabled={disabled}
+              onClick={() => showImport("local")}
+            />
+          </div>
+        </>
+      ) : (
+        <div className="booking-heading">
+          {heading ?? (
+            <h3 ref={modeTitle} tabIndex={-1} className={styles.mode}>
+              {local ? <Icon name="upload" /> : <GmailLogo />}
+              {local ? "Add a confirmation" : "Gmail import"}
+            </h3>
+          )}
           {open ? (
-            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24">
-              <path
-                d="m6 6 12 12M6 18 18 6"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
+            <button
+              type="button"
+              className="gmail-close"
+              aria-label="Close"
+              disabled={!!busy}
+              onClick={closeImport}
+            >
+              <svg
+                aria-hidden="true"
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="m6 6 12 12M6 18 18 6"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
           ) : (
             <>
-              <GmailLogo />
-              Import from Gmail
+              <button
+                ref={local ? trigger : null}
+                type="button"
+                className="small secondary"
+                disabled={disabled}
+                onClick={() => showImport("local")}
+              >
+                Paste or upload
+              </button>
+              <button
+                ref={method === "gmail" ? trigger : null}
+                type="button"
+                className="small secondary"
+                disabled={disabled}
+                onClick={() => showImport("gmail")}
+              >
+                <GmailLogo /> Import from Gmail
+              </button>
             </>
           )}
-        </button>
-      </div>
+        </div>
+      )}
       {open && (
         <div className="booking-review" ref={review}>
           {local ? (

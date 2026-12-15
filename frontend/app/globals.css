@@ -1705,9 +1705,7 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
   30% {opacity:1; transform:translateY(-4px);}
 }
 
-.bookings {margin: 1.5rem 0; padding: clamp(1rem, 3vw, 2rem); border-radius: 18px;}
 .booking-heading {display:flex; align-items:center; justify-content:space-between; gap:.85rem; flex-wrap:wrap;}
-.booking-heading h2 {margin:0;}
 .bookings p, .booking-row time {color:var(--muted);}
 .bookings > a {display:inline-block; margin-top:1rem; font-size:.9rem;}
 .booking-row, .bookings fieldset {border:0; border-top:1px solid var(--line); padding:1rem 0; margin:.8rem 0 0; min-width:0; overflow-wrap:anywhere;}
