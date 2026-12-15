@@ -180,6 +180,7 @@ test.describe("A | scenario 1", () => {
       before.reservations.find((b) => b.kind === "Restaurant"),
     ).toMatchObject({ date: "2030-04-12", details: { arrival_time: "10:00" } });
     expect(mail).toMatchObject({ consents: 1, lists: 1, reads: 4 });
+    await expect(page.getByText(/Check imported flights/)).toBeVisible();
     await page.getByRole("button", { name: "Plan open days" }).click();
     await expect(page).toHaveURL(path + "/itinerary", { timeout: 30000 });
     await expect(events(page)).toContainText("Landing at HND");
@@ -187,6 +188,13 @@ test.describe("A | scenario 1", () => {
     const days: Day[] = await read(page, path + "/days");
     expect(days).toHaveLength(5);
     expect(days.every((d) => d.activities.length > 0)).toBe(true);
+    const early = days[0].activities.filter((a) => a.start_time && a.start_time < "15:00");
+    if (early.length)
+      await expect(events(page)).toContainText("before landing at HND");
+    await info.attach("arrival-review", {
+      body: await events(page).screenshot(),
+      contentType: "image/png",
+    });
     expect(
       days[2].activities.every(
         (a) => a.start_time! >= "10:15" || a.start_time! < "10:00",
@@ -205,6 +213,7 @@ test.describe("A | scenario 1", () => {
         throughPlanMs: Math.round(performance.now() - started),
         manualFields: 0,
         approvals: 3,
+        earlyVisits: early.map((a) => a.start_time),
         activityCounts: days.map((day) => day.activities.length),
       }),
     });
@@ -247,6 +256,7 @@ test("C | scenarios 3 and 8. Correct a six-hour delay, replace a cancelled fligh
   await expect(events(page)).toContainText("21:00");
   await expect(events(page)).not.toContainText("15:00");
   await expect(events(page)).toContainText("Check your plan for conflicts");
+  await expect(events(page)).toContainText("2 activities start before landing at HND");
   expect(await read(page, path + "/days")).toEqual(plan);
   await page.goto(path + "/organizer?planning=1");
   await button(page, "Remove " + plane.name).click();
@@ -273,6 +283,7 @@ test("C | scenarios 3 and 8. Correct a six-hour delay, replace a cancelled fligh
   await expect(page).toHaveURL(path + "/itinerary", { timeout: 30000 });
   await expect(events(page)).toContainText("Japan Airlines replacement");
   await expect(events(page)).not.toContainText("UA781");
+  await expect(events(page)).not.toContainText("before landing at HND");
   expect(await read(page, path + "/days")).toEqual(plan);
   const after = await org(page, path);
   expect(after.reservations).toHaveLength(2);
