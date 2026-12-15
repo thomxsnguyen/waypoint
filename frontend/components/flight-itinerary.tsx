@@ -34,6 +34,9 @@ export function FlightSummary({
             {airportTime(leg.arrival_date, leg.arrival_time)}
           </span>
           {segments.length > 1 && leg.flight_number}
+          {!!leg.passengers?.length && (
+            <span>Passengers · {leg.passengers.join(" · ")}</span>
+          )}
         </span>
       ))}
       {segments.some((leg) => leg.departure_time || leg.arrival_time) && (
@@ -80,12 +83,35 @@ export function FlightTimes({
                   next[i] = {
                     ...leg,
                     [field]: event.target.value || undefined,
+                    // A changed local time can fall on the other side of DST.
+                    [field.startsWith("arrival")
+                      ? "arrival_offset"
+                      : "departure_offset"]: undefined,
                   };
                   onChange(next);
                 }}
               />
             </label>
           ))}
+          <label className={styles.passengers}>
+            Passengers · one per line
+            <textarea
+              rows={2}
+              defaultValue={leg.passengers?.join("\n")}
+              onChange={(event) => {
+                const names = event.target.value
+                  .split("\n")
+                  .map((n) => n.trim())
+                  .filter(Boolean);
+                const next = [...segments];
+                next[i] = {
+                  ...leg,
+                  passengers: names.length ? names : undefined,
+                };
+                onChange(next);
+              }}
+            />
+          </label>
         </div>
       ))}
     </details>
@@ -154,6 +180,11 @@ export function FlightItinerary({
                   time={leg.arrival_time}
                 />
               </div>
+              {!!leg.passengers?.length && (
+                <div className={styles.cabin}>
+                  Passengers · {leg.passengers.join(" · ")}
+                </div>
+              )}
               {(leg.cabin || leg.seat) && (
                 <div className={styles.cabin}>
                   {[leg.cabin, leg.seat && "Seat " + leg.seat]

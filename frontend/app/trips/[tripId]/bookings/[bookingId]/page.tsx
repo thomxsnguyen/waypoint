@@ -123,7 +123,7 @@ export default function BookingDetails() {
       for await (const { candidates } of discover(
         grant.access_token,
         controller.signal,
-        { keyword, staysOnly: false },
+        { keyword, staysOnly: false, saved: [] },
       )) {
         matches.push(...candidates.filter((r) => sameBooking(booking, r)));
       }
@@ -131,6 +131,20 @@ export default function BookingDetails() {
       if (!matches.length) {
         setNotice(
           "No matching confirmation found. Try opening the original email in Gmail.",
+        );
+        return;
+      }
+      if (
+        booking.reference &&
+        matches.some(
+          (m) =>
+            m.change &&
+            m.reference &&
+            m.reference.toUpperCase() === booking.reference.toUpperCase(),
+        )
+      ) {
+        setNotice(
+          "A change notice matches this booking. Review it in Import from Gmail before updating your plans.",
         );
         return;
       }
@@ -205,6 +219,7 @@ export default function BookingDetails() {
   const official = officialBooking(details?.url);
   const gmail =
     booking?.source_hash &&
+    !booking.source &&
     "https://mail.google.com/mail/u/0/#search/" +
       encodeURIComponent(
         booking.reference ||
@@ -236,6 +251,14 @@ export default function BookingDetails() {
             </strong>
             <span>{trip.name}</span>
           </div>
+          {booking.status === "cancelled" && <strong>Cancelled</strong>}
+          {booking.source && (
+            <small>
+              {booking.source === "file"
+                ? "Imported from a file"
+                : "Pasted confirmation"}
+            </small>
+          )}
           <h2>{stay ? schedule.dates.title : booking.name}</h2>
           <BookingAddress address={details?.address} />
           {segments?.length ? (
@@ -271,6 +294,12 @@ export default function BookingDetails() {
                     {schedule.dates.nights === 1 ? "night" : "nights"}
                   </span>
                 ) : null}
+                {!!details?.passengers?.length && (
+                  <span>
+                    <Icon name="guests" />
+                    Passengers · {details.passengers.join(" · ")}
+                  </span>
+                )}
                 {details?.guests && (
                   <span>
                     <Icon name="guests" />

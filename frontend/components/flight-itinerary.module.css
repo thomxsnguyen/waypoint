@@ -43,9 +43,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.fields b {
+.fields b,
+.passengers {
   grid-column: 1/-1;
 }
+.fields textarea,
 .fields input,
 .fields label {
   min-width: 0;
