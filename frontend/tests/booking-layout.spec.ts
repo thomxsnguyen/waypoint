@@ -1,6 +1,49 @@
-import { base, create, headers, login, read } from "./fixtures/traveler";
+import { base, create, headers, login, read, tokyo } from "./fixtures/traveler";
 import { test, expect } from "./fixtures/test";
 import { openTrip } from "./fixtures/trip";
+
+test("booking import choices adapt to the card width and restore keyboard focus", async ({
+  page,
+}) => {
+  const trip = await create(page, {
+    ...tokyo,
+    destination: "Minamitsuru District, Yamanashi Prefecture, Japan",
+  });
+  const path = "/trips/" + trip.id;
+  await login(page, path);
+  const panel = page.getByRole("region", { name: "Your bookings" });
+  const gmail = panel.getByRole("button", { name: "Import from Gmail" });
+  const paste = panel.getByRole("button", { name: "Paste or upload" });
+  const manage = panel.getByRole("link", { name: "Manage reservations" });
+  await expect(gmail).toBeEnabled();
+  await expect(paste).toHaveAccessibleDescription(/PDF or screenshot/);
+  await expect(manage).toHaveAttribute("href", path + "/organizer");
+  await expect(panel).toContainText(trip.destination);
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(manage).toBeVisible();
+    // Measure both buttons in the same frame during the page entrance animation.
+    const [first, second] = await gmail
+      .or(paste)
+      .evaluateAll((buttons) =>
+        buttons.map((button) => button.getBoundingClientRect().toJSON()),
+      );
+    if (width === 1440) {
+      expect(first.y).toBe(second.y);
+      expect(first.x + first.width).toBeLessThan(second.x);
+    } else {
+      expect(first.x).toBe(second.x);
+      expect(first.y + first.height).toBeLessThan(second.y);
+    }
+    expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+  }
+  await paste.press("Enter");
+  await expect(panel.getByLabel("Paste confirmation")).toBeEditable();
+  await panel.getByRole("button", { name: "Close" }).press("Enter");
+  await expect(paste).toBeFocused();
+});
 
 test("booking details keep the stay and actions readable at narrow widths", async ({
   page,
