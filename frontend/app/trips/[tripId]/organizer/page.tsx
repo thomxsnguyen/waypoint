@@ -1,11 +1,5 @@
 "use client";
-import {
-  Suspense,
-  useEffect,
-  useState,
-  type ReactNode,
-  type FormEvent,
-} from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BookingAddress, Icon, bookingSchedule } from "@/components/booking-ui";
@@ -30,43 +24,14 @@ import { times } from "@/lib/flight-details";
 import { kinds, sameBooking, type Booking } from "@/lib/gmail";
 import type { Organizer, Trip } from "@/lib/types";
 
-const money = (cents: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
-    cents / 100,
-  );
-const value = (form: FormData, key: string) =>
-  String(form.get(key) ?? "").trim();
-function Field({
-  label,
-  type = "text",
-  optional = false,
-  initial,
-}: {
-  label: string;
-  type?: string;
-  optional?: boolean;
-  initial?: string;
-}) {
-  return (
-    <label>
-      {label}
-      {optional && (
-        <span className="optional" aria-hidden="true">
-          {" "}
-          (optional)
-        </span>
-      )}
-      <input
-        aria-label={label}
-        name={label}
-        type={type}
-        defaultValue={initial}
-        maxLength={label === "Address" ? 720 : 200}
-        required={!optional}
-      />
-    </label>
-  );
-}
+import { Amount, Field, EntryForm, value } from "./entry-fields";
+import {
+  BookingCost,
+  ExpenseForm,
+  SplitSummary,
+  money,
+  type Expense,
+} from "./expenses";
 // Fields available when creating a manual reservation. The API omits
 // empty optional fields and may return keys in a different order.
 function matchesDraft(saved: Booking, draft: Booking) {
@@ -255,53 +220,6 @@ function ReservationForm({
     </EntryForm>
   );
 }
-function EntryForm({
-  action,
-  submit,
-  onChange,
-  children,
-}: {
-  action: string;
-  submit: (form: FormData) => Promise<boolean>;
-  onChange?: () => void;
-  children: ReactNode;
-}) {
-  async function send(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    if (await submit(new FormData(form))) form.reset();
-  }
-  return (
-    <form onSubmit={send} onChange={onChange}>
-      {children}
-      <button>{action}</button>
-    </form>
-  );
-}
-function Amount({
-  label,
-  min,
-  initial,
-}: {
-  label: string;
-  min: number;
-  initial?: number;
-}) {
-  return (
-    <label>
-      {label}
-      <input
-        type="number"
-        name="amount"
-        min={min}
-        defaultValue={initial}
-        max="999999999.99"
-        step="0.01"
-        required
-      />
-    </label>
-  );
-}
 export default function OrganizerPage() {
   const { trip } = useTrip();
   return <Workspace key={trip.id} trip={trip} />;
@@ -340,12 +258,16 @@ function TripPicker({ trip }: { trip: Trip }) {
 function Reservation({
   tripId,
   booking,
+  expense,
+  record,
   edit,
   move,
   remove,
 }: {
   tripId: string;
   booking: Organizer["reservations"][number];
+  expense?: Expense;
+  record: () => void;
   edit: () => void;
   move: () => void;
   remove: () => void;
@@ -436,7 +358,7 @@ function Reservation({
             View details <Icon name="next" />
           </Link>
         )}
-        {details?.total && <strong>{details.total}</strong>}
+        <BookingCost booking={booking} expense={expense} onAdd={record} />
       </div>
     </article>
   );
@@ -462,6 +384,7 @@ function Workspace({ trip }: { trip: Trip }) {
   const [editing, setEditing] = useState<Booking>();
   const [removing, setRemoving] = useState<Booking>();
   const [moving, setMoving] = useState<Booking>();
+  const [cost, setCost] = useState<Booking>();
   const [moved, setMoved] = useState<Trip>();
   const [editingBudget, setEditingBudget] = useState(false);
   const path = `/api/v1/trips/${id}/organizer`;
@@ -517,8 +440,11 @@ function Workspace({ trip }: { trip: Trip }) {
   }
   const spent = o.expenses.reduce((sum, e) => sum + e.cents, 0);
   const totals = new Map<string, number>();
-  for (const e of o.expenses)
+  const recorded = new Map<string, Expense>();
+  for (const e of o.expenses) {
     totals.set(e.category, (totals.get(e.category) ?? 0) + e.cents);
+    if (e.reservation_id) recorded.set(e.reservation_id, e);
+  }
   const reservations = [...o.reservations].sort((a, b) =>
     (a.date || "9999").localeCompare(b.date || "9999"),
   );
@@ -527,6 +453,7 @@ function Workspace({ trip }: { trip: Trip }) {
     setEditing(undefined);
     setRemoving(undefined);
     setMoving(undefined);
+    setCost(undefined);
     setError("");
   }
   return (
@@ -593,6 +520,12 @@ function Workspace({ trip }: { trip: Trip }) {
                       key={r.id}
                       tripId={id}
                       booking={r}
+                      expense={r.id ? recorded.get(r.id) : undefined}
+                      record={() => {
+                        setCost(r);
+                        setEntry("expense");
+                        setError("");
+                      }}
                       edit={() => {
                         setEditing(r);
                         setEntry("reservation");
@@ -703,10 +636,11 @@ function Workspace({ trip }: { trip: Trip }) {
                       <div>
                         <strong>{e.name}</strong>
                         <small>{e.category}</small>
+                        <SplitSummary expense={e} />
                       </div>
                       <span>{money(e.cents)}</span>
                       <Remove
-                        what={e.name}
+                        what={e.reservation_id ? "expense " + e.name : e.name}
                         onClick={() =>
                           save({
                             expenses: o.expenses.filter((_, j) => j !== i),
@@ -739,7 +673,7 @@ function Workspace({ trip }: { trip: Trip }) {
           busy={busy}
           error={error}
           onClose={closeEntry}
-          hasExpense={o.expenses.some((e) => e.reservation_id === moving.id)}
+          hasExpense={!!moving.id && recorded.has(moving.id)}
           move={async (target) => {
             if (busy || !moving.id) return;
             if (!o.reservations.includes(moving)) {
@@ -793,6 +727,9 @@ function Workspace({ trip }: { trip: Trip }) {
             This removes the booking from this trip in Waypoint. It won’t cancel
             your reservation or delete any email.
           </p>
+          {removing.id && recorded.has(removing.id) && (
+            <p>Its expense stays in this budget.</p>
+          )}
           <ErrorMessage message={error} />
           <div className="actions end">
             <button className="secondary" disabled={busy} onClick={closeEntry}>
@@ -812,6 +749,11 @@ function Workspace({ trip }: { trip: Trip }) {
                   await save({
                     reservations: o.reservations.filter(
                       (item) => item !== removing,
+                    ),
+                    expenses: o.expenses.map((e) =>
+                      removing.id && e.reservation_id === removing.id
+                        ? { ...e, reservation_id: undefined }
+                        : e,
                     ),
                   })
                 )
@@ -881,27 +823,35 @@ function Workspace({ trip }: { trip: Trip }) {
                 }}
               />
             ) : (
-              <EntryForm
-                action="Save expense"
-                submit={async (f) => {
+              <ExpenseForm
+                booking={cost}
+                expenses={o.expenses}
+                submit={async (expense, linkExisting) => {
+                  if (cost?.id && recorded.has(cost.id)) {
+                    setError(
+                      "This booking is already in the budget. Close to review your expenses.",
+                    );
+                    return false;
+                  }
+                  if (cost && !o.reservations.includes(cost)) {
+                    setError(
+                      "This booking changed. Close and review the latest booking.",
+                    );
+                    return false;
+                  }
                   const ok = await save({
-                    expenses: [
-                      ...o.expenses,
-                      {
-                        name: value(f, "Expense"),
-                        category: value(f, "Category"),
-                        cents: Math.round(Number(value(f, "amount")) * 100),
-                      },
-                    ],
+                    expenses: linkExisting
+                      ? o.expenses.map((e) =>
+                          e === expense
+                            ? { ...e, reservation_id: cost?.id }
+                            : e,
+                        )
+                      : [...o.expenses, expense],
                   });
                   if (ok) closeEntry();
                   return ok;
                 }}
-              >
-                <Field label="Expense" />
-                <Field label="Category" />
-                <Amount label="Amount (USD)" min={0.01} />
-              </EntryForm>
+              />
             )}
           </fieldset>
         </Modal>

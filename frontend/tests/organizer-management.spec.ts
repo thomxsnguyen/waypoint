@@ -184,3 +184,165 @@ test("manual flights retain their own passenger names after editing and reload",
     "Lee, Jo",
   ]);
 });
+
+const offer = (page: Page, name: string) =>
+  rows(page)
+    .filter({ hasText: name })
+    .getByRole("button", { name: "Add to budget" });
+
+test("booking cost is opt-in, splits to the cent once and survives removing the flight", async ({
+  page,
+}) => {
+  const { path, saved } = await seed(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page, path);
+  await expect(rows(page)).toHaveCount(3);
+  await expect(offer(page, "Cancelled dinner")).toHaveCount(0);
+  await offer(page, "Evening arrival").click();
+  const form = page.getByRole("dialog");
+  await expect(form.getByLabel("Expense", { exact: true })).toHaveValue(
+    "Evening arrival",
+  );
+  await expect(form.getByLabel("Category")).toHaveValue("Flight");
+  await expect(form.getByLabel("Amount (USD)")).toHaveValue("1050.04");
+  await form.getByLabel("Split evenly").check();
+  const names = form.getByLabel("Traveler names");
+  await expect(names).toHaveValue("Sofía Day\nJo Lee");
+  await names.fill("Jo Lee\nJO LEE");
+  await form.getByRole("button", { name: "Save expense" }).click();
+  await expect(form.getByRole("alert")).toContainText("distinct name");
+  expect(await read(page, path)).toEqual(saved);
+  await names.fill("Sofía Day\nJo Lee\nMia");
+  const shares = ["$350.02", "$350.01", "$350.01"];
+  await expect(form.locator("dd")).toHaveText(shares);
+  await form.getByRole("button", { name: "Save expense" }).dblclick();
+  await expect(form).toBeHidden();
+  await page.reload();
+  await expect(rows(page).first()).toContainText("In budget · $1,050.04");
+  await expect(offer(page, "Evening arrival")).toHaveCount(0);
+  const budget = page.getByRole("region", { name: "Trip budget" });
+  await expect(budget.getByRole("status")).toHaveText("Remaining $149.96");
+  await budget.getByText("Split between 3 travelers").click();
+  await expect(budget.locator("li dd")).toHaveText(shares);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  const expense = {
+    name: "Evening arrival",
+    category: "Flight",
+    cents: 105004,
+    travelers: ["Sofía Day", "Jo Lee", "Mia"],
+  };
+  expect((await read(page, path)).expenses).toEqual([
+    { ...expense, reservation_id: saved.reservations[0].id },
+  ]);
+  await rows(page)
+    .getByRole("button", { name: "Remove Evening arrival" })
+    .click();
+  await expect(form).toContainText("expense stays");
+  await form.getByRole("button", { name: "Remove booking" }).click();
+  await expect(form).toBeHidden();
+  expect((await read(page, path)).expenses).toEqual([expense]);
+});
+
+test("foreign amounts require USD input and moving a stay leaves its expense in the original trip", async ({
+  page,
+}) => {
+  const { path } = await seed(page);
+  const target = await create(page, { ...tokyo, name: "Stay elsewhere" });
+  await login(page, path);
+  await offer(page, "Hill House").click();
+  const form = page.getByRole("dialog");
+  await expect(form).toContainText("JPY 62500");
+  await expect(form).toContainText("doesn’t convert currencies");
+  await expect(form.getByLabel("Amount (USD)")).toHaveValue("");
+  await form.getByRole("button", { name: "Save expense" }).click();
+  await expect(form.getByLabel("Amount (USD)")).toBeFocused();
+  await form.getByLabel("Amount (USD)").fill("420");
+  await form.getByRole("button", { name: "Save expense" }).click();
+  await expect(form).toBeHidden();
+  await page
+    .getByRole("button", { name: "Move Hill House", exact: true })
+    .click();
+  await form.getByLabel("Move to").selectOption(target.id);
+  await expect(form).toContainText("recorded expense stays");
+  await form.getByRole("button", { name: "Move booking" }).click();
+  await expect(form).toBeHidden();
+  expect((await read(page, path)).expenses).toEqual([
+    { name: "Hill House", category: "Hotel", cents: 42000 },
+  ]);
+  expect((await read(page, organizer(target.id))).expenses).toEqual([]);
+});
+
+test("review a possible manual duplicate and link its original named split without charging twice", async ({
+  page,
+}) => {
+  const { path, saved } = await seed(page);
+  await login(page, path);
+  await page.getByRole("button", { name: "Add expense" }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Expense", { exact: true }).fill("Evening arrival");
+  await form.getByLabel("Category").fill("Transport");
+  await form.getByLabel("Amount (USD)").fill("1050.04");
+  await form.getByLabel("Split evenly").check();
+  await form.getByLabel("Traveler names").fill("Ivy\nAda");
+  await form.getByRole("button", { name: "Save expense" }).click();
+  await expect(form).toBeHidden();
+  const original = {
+    name: "Evening arrival",
+    category: "Transport",
+    cents: 105004,
+    travelers: ["Ivy", "Ada"],
+  };
+  expect((await read(page, path)).expenses).toEqual([original]);
+  await offer(page, "Evening arrival").click();
+  await form.getByRole("button", { name: "Save expense" }).click();
+  await expect(form.getByRole("alert")).toContainText("Possible duplicate");
+  expect((await read(page, path)).expenses).toEqual([original]);
+  await form.getByRole("button", { name: "Link existing expense" }).click();
+  await expect(form).toBeHidden();
+  expect((await read(page, path)).expenses).toEqual([
+    { ...original, reservation_id: saved.reservations[0].id },
+  ]);
+});
+
+test("second organizer tab cannot charge the same reservation again on retry", async ({
+  page,
+  context,
+}) => {
+  const { path, saved } = await seed(page);
+  const other = await context.newPage();
+  for (const tab of [page, other]) {
+    await login(tab, path);
+    await offer(tab, "Evening arrival").click();
+  }
+  const save = (tab: Page) =>
+    tab.getByRole("dialog").getByRole("button", { name: "Save expense" });
+  const [first, second] = await Promise.all(
+    [page, other].map(async (tab) => {
+      const response = tab.waitForResponse(
+        (r) => r.url().endsWith(path) && r.request().method() === "PUT",
+      );
+      await save(tab).click();
+      return { tab, status: (await response).status() };
+    }),
+  );
+  expect([first.status, second.status].sort()).toEqual([200, 409]);
+  const conflict = (first.status === 409 ? first : second).tab;
+  await save(conflict).click();
+  await expect(conflict.getByRole("dialog").getByRole("alert")).toContainText(
+    "already in the budget",
+  );
+  const latest = await read(page, path);
+  expect(latest.revision).toBe(saved.revision + 1);
+  expect(latest.expenses).toEqual([
+    {
+      name: "Evening arrival",
+      category: "Flight",
+      cents: 105004,
+      reservation_id: saved.reservations[0].id,
+    },
+  ]);
+});
