@@ -177,6 +177,8 @@ total=400 failed=0
 
 ### Optional Gmail booking import
 
+See the [booking audit](BOOKING_AUDIT.md) for synthetic provider results, clock checks and remaining limitations. To correct a saved reservation, open **Organizer → Edit**. Removing a reservation requires confirmation and only changes Waypoint. The organizer has a 2 MiB limit including generated fields.
+
 1. Enable the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) in your Google Cloud project. Configure the OAuth consent screen for `https://www.googleapis.com/auth/gmail.readonly` and add your account as a test user during testing.
 2. Create a **Web application** OAuth client. Add `http://localhost:3000` as an authorized JavaScript origin, plus the exact HTTPS origin for any hosted deployment.
 3. Set `NEXT_PUBLIC_GMAIL_CLIENT_ID` in the root `.env` to the public client ID. Never put a client secret there. Rebuild with `docker compose up -d --build --no-deps web` using your usual Compose overlays.
@@ -202,7 +204,7 @@ Booking cards use locally stored logos for supported providers. If a travel agen
 2. Select the reservation. Use **Edit details → Departure and arrival** to correct the local dates or times, then **Import selected**. If the email lacks a recognizable route, you may see a basic flight reservation instead. Attachments are skipped.
 3. Open **View details** in Overview or Organizer to see the legs and copy the confirmation code. **Manage flight** opens the airline’s lookup page for supported single-carrier itineraries (United, American, Delta, Southwest, Alaska and JetBlue). The link contains no passenger information or booking code.
 
-The itinerary lists takeoffs and landings by airport date. Automatic trip planning does not block airport-local segments as trip-zone appointments. Check for conflicts, especially on overnight flights. Refresh can fill missing details. It does not track schedule changes, rebook or cancel flights.
+The itinerary lists takeoffs and landings by airport date and shows intervening dates in transit. Automatic planning leaves airport-local segments out of the trip-clock schedule. When the airport matches the main destination, a warning counts activities starting before landing or ending after takeoff. Check the itinerary yourself, especially for connections, overnight flights and transfers. Refresh can fill missing details. It does not track schedule changes, rebook or cancel flights.
 
 #### Search and privacy
 

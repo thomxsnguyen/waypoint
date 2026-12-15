@@ -2,6 +2,8 @@
 
 Start with [coverage](FEATURE_COVERAGE.md), [usability](USABILITY_REPORT.md), [bugs](BUG_REPORT.md) and [performance](PERFORMANCE_REPORT.md). The initial exploratory pass is recorded in [actions and browser snapshots](qa-evidence/blind/actions.txt). No human subjects were recruited.
 
+For the subsequent flight and reservation audit, see [booking coverage, defect evidence and reruns](BOOKING_AUDIT.md).
+
 ## Results in this working copy
 
 **Tested application commit `c31a489`** on December 14, 2026. The [main report](qa-evidence/runs/final/html/index.html) recorded 294 passes in 310.35 s. The [alternate build](qa-evidence/runs/unconfigured/html/index.html) recorded three passes in 4.37 s. Both runs had zero skipped, flaky or unexpected results. The local Docker build, TypeScript check, lint, guest smoke and absence of test sign-in markers in the built application were checked separately.

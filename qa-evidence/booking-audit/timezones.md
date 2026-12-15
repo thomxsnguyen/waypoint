@@ -13,7 +13,7 @@ QA_RUN=zone-mobile npx playwright test audit-zones-mobile --workers=1
 
 The suite uses the real browser extractor, Gmail review controls, API writes, reloads, reservation details and itinerary links. Flight import tests feed synthetic JSON-LD confirmations. The leap-day regression and the scenario 2 accommodation and rail setup use the local Organizer API. Results describe these fixtures only. No live airline, Gmail, ticket purchase or AI model was used.
 
-Chromium, Firefox and WebKit covered 30 distinct cases across the three runs. The nine date and search tests per engine produced 26 passes and one failure in 3.6 minutes. The WebKit diagnostics fixture reported an access control error for `__nextjs_original-stack-frames` in the undated test. That test and the airport search test passed unchanged on WebKit rerun (2/2 in 32.3 seconds). The separate [mobile check](../../frontend/tests/audit-zones-mobile.spec.ts) passed on all three engines (3/3 in 39.7 seconds).
+Chromium, Firefox and WebKit covered ten distinct cases, producing 30 case and browser pairs before reruns. The nine date and search tests per engine produced 26 passes and one failure in 3.6 minutes. The WebKit diagnostics fixture reported an access control error for `__nextjs_original-stack-frames` in the undated test. That test and the airport search test passed unchanged on WebKit rerun (2/2 in 32.3 seconds). The separate [mobile check](../../frontend/tests/audit-zones-mobile.spec.ts) passed on all three engines (3/3 in 39.7 seconds).
 
 ## Time-zone evidence
 
