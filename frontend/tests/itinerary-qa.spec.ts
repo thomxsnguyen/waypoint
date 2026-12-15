@@ -431,6 +431,12 @@ test("discovery chooses a trip from Explore or Saved places and redirects old li
   await saved.getByRole("button", { name: "Close saved places" }).click();
   await expect(saved).toBeHidden();
 
+  // Legacy links must redirect before a streamed page starts rendering.
+  const redirect = await page.request.get(trip + "/places", { maxRedirects: 0 });
+  expect(redirect.status()).toBe(307);
+  expect(new URL(redirect.headers().location, trip).href).toBe(
+    trip + "/itinerary#discover",
+  );
   await page.goto(trip + "/places");
   await expect(page).toHaveURL(trip + "/itinerary#discover");
   await expect(
