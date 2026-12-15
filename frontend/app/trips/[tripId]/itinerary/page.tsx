@@ -281,7 +281,12 @@ export default function Itinerary() {
                       </button>
                     )}
                   </div>
-                  <DayBookings tripId={trip.id} events={bookings} />
+                  <DayBookings
+                    tripId={trip.id}
+                    events={bookings}
+                    activities={day.activities}
+                    destination={trip.destination}
+                  />
                   <ErrorMessage
                     message={organizer.error}
                     retry={organizer.reload}

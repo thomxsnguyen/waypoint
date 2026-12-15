@@ -188,7 +188,9 @@ test.describe("A | scenario 1", () => {
     const days: Day[] = await read(page, path + "/days");
     expect(days).toHaveLength(5);
     expect(days.every((d) => d.activities.length > 0)).toBe(true);
-    const early = days[0].activities.filter((a) => a.start_time && a.start_time < "15:00");
+    const early = days[0].activities.filter(
+      (a) => a.start_time && a.start_time < "15:00",
+    );
     if (early.length)
       await expect(events(page)).toContainText("before landing at HND");
     await info.attach("arrival-review", {
@@ -256,7 +258,9 @@ test("C | scenarios 3 and 8. Correct a six-hour delay, replace a cancelled fligh
   await expect(events(page)).toContainText("21:00");
   await expect(events(page)).not.toContainText("15:00");
   await expect(events(page)).toContainText("Check your plan for conflicts");
-  await expect(events(page)).toContainText("2 activities start before landing at HND");
+  await expect(events(page)).toContainText(
+    "2 activities start before landing at HND",
+  );
   expect(await read(page, path + "/days")).toEqual(plan);
   await page.goto(path + "/organizer?planning=1");
   await button(page, "Remove " + plane.name).click();
@@ -508,4 +512,34 @@ test.describe("F | scenario 7 on a phone", () => {
       },
     );
   }
+});
+
+test("D | only the destination clock flags activities after takeoff, never a distant airport's clock", async ({
+  page,
+}) => {
+  const path = tripPath((await create(page)).id);
+  await mailbox(page, [
+    flight(
+      "782",
+      "Apr 10, 2030",
+      "HND",
+      "LAX",
+      "10:10 AM",
+      "Apr 10, 2030 11:45 AM",
+    ),
+  ]);
+  await login(page, path + "/organizer?planning=1");
+  await review(page, "flights");
+  await choose(page, 1);
+  await page.getByRole("button", { name: "Plan open days" }).click();
+  await expect(page).toHaveURL(path + "/itinerary", { timeout: 30000 });
+  await expect(events(page)).toContainText(
+    "1 activity ends after takeoff from HND (10:10)",
+  );
+  await expect(events(page)).not.toContainText("before landing at LAX");
+  const days: Day[] = await read(page, path + "/days");
+  expect(days[0].activities.map((a) => a.start_time)).toEqual([
+    "09:00",
+    "10:15",
+  ]);
 });

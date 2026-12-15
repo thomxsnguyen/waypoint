@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { flightTitle } from "@/lib/flight-bookings";
-import type { Organizer } from "@/lib/types";
+import { useEffect, useState } from "react";
+import { airportCodes } from "@/lib/airport-search";
+import type { Activity, Organizer } from "@/lib/types";
 
 type Booking = Organizer["reservations"][number];
 
@@ -43,6 +45,7 @@ type DayEvent = {
   title?: string;
   label: string;
   time?: string;
+  endpoint?: { airport: string; landing: boolean };
 };
 
 function firstTime(events: DayEvent[]) {
@@ -73,6 +76,7 @@ export function dayReservations(date: string, bookings: Booking[]) {
             booking,
             title,
             label: "Takeoff from " + leg.origin,
+            endpoint: { airport: leg.origin, landing: false },
             time: leg.departure_time,
           });
         // A date-line crossing can skip a calendar date. Show the route,
@@ -94,6 +98,7 @@ export function dayReservations(date: string, bookings: Booking[]) {
             booking,
             title,
             label: "Landing at " + leg.destination,
+            endpoint: { airport: leg.destination, landing: true },
             time: leg.arrival_time,
           });
         return events;
@@ -107,11 +112,66 @@ export function dayReservations(date: string, bookings: Booking[]) {
   return groups.sort((a, b) => firstTime(a) - firstTime(b)).flat();
 }
 
+function FlightChecks({
+  activities,
+  destination,
+  events,
+}: {
+  activities: Activity[];
+  destination: string;
+  events: DayEvent[];
+}) {
+  const [airports, setAirports] = useState<string[]>([]);
+  useEffect(() => {
+    let active = true;
+    airportCodes([destination.split(",")[0]])
+      .then((codes) => {
+        if (active) setAirports(codes);
+      })
+      .catch(() => {}); // The general warning still applies offline.
+    return () => {
+      active = false;
+    };
+  }, [destination]);
+
+  // Only compare clocks at the trip destination. A connection or a return
+  // to a different time zone cannot be ordered using these local times.
+  const warnings = events.flatMap(({ endpoint, time }) => {
+    if (!endpoint || !time || !airports.includes(endpoint.airport)) return [];
+    const { landing, airport } = endpoint;
+    const [hour, minute] = time.split(":").map(Number);
+    const count = activities.filter((a) => {
+      if (!a.start_time) return false;
+      if (landing) return a.start_time < time;
+      const [h, m] = a.start_time.split(":").map(Number);
+      return h * 60 + m + a.duration_minutes > hour * 60 + minute;
+    }).length;
+    if (!count) return [];
+    const subject = count === 1 ? "1 activity" : `${count} activities`;
+    const verb = (landing ? "start" : "end") + (count === 1 ? "s" : "");
+    const when = landing ? "before landing at" : "after takeoff from";
+    return [`${subject} ${verb} ${when} ${airport} (${time}).`];
+  });
+  return (
+    <small>
+      {warnings.length > 0 && (
+        <strong>Possible conflict. {warnings.join(" ")} </strong>
+      )}
+      Flight times are local to each airport. Check your plan for conflicts with
+      these flights.
+    </small>
+  );
+}
+
 export function DayBookings({
   tripId,
+  activities,
+  destination,
   events,
 }: {
   tripId: string;
+  activities: Activity[];
+  destination: string;
   events: ReturnType<typeof dayReservations>;
 }) {
   if (!events.length) return null;
@@ -136,11 +196,19 @@ export function DayBookings({
           <span aria-hidden="true">↗</span>
         </Link>
       ))}
-      <small>
-        {events.some(({ booking }) => booking.details?.segments?.length)
-          ? "Flight times are local to each airport. Check your plan for conflicts with these flights."
-          : "Waypoint leaves 15 minutes around timed bookings when planning. Date-only bookings stay flexible."}
-      </small>
+      {events.some(({ booking }) => booking.details?.segments?.length) ? (
+        <FlightChecks
+          key={destination}
+          activities={activities}
+          destination={destination}
+          events={events}
+        />
+      ) : (
+        <small>
+          Waypoint leaves 15 minutes around timed bookings when planning.
+          Date-only bookings stay flexible.
+        </small>
+      )}
     </section>
   );
 }
