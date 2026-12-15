@@ -84,7 +84,7 @@ function names(values: unknown[]) {
 
 // A labelled passenger list may cover every leg of a single confirmation.
 // Never parse birthdays, ticket numbers, account details or loose prose.
-export function listedPassengers(text: string) {
+function listedPassengers(text: string) {
   return names(
     [
       ...text.matchAll(
@@ -92,6 +92,33 @@ export function listedPassengers(text: string) {
       ),
     ].flatMap((m) => m[1].split(/[,;&]/)),
   );
+}
+
+// Scope labelled names to the corresponding flight number. A single header
+// list above the whole timetable applies to every leg. Where boundaries
+// are ambiguous leave the individual assignments blank for manual review.
+export function assignPassengers(text: string, legs: FlightSegment[]) {
+  const passengers = listedPassengers(text);
+  if (!legs.length) return passengers;
+  if (!passengers) return;
+  if (legs.length === 1) {
+    legs[0].passengers ??= passengers;
+    return;
+  }
+  const numbers = [...text.matchAll(/\b([A-Z0-9]{2})[ -]?(\d{1,4})\b/g)].filter(
+    (match) => legs.some((leg) => leg.flight_number === match[1] + match[2]),
+  );
+  if (
+    numbers.length !== legs.length ||
+    numbers.some((m, i) => legs[i].flight_number !== m[1] + m[2])
+  )
+    return;
+  const above = listedPassengers(text.slice(0, numbers[0].index));
+  const within = numbers.map((m, i) =>
+    listedPassengers(text.slice(m.index, numbers[i + 1]?.index)),
+  );
+  if (above && within.some(Boolean)) return;
+  for (const [i, leg] of legs.entries()) leg.passengers ??= above ?? within[i];
 }
 
 function fromSchema(

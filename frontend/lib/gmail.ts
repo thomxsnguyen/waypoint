@@ -5,7 +5,7 @@ import {
   dates,
   extractFlight,
   times,
-  listedPassengers,
+  assignPassengers,
   structuredGroups,
 } from "./flight-details";
 import {
@@ -321,6 +321,9 @@ const frequentSenders = [
 ];
 const stays = [
   ...frequentSenders.map((domain) => "from:" + domain),
+  "hôtel",
+  "alojamiento",
+  "unterkunft",
   "subject:reservation",
   "subject:booking",
   '"check-in"',
@@ -339,6 +342,9 @@ const stays = [
 ];
 const flights = [
   "flight",
+  "vuelo",
+  "vol",
+  "flug",
   "flights",
   "airline",
   "airlines",
@@ -392,6 +398,11 @@ const flightSignals = [
   'subject:"schedule change"',
   'subject:"flight update"',
   "subject:vuelo",
+  "subject:vol",
+  "subject:flug",
+  "subject:reserva",
+  "subject:réservation",
+  "subject:buchung",
   "subject:itinerary",
   'subject:"flight booking"',
   'subject:"flight receipt"',
@@ -831,9 +842,7 @@ function parseBooking(
     name.replace(/^(?:(?:re|fw|fwd):\s*)+/i, "").slice(0, 120) ||
     name.slice(0, 120);
   if (kind === "Flight") {
-    const passengers = listedPassengers(rawBody);
-    if (passengers && !segments.length) details.passengers = passengers;
-    for (const leg of segments) leg.passengers ??= passengers;
+    details.passengers = assignPassengers(rawBody, segments);
     const agency =
       itinerary?.provider ?? airlineSender(sender) ?? staySender(sender)?.name;
     if (agency) details.provider = agency;

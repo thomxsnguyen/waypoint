@@ -1,3 +1,4 @@
+import { parseConfirmation } from "../lib/gmail";
 import { test, expect, type Page } from "./fixtures/test";
 import { create, login, read, tokyo } from "./fixtures/traveler";
 import { bundled, spanish } from "./audit-providers.fixtures";
@@ -279,4 +280,83 @@ test("suggest the matching airport trip but only redirect a save after an explic
   await expect(page.getByRole("status")).toContainText("already saved");
   expect(await reservations(page, there)).toEqual(saved);
   expect(await reservations(page, here)).toEqual([]);
+});
+
+test("labelled passenger lists stay on their own flight leg, and missing passenger names stay empty", async () => {
+  const raw = `Flight confirmation
+Confirmation code: ANA901
+JL812 NRT → KIX
+Departure: Apr 9, 2030 10:05
+Arrival: Apr 9, 2030 11:15
+Passenger: Jordan Lee
+NH821 KIX → HND
+Departure: Apr 10, 2030 10:05
+Arrival: Apr 10, 2030 11:15
+Passenger: Casey Adams`;
+  const [booking] = await parseConfirmation(raw, "paste");
+  expect(booking.details?.segments?.map((s) => s.passengers)).toEqual([
+    ["Jordan Lee"],
+    ["Casey Adams"],
+  ]);
+  const [partial] = await parseConfirmation(
+    raw.replace("Passenger: Casey Adams", ""),
+    "paste",
+  );
+  expect(partial.details?.segments?.map((s) => s.passengers)).toEqual([
+    ["Jordan Lee"],
+    undefined,
+  ]);
+});
+
+test("international labels retain names, dates and explicit currency without guessing numeric date order", async () => {
+  const [hotel] = await parseConfirmation(
+    `Hôtel: Hôtel de la Gare
+Numéro de réservation: HOTEL3
+Arrivée: 3 avril 2030 15:00
+Départ: 8 avril 2030 10:00
+Prix total: 300 EUR`,
+    "paste",
+  );
+  expect(hotel).toMatchObject({
+    name: "Hôtel de la Gare",
+    reference: "HOTEL3",
+    date: "2030-04-03",
+    details: {
+      checkout: "2030-04-08",
+      arrival_time: "15:00",
+      departure_time: "10:00",
+      total: "300 EUR",
+    },
+  });
+  const [flight] = await parseConfirmation(
+    `Confirmación de reserva
+Código de reserva: TRAV12
+Vuelo: AA211 LAX → JFK
+Salida: 3 de mayo de 2030 15:00
+Llegada: 4 de mayo de 2030 00:10
+Pasajero: Inés Ruiz`,
+    "paste",
+  );
+  expect(flight).toMatchObject({
+    kind: "Flight",
+    reference: "TRAV12",
+    details: {
+      segments: [
+        {
+          origin: "LAX",
+          destination: "JFK",
+          departure_date: "2030-05-03",
+          arrival_date: "2030-05-04",
+          departure_time: "15:00",
+          arrival_time: "00:10",
+          passengers: ["Inés Ruiz"],
+        },
+      ],
+    },
+  });
+  const [unknown] = await parseConfirmation(
+    "Hotel confirmation\nHotel: Garden House\nReference number: AB1239\nCheck-in: 03/04/2030\nConfirmation code: AB1239",
+    "paste",
+  );
+  expect(unknown.date).toBe("");
 });

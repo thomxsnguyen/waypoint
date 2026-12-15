@@ -961,14 +961,6 @@ export function GmailImport({
                     Total · {row.details.total}
                   </small>
                 )}
-                {row.details?.segments?.map((leg, i) =>
-                  leg.passengers?.length ? (
-                    <small className={styles.detail} key={i}>
-                      {leg.origin} → {leg.destination} ·{" "}
-                      {leg.passengers.join(", ")}
-                    </small>
-                  ) : null,
-                )}
                 {!local &&
                   row.kind === "Flight" &&
                   !segments?.length &&
