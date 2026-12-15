@@ -1,7 +1,7 @@
 .overview:global(.panel) {
   container-type: inline-size;
   margin-block: 1.5rem;
-  padding: clamp(1rem, 2.3vw, 1.75rem);
+  padding: clamp(1rem, 2vw, 1.5rem);
   border-radius: 18px;
 }
 .header,
@@ -13,18 +13,20 @@
 }
 .header {
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.875rem;
 }
 .header h2 {
   font-size: 1.5rem;
   margin: 0;
 }
-.manage {
-  color: var(--green);
-  font-size: 0.875rem;
-  font-weight: 600;
-  min-height: 44px;
-  margin-block: -7px;
+.overview > a.manage {
+  display: inline-flex;
+  align-items: center;
   gap: 0.3rem;
+  min-height: 40px;
+  margin: 0.6rem 0 -0.5rem;
+  font-size: 0.875rem;
 }
 .manage:hover {
   text-decoration: underline;
@@ -37,55 +39,28 @@
   overflow-wrap: anywhere;
 }
 .options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: 1.125rem;
-  gap: 0.875rem;
+  display: flex;
+  gap: 0.5rem;
 }
-.option {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 0.875rem;
-  text-align: left;
-  white-space: normal;
-  line-height: 1.4;
-  padding: 1rem 1.125rem;
-  color: var(--ink);
-  background: #f6f9f6;
-  border: 1px solid #dce6de;
-  border-radius: 14px;
-}
-.symbol {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  color: var(--green);
+.options button {
+  padding: 0 0.875rem;
+  min-height: 40px;
+  font-size: 0.875rem;
   background: var(--paper);
-  border-radius: 12px;
-  box-shadow: 0 1px 3px #183f2614;
-}
-.symbol svg {
-  width: 22px;
-  height: 22px;
-}
-.option strong {
-  font-size: 1rem;
-  letter-spacing: -0.02em;
-  font-weight: 650;
-}
-.option small {
-  display: block;
-  margin-top: 0.15rem;
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 400;
-}
-.option > svg {
   color: var(--green);
+  border-color: var(--line);
+  border-radius: 10px;
 }
-button.option:hover:not(:disabled),
-.option:focus-visible {
+.options button:first-child {
+  width: 40px;
+  padding: 0;
+}
+.options svg {
+  width: 18px;
+  height: 18px;
+}
+.options button:hover:not(:disabled),
+.options button:focus-visible {
   background: #eff5f0;
   border-color: #94b5a1;
 }
@@ -99,45 +74,15 @@ button.option:hover:not(:disabled),
   font-size: 1rem;
   letter-spacing: -0.02em;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .option {
-    transition:
-      background 160ms,
-      border-color 160ms;
-  }
-  .option > svg {
-    transition: transform 160ms;
-  }
-  .option:hover:not(:disabled) > svg {
-    transform: translateX(3px);
-  }
-}
-@container (max-width: 43rem) {
-  .options {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.625rem;
-  }
-}
-@container (max-width: 26rem) {
+@container (max-width: 30rem) {
   .header h2 {
     font-size: 1.25rem;
   }
-  .fullLabel {
-    display: none;
+  .options button {
+    min-height: 44px;
   }
-  .option {
-    padding: 0.8rem;
-    gap: 0.625rem;
-  }
-  .symbol {
-    width: 38px;
-    height: 38px;
-  }
-  .option strong {
-    font-size: 0.9375rem;
-  }
-  .option small {
-    font-size: 0.8125rem;
+  .options button:first-child {
+    width: 44px;
   }
 }
 

@@ -1,14 +1,7 @@
 "use client";
 import Script from "next/script";
 import Link from "next/link";
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ReactNode,
-  type Ref,
-} from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   authorize,
   clientId,
@@ -94,19 +87,6 @@ export function Bookings({ trip }: { trip: Trip }) {
       className={`bookings panel ${styles.overview}`}
       aria-label="Your bookings"
     >
-      <header className={styles.header}>
-        <h2>Your bookings</h2>
-        <Link
-          className={styles.manage}
-          href={`/trips/${trip.id}/organizer`}
-          aria-label="Manage reservations"
-        >
-          <span>
-            Manage<span className={styles.fullLabel}> reservations</span>
-          </span>
-          <Icon name="arrow" />
-        </Link>
-      </header>
       <GmailImport
         trip={trip}
         organizer={organizer}
@@ -191,6 +171,9 @@ export function Bookings({ trip }: { trip: Trip }) {
               );
             })}
       </GmailImport>
+      <Link className={styles.manage} href={`/trips/${trip.id}/organizer`}>
+        Manage reservations <Icon name="arrow" />
+      </Link>
       {removing ? (
         <Modal
           title="Remove booking?"
@@ -241,42 +224,6 @@ function placeList(places: string[]) {
 
 const identityClient = "https://accounts.google.com/gsi/client";
 const identityFailure = "waypoint:gsi-load-failed";
-
-function ImportOption({
-  ref,
-  label,
-  description,
-  icon,
-  disabled,
-  onClick,
-}: {
-  ref?: Ref<HTMLButtonElement>;
-  label: string;
-  description: string;
-  icon: ReactNode;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  const hint = useId();
-  return (
-    <button
-      ref={ref}
-      type="button"
-      className={styles.option}
-      disabled={disabled}
-      aria-label={label}
-      aria-describedby={hint}
-      onClick={onClick}
-    >
-      <span className={styles.symbol}>{icon}</span>
-      <span>
-        <strong>{label}</strong>
-        <small id={hint}>{description}</small>
-      </span>
-      <Icon name="next" />
-    </button>
-  );
-}
 
 export function GmailImport({
   trip,
@@ -679,33 +626,41 @@ export function GmailImport({
   const disabled = !organizer || !!busy;
   return (
     <>
-      {!heading && !open ? (
-        <>
-          {organizer && !organizer.reservations.length && (
-            <p className={styles.intro}>
-              Add flights, stays and tickets for {trip.destination}.
-            </p>
-          )}
-          <div className={styles.options}>
-            <ImportOption
-              ref={method === "gmail" ? trigger : null}
-              label="Import from Gmail"
-              description="Find confirmations in your inbox"
-              icon={<GmailLogo />}
-              disabled={disabled}
-              onClick={() => showImport("gmail")}
-            />
-            <ImportOption
-              ref={local ? trigger : null}
-              label="Paste or upload"
-              description="Email text, PDF or screenshot"
-              icon={<Icon name="upload" />}
-              disabled={disabled}
-              onClick={() => showImport("local")}
-            />
+      {!heading && (
+        <header className={styles.header}>
+          <div>
+            <h2>Your bookings</h2>
+            {!open && organizer && !organizer.reservations.length && (
+              <p className={styles.intro}>
+                Add flights, stays and tickets for {trip.destination}.
+              </p>
+            )}
           </div>
-        </>
-      ) : (
+          {!open && (
+            <div className={styles.options}>
+              <button
+                type="button"
+                ref={local ? trigger : null}
+                aria-label="Paste or upload"
+                title="Paste or upload email text, PDF or screenshot"
+                disabled={disabled}
+                onClick={() => showImport("local")}
+              >
+                <Icon name="upload" />
+              </button>
+              <button
+                type="button"
+                ref={method === "gmail" ? trigger : null}
+                disabled={disabled}
+                onClick={() => showImport("gmail")}
+              >
+                <GmailLogo /> Import from Gmail
+              </button>
+            </div>
+          )}
+        </header>
+      )}
+      {(heading || open) && (
         <div className="booking-heading">
           {heading ?? (
             <h3 ref={modeTitle} tabIndex={-1} className={styles.mode}>

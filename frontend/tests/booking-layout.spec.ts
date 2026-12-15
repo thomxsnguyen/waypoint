@@ -28,13 +28,10 @@ test("booking import choices adapt to the card width and restore keyboard focus"
       .evaluateAll((buttons) =>
         buttons.map((button) => button.getBoundingClientRect().toJSON()),
       );
-    if (width === 1440) {
-      expect(first.y).toBe(second.y);
-      expect(first.x + first.width).toBeLessThan(second.x);
-    } else {
-      expect(first.x).toBe(second.x);
-      expect(first.y + first.height).toBeLessThan(second.y);
-    }
+    expect(first.y).toBe(second.y);
+    expect(first.width).toBeLessThanOrEqual(44);
+    expect(second.x - first.right).toBeGreaterThan(0);
+    expect(second.x - first.right).toBeLessThanOrEqual(12);
     expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
       true,
     );
