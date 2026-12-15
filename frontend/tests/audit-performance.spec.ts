@@ -136,7 +136,11 @@ for (const count of [1, 10, 50, 100, 500]) {
       );
       const saved: Organizer = await read(page, path);
       expect(saved.reservations).toMatchObject(payload.reservations);
+      // Finish the trip card's mocked cross-origin request before navigating
+      // away from My trips. WebKit can otherwise abort it during page.goto.
+      const photo = page.waitForResponse("https://en.wikipedia.org/**/Tokyo");
       await login(page);
+      expect(await (await photo).finished()).toBeNull();
       const calls = { get: 0, put: 0, completed: 0, failed: 0 };
       const apiMs: number[] = [];
       const url = base + path;
