@@ -194,6 +194,9 @@ test.describe("A | scenario 1", () => {
     expect(early).toEqual([]);
     expect(days[0].activities.map((a) => a.start_time)).toEqual(["16:00"]);
     await expect(events(page)).toContainText("00:00–16:00");
+    await expect(events(page)).toContainText(
+      "Confirm a later arrival with the property.",
+    );
     await info.attach("arrival-review", {
       body: await events(page).screenshot(),
       contentType: "image/png",

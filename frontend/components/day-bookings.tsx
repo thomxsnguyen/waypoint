@@ -46,10 +46,8 @@ type DayEvent = {
   time?: string;
 };
 
-function firstTime(events: DayEvent[]) {
-  const match = events[0]?.time?.match(
-    /^(\d{1,2})(?::(\d\d))?\s*([ap]\.?m\.?)?/i,
-  );
+function eventTime(event?: DayEvent) {
+  const match = event?.time?.match(/^(\d{1,2})(?::(\d\d))?\s*([ap]\.?m\.?)?/i);
   if (!match) return 24 * 60;
   const [, hour, minute, period] = match;
   const hours = period
@@ -106,7 +104,7 @@ export function dayReservations(date: string, bookings: Booking[]) {
   });
   // Sort reservations by the first local event. Preserve flight order within
   // each booking because the landing clock can precede the takeoff clock.
-  return groups.sort((a, b) => firstTime(a) - firstTime(b)).flat();
+  return groups.sort((a, b) => eventTime(a[0]) - eventTime(b[0])).flat();
 }
 
 type Window = [number, number];
@@ -204,6 +202,13 @@ export function DayBookings({
   if (!events.length && !schedule?.flights.length && !error) return null;
   const changes =
     schedule && !error ? suggestions(schedule, activities, previous) : [];
+  const stays = events.filter(
+    (event) =>
+      (event.label === "Check-in" || event.label === "Check-out") &&
+      schedule &&
+      !error &&
+      overlaps(schedule.flights, eventTime(event), 1),
+  );
   return (
     <section className="day-bookings" aria-label="Day reservations">
       <h4>Your reservations</h4>
@@ -260,6 +265,16 @@ export function DayBookings({
           Date-only bookings stay flexible.
         </small>
       )}
+      {stays.map(({ booking, label }, i) => (
+        <small key={(booking.id || booking.name) + label + i}>
+          <strong>
+            {label} at {booking.name} overlaps travel.
+          </strong>{" "}
+          {label === "Check-in"
+            ? "Confirm a later arrival with the property."
+            : "Arrange early checkout with the property."}
+        </small>
+      ))}
       {changes.length > 0 && (
         <div className="flight-adjustments" role="status">
           <strong>Flight conflict</strong>
