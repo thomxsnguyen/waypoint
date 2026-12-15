@@ -52,20 +52,21 @@ func bookingMinute(day time.Time, date, clock string) (int, bool) {
 	return int(d.Sub(day)/time.Minute) + t.Hour()*60 + t.Minute(), true
 }
 
-func ScheduleForDay(date, timezone, destination string, bookings []Reservation) ReservationSchedule {
+func ScheduleForDay(date string, trip Trip, bookings []Reservation) ReservationSchedule {
 	var schedule ReservationSchedule
 	busy := &schedule.Busy
 	day, err := time.Parse(time.DateOnly, date)
 	if err != nil {
 		return schedule
 	}
-	location, err := time.LoadLocation(timezone)
+	location, err := time.LoadLocation(trip.Timezone)
 	if err != nil {
 		schedule.Incomplete = true
 		return schedule
 	}
-	city, _, _ := strings.Cut(destination, ",")
-	c := tripClock{day, location, strings.TrimSpace(city), make(map[string]*time.Location)}
+	city, _, _ := strings.Cut(trip.Destination, ",")
+	c := tripClock{day: day, location: location, destination: strings.TrimSpace(city),
+		first: date == trip.StartDate, last: date == trip.EndDate, zones: make(map[string]*time.Location)}
 	for _, r := range bookings {
 		if r.Status == "cancelled" {
 			continue
@@ -95,7 +96,7 @@ func ScheduleForDay(date, timezone, destination string, bookings []Reservation) 
 		switch {
 		case r.Kind == "Flight":
 			if hasStart && hasEnd && to > from {
-				schedule.travel(from-beforeDeparture, to+AirportTransferMinutes)
+				schedule.travel(c.tripBoundary(from-beforeDeparture, to+AirportTransferMinutes, from, to))
 			} else {
 				schedule.Incomplete = true
 				if hasStart {

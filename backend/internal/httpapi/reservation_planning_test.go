@@ -124,7 +124,7 @@ func TestOvernightUndoChecksBothDates(t *testing.T) {
 func TestFlightConstraintsArePrivateAndRecomputed(t *testing.T) {
 	_, owner, editor, id := sharedItinerary(t)
 	base := "/api/v1/trips/" + id
-	day := decodeData[[]domain.Day](t, owner.call("GET", base+"/days", "", 200))[0]
+	day := decodeData[[]domain.Day](t, owner.call("GET", base+"/days", "", 200))[1]
 	schedule := "/api/v1/days/" + day.ID + "/reservation-schedule"
 	editor.call("GET", schedule, "", 404)
 	o := decodeData[domain.Organizer](t, owner.call("GET", base+"/organizer", "", 200))
@@ -136,7 +136,10 @@ func TestFlightConstraintsArePrivateAndRecomputed(t *testing.T) {
 		raw, _ := json.Marshal(o)
 		o = decodeData[domain.Organizer](t, owner.call("PUT", base+"/organizer", string(raw), 200))
 		response := owner.call("GET", schedule, "", 200)
-		var blocks = decodeData[struct {
+		if strings.Contains(string(response), "PRIVATE") {
+			t.Fatal("private fields leaked in constraints")
+		}
+		blocks := decodeData[struct {
 			Busy, Flights [][2]int
 			Incomplete    bool
 		}](t, response)

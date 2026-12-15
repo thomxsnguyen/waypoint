@@ -37,6 +37,7 @@ type tripClock struct {
 	day         time.Time
 	location    *time.Location
 	destination string
+	first, last bool
 	zones       map[string]*time.Location
 }
 
@@ -139,11 +140,13 @@ func (s *ReservationSchedule) segments(c tripClock, legs []FlightSegment) {
 		}
 		// For a short inbound flight do not plan local sightseeing that morning
 		// at the destination before the traveler has arrived. Likewise on exit.
-		if c.matches(leg.Destination) && !c.matches(leg.Origin) {
+		inbound, outbound := c.matches(leg.Destination), c.matches(leg.Origin)
+		if inbound && !outbound {
 			start = min(start, c.midnight(arr))
-		}
-		if c.matches(leg.Origin) && !c.matches(leg.Destination) {
+		} else if outbound && !inbound {
 			end = max(end, c.midnight(dep)+1440)
+		} else {
+			start, end = c.tripBoundary(start, end, c.minute(dep), c.minute(arr))
 		}
 		s.travel(start, end)
 	}
@@ -152,4 +155,16 @@ func (s *ReservationSchedule) segments(c tripClock, legs []FlightSegment) {
 func (c tripClock) midnight(t time.Time) int {
 	local := t.In(c.location)
 	return c.minute(t) - local.Hour()*60 - local.Minute()
+}
+
+// A trip may name a region instead of the airport's city. With no known
+// direction, treat first-day landings as inbound and last-day departures
+// as outbound. Use the actual flight date, not the buffer's date.
+func (c tripClock) tripBoundary(start, end, departure, arrival int) (int, int) {
+	if c.first && arrival >= 0 && arrival < 1440 {
+		start = min(start, 0)
+	} else if c.last && departure >= 0 && departure < 1440 {
+		end = max(end, 1440)
+	}
+	return start, end
 }

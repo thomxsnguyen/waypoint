@@ -65,7 +65,7 @@ func TestFlightSchedule(t *testing.T) {
 	second := FlightSegment{Origin: "LAX", Destination: "HND", DepartureDate: date, DepartureTime: "15:00", ArrivalDate: "2030-04-11", ArrivalTime: "18:00"}
 	check := func(day, zone, city, status string, legs []FlightSegment, partial bool, want [][2]int) {
 		t.Helper()
-		got := ScheduleForDay(day, zone, city, []Reservation{{Kind: "Flight", Status: status, Details: &BookingDetails{Segments: legs}}})
+		got := ScheduleForDay(day, Trip{Timezone: zone, Destination: city}, []Reservation{{Kind: "Flight", Status: status, Details: &BookingDetails{Segments: legs}}})
 		if got.Incomplete != partial || got.Busy != got.Flights || !reflect.DeepEqual(got.Busy.Intervals(), want) {
 			t.Errorf("%s %s got %v partial=%t", day, city, got.Busy.Intervals(), got.Incomplete)
 		}
@@ -77,4 +77,26 @@ func TestFlightSchedule(t *testing.T) {
 	check(date, "America/Los_Angeles", "Los Angeles", "cancelled", []FlightSegment{first}, false, [][2]int{})
 	first.Origin = "XXX"
 	check(date, "America/Los_Angeles", "Los Angeles", "", []FlightSegment{first}, true, [][2]int{{0, 570}})
+}
+
+func TestShortFlightsAtTripBoundaries(t *testing.T) {
+	trip := Trip{Timezone: "America/Los_Angeles", Destination: "Northern California", StartDate: "2030-04-10", EndDate: "2030-04-12"}
+	for _, test := range []struct {
+		day        string
+		start, end int
+	}{
+		{trip.StartDate, 0, 17 * 60},
+		{"2030-04-11", 11 * 60, 17 * 60},
+		{trip.EndDate, 11 * 60, 1440},
+	} {
+		for _, details := range []BookingDetails{
+			{DepartureTime: "14:00", ArrivalTime: "16:00"},
+			{Segments: []FlightSegment{{DepartureDate: test.day, DepartureTime: "14:00", ArrivalDate: test.day, ArrivalTime: "16:00", Origin: "LAX", Destination: "SFO"}}},
+		} {
+			schedule := ScheduleForDay(test.day, trip, []Reservation{{Kind: "Flight", Date: test.day, Details: &details}})
+			if got := schedule.Flights.Intervals(); !reflect.DeepEqual(got, [][2]int{{test.start, test.end}}) {
+				t.Errorf("%+v got %v", test, got)
+			}
+		}
+	}
 }
