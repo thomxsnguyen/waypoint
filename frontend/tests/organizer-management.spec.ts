@@ -346,3 +346,45 @@ test("second organizer tab cannot charge the same reservation again on retry", a
     },
   ]);
 });
+
+test("a pasted flight offers its cost on Overview and keeps the recorded expense after cancellation", async ({
+  page,
+}) => {
+  const id = (await create(page)).id;
+  const path = organizer(id);
+  await login(page, "/trips/" + id);
+  const review = async (text: string) => {
+    await page.getByRole("button", { name: "Paste or upload" }).click();
+    await page.getByLabel("Paste confirmation").fill(text);
+    await page.getByRole("button", { name: "Review confirmation" }).click();
+    await page.getByRole("checkbox").check();
+  };
+  await review(
+    "Your flight itinerary\nConfirmation code: JET712\nUA811 LAX → HND\nDeparture: Apr 9, 2030 10:05\nArrival: Apr 10, 2030 15:00\nPassenger: Jordan Lee\nTotal paid: USD 435.90",
+  );
+  await page.getByRole("button", { name: "Import selected (1)" }).click();
+  await page
+    .getByRole("link", { name: /Review booking costs in Organizer/ })
+    .click();
+  await expect(page).toHaveURL(path + "#reservations-heading");
+  const extracted = await read(page, path);
+  expect(extracted.expenses).toEqual([]);
+  await rows(page).getByRole("button", { name: "Add to budget" }).click();
+  const form = page.getByRole("dialog");
+  await expect(form.getByLabel("Amount (USD)")).toHaveValue("435.9");
+  await form.getByRole("button", { name: "Save expense" }).click();
+  await expect(form).toBeHidden();
+  const paid = await read(page, path);
+  expect(paid.expenses).toMatchObject([
+    { reservation_id: extracted.reservations[0].id, cents: 43590 },
+  ]);
+  await review("Flight cancelled\nConfirmation code: JET712");
+  await page
+    .getByRole("button", { name: "Apply selected changes (1)" })
+    .click();
+  await expect(rows(page)).toContainText("Review any refund");
+  await expect(
+    rows(page).getByRole("button", { name: "Add to budget" }),
+  ).toHaveCount(0);
+  expect((await read(page, path)).expenses).toEqual(paid.expenses);
+});
