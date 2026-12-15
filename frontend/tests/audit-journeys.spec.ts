@@ -1,5 +1,5 @@
 import { expect, test, type Page, fetchForPage } from "./fixtures/test";
-import { base, create, headers, login, read, tokyo } from "./fixtures/traveler";
+import { base, create, login, read, tokyo } from "./fixtures/traveler";
 import type { Day, Organizer } from "../lib/types";
 
 const tripPath = (id: string) => "/trips/" + id;
@@ -540,19 +540,17 @@ test("D | only the destination clock flags activities after takeoff, never a dis
   const days: Day[] = await read(page, path + "/days");
   expect(days[0].activities).toHaveLength(0);
   await expect(events(page)).toContainText("07:10–24:00");
-  const result = await page.request.post(
-    base + "/days/" + days[0].id + "/activities",
-    {
-      headers,
-      data: {
-        name: "Departure lunch",
-        start_time: "10:15",
-        duration_minutes: 60,
-      },
-    },
-  );
-  expect(result.status()).toBe(201);
-  await page.reload();
+  await page
+    .getByRole("button", { name: /Add activity/ })
+    .first()
+    .click();
+  await form(page).getByLabel("Name the activity").fill("Departure lunch");
+  await form(page).getByLabel("Start time").fill("10:15");
+  await form(page).getByRole("button", { name: "Add activity" }).click();
+  await expect(form(page)).toBeHidden();
+  expect((await read(page, path + "/days"))[0].activities).toMatchObject([
+    { name: "Departure lunch", start_time: "10:15", duration_minutes: 60 },
+  ]);
   await expect(events(page)).toContainText(
     "Departure lunch at 10:15 overlaps travel. Try another day.",
   );
