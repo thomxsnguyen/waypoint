@@ -25,15 +25,15 @@ func (s *Store) ReservationBlocks(ctx context.Context, user, day string) (domain
 func reservationBlocks(ctx context.Context, q interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }, user, day string, offset int) (domain.DayBlocks, error) {
-	var date string
+	var date, zone, destination string
 	var bookings []domain.Reservation
-	err := q.QueryRow(ctx, `SELECT (d.date + $3::int)::text, t.organizer->'reservations'
+	err := q.QueryRow(ctx, `SELECT (d.date + $3::int)::text, t.timezone,t.destination,t.organizer->'reservations'
  FROM itinerary_days d JOIN trips t ON t.id=d.trip_id
- WHERE d.id=$1 AND t.user_id=$2`, day, user, offset).Scan(&date, &bookings)
+ WHERE d.id=$1 AND t.user_id=$2`, day, user, offset).Scan(&date, &zone, &destination, &bookings)
 	if err != nil {
 		return domain.DayBlocks{}, mapped(err)
 	}
-	return domain.ReservationBlocks(date, bookings), nil
+	return domain.ScheduleForDay(date, zone, destination, bookings).Busy, nil
 }
 
 // Append the entire proposal under the same trip lock as ordinary activity edits.

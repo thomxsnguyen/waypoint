@@ -52,15 +52,29 @@ func bookingMinute(day time.Time, date, clock string) (int, bool) {
 	return int(d.Sub(day)/time.Minute) + t.Hour()*60 + t.Minute(), true
 }
 
-func ReservationBlocks(date string, bookings []Reservation) DayBlocks {
-	var busy DayBlocks
+func ScheduleForDay(date, timezone, destination string, bookings []Reservation) ReservationSchedule {
+	var schedule ReservationSchedule
+	busy := &schedule.Busy
 	day, err := time.Parse(time.DateOnly, date)
 	if err != nil {
-		return busy
+		return schedule
 	}
+	location, err := time.LoadLocation(timezone)
+	if err != nil {
+		schedule.Incomplete = true
+		return schedule
+	}
+	city, _, _ := strings.Cut(destination, ",")
+	c := tripClock{day, location, strings.TrimSpace(city), make(map[string]*time.Location)}
 	for _, r := range bookings {
+		if r.Status == "cancelled" {
+			continue
+		}
 		d := r.Details
 		if d == nil {
+			if r.Kind == "Flight" {
+				schedule.Incomplete = true
+			}
 			continue
 		}
 		start, end := d.ArrivalTime, d.DepartureTime
@@ -70,17 +84,31 @@ func ReservationBlocks(date string, bookings []Reservation) DayBlocks {
 			endDate = r.Date
 		}
 		if r.Kind == "Flight" {
+			if len(d.Segments) > 0 {
+				schedule.segments(c, d.Segments)
+				continue
+			}
 			start, end = d.DepartureTime, d.ArrivalTime
 		}
 		from, hasStart := bookingMinute(day, r.Date, start)
 		to, hasEnd := bookingMinute(day, endDate, end)
 		switch {
+		case r.Kind == "Flight":
+			if hasStart && hasEnd && to > from {
+				schedule.travel(from-beforeDeparture, to+AirportTransferMinutes)
+			} else {
+				schedule.Incomplete = true
+				if hasStart {
+					midnight, _ := bookingMinute(day, r.Date, "00:00")
+					schedule.travel(from-beforeDeparture, midnight+1440)
+				}
+				if hasEnd {
+					midnight, _ := bookingMinute(day, endDate, "00:00")
+					schedule.travel(midnight, to+AirportTransferMinutes)
+				}
+			}
 		case !stay && hasStart && hasEnd && to > from:
 			busy.Reserve(from, to)
-		case r.Kind == "Flight" && hasStart && !hasEnd && r.Date == date:
-			busy.Reserve(from, len(busy))
-		case r.Kind == "Flight" && !hasStart && hasEnd && endDate == date:
-			busy.Reserve(0, to)
 		default:
 			// A stay blocks two appointments, never the entire vacation.
 			if hasStart {
@@ -91,5 +119,22 @@ func ReservationBlocks(date string, bookings []Reservation) DayBlocks {
 			}
 		}
 	}
-	return busy
+	return schedule
+}
+
+// Intervals returns half-open ranges of local minutes, clipped to this day.
+func (busy *DayBlocks) Intervals() [][2]int {
+	out := make([][2]int, 0)
+	for i := 0; i < len(busy); {
+		if !busy[i] {
+			i++
+			continue
+		}
+		start := i
+		for i < len(busy) && busy[i] {
+			i++
+		}
+		out = append(out, [2]int{start, i})
+	}
+	return out
 }

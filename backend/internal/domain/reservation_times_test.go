@@ -24,11 +24,11 @@ func TestReservationBlocks(t *testing.T) {
 	}{
 		{date, 8*60 + 45, 10*60 + 45},
 		{date, 14*60 + 45, 15*60 + 15},
-		{date, 19*60 + 45, 1440},
-		{"2027-04-11", 0, 8*60 + 45},
+		{date, 17 * 60, 1440},
+		{"2027-04-11", 0, 9*60 + 30},
 		{"2027-04-12", 10*60 + 45, 11*60 + 15},
 	} {
-		busy := ReservationBlocks(c.date, activities)
+		busy := ScheduleForDay(c.date, "UTC", "", activities).Busy
 		if (c.from > 0 && busy[c.from-1]) || (c.to < 1440 && busy[c.to]) {
 			t.Errorf("extra blocked time on %s around [%d, %d)", c.date, c.from, c.to)
 		}
@@ -38,8 +38,8 @@ func TestReservationBlocks(t *testing.T) {
 			}
 		}
 	}
-	first := ReservationBlocks(date, activities)
-	if first.Overlaps(0, 8*60+45) || first.Overlaps(11*60, 180) || first.Overlaps(16*60, 90) {
+	first := ScheduleForDay(date, "UTC", "", activities).Busy
+	if first.Overlaps(0, 8*60+45) || first.Overlaps(11*60, 180) || first.Overlaps(16*60, 60) {
 		t.Fatal("a missing or ambiguous time was treated as a confirmed appointment")
 	}
 }
@@ -50,14 +50,14 @@ func TestSingleReservationTimes(t *testing.T) {
 		kind, start, end string
 		from, to         int
 	}{
-		{"Flight", "10:15", "", 0, 630},
-		{"Flight", "", "3pm", 885, 1440},
+		{"Flight", "10:15", "", 0, 675},
+		{"Flight", "", "3pm", 720, 1440},
 		{"Restaurant", "7:30 PM", "", 1155, 1185},
 		{"Activity", "12 AM", "", 0, 15},
 		{"Hotel", "12 p.m.", "", 705, 735},
 		{"Hotel", "25:00", "", 0, 0},
 	} {
-		busy := ReservationBlocks(date, []Reservation{{Kind: c.kind, Date: date, Details: &BookingDetails{ArrivalTime: c.start, DepartureTime: c.end}}})
+		busy := ScheduleForDay(date, "UTC", "", []Reservation{{Kind: c.kind, Date: date, Details: &BookingDetails{ArrivalTime: c.start, DepartureTime: c.end}}}).Busy
 		for i, blocked := range busy {
 			if blocked != (i >= c.from && i < c.to) {
 				t.Fatalf("booking %+v minute %d blocked=%t", c, i, blocked)
