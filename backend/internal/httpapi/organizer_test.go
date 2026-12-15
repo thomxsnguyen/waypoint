@@ -129,3 +129,73 @@ func TestOrganizerRemainsWritable(t *testing.T) {
 		t.Fatal("rejected write changed saved reservations")
 	}
 }
+
+func TestMoveReservationIsPrivateAndAtomic(t *testing.T) {
+	_, owner, editor, id := sharedItinerary(t)
+	create := func(c client) string {
+		return decodeData[domain.Trip](t, c.call("POST", "/api/v1/trips", tripBody, 201)).ID
+	}
+	dest, foreign := create(owner), create(editor)
+	path := func(trip string) string { return "/api/v1/trips/" + trip + "/organizer" }
+	read := func(trip string) domain.Organizer {
+		return decodeData[domain.Organizer](t, owner.call("GET", path(trip), "", 200))
+	}
+	save := func(trip string, o domain.Organizer) domain.Organizer {
+		raw, _ := json.Marshal(o)
+		return decodeData[domain.Organizer](t, owner.call("PUT", path(trip), string(raw), 200))
+	}
+	o := read(id)
+	o.Reservations = []domain.Reservation{{Name: "Osaka", Date: "2027-01-01", Kind: "Hotel", Reference: "SYNTH"}}
+	o = save(id, o)
+	booking := o.Reservations[0]
+	o.Expenses = append(o.Expenses, domain.Expense{Name: "Deposit", Category: "Stay", Cents: 1550, ReservationID: booking.ID, Travelers: []string{"Ali", "Lee"}})
+	o = save(id, o)
+	body := func(target string, revision int64) string {
+		b, _ := json.Marshal(map[string]any{"destination_trip_id": target, "reservation_id": booking.ID, "revision": revision})
+		return string(b)
+	}
+	move := path(id) + "/move"
+	editor.call("POST", move, body(foreign, o.Revision), 404)
+	owner.call("POST", move, body(foreign, o.Revision), 404)
+	owner.call("POST", move, body(id, o.Revision), 400)
+	owner.call("POST", move, body(dest, 0), 409)
+	d := read(dest)
+	d.Reservations = []domain.Reservation{booking}
+	d = save(dest, d)
+	owner.call("POST", move, body(dest, o.Revision), 409)
+	if !reflect.DeepEqual(o, read(id)) || !reflect.DeepEqual(d, read(dest)) {
+		t.Fatal("rejected move wrote changes")
+	}
+	d.Reservations = []domain.Reservation{{Name: "Flight", Kind: "Flight", Date: "2027-01-01"}}
+	d = save(dest, d)
+	start := make(chan struct{})
+	codes := make(chan int, 8)
+	reqBody := body(dest, o.Revision)
+	for range cap(codes) {
+		go func() {
+			req := httptest.NewRequest("POST", move, strings.NewReader(reqBody))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer "+owner.token)
+			w := httptest.NewRecorder()
+			<-start
+			owner.handler.ServeHTTP(w, req)
+			codes <- w.Code
+		}()
+	}
+	close(start)
+	results := map[int]int{}
+	for range cap(codes) {
+		results[<-codes]++
+	}
+	if results[200] != 1 || results[409] != 7 {
+		t.Fatal(results)
+	}
+	o.Reservations = []domain.Reservation{}
+	o.Expenses[0].ReservationID = ""
+	o.Revision++
+	d.Reservations = append(d.Reservations, booking)
+	d.Revision++
+	if !reflect.DeepEqual(o, read(id)) || !reflect.DeepEqual(d, read(dest)) {
+		t.Fatal("move lost or duplicated data")
+	}
+}

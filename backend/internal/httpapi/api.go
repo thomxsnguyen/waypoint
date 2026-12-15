@@ -166,6 +166,7 @@ func (a *API) Router() http.Handler {
 	mux.HandleFunc("POST /api/v1/trips/{trip}/suggestions", a.protected(a.suggestions))
 	mux.HandleFunc("GET /api/v1/trips/{trip}/organizer", a.protected(a.organizer))
 	mux.HandleFunc("PUT /api/v1/trips/{trip}/organizer", a.protected(a.organizer))
+	mux.HandleFunc("POST /api/v1/trips/{trip}/organizer/move", a.protected(a.moveReservation))
 	mux.HandleFunc("GET /api/v1/trips/{trip}/days", a.protected(a.days))
 	mux.HandleFunc("POST /api/v1/planner-chat", a.wrap(a.intake))
 	mux.HandleFunc("POST /api/v1/trip-chat", a.protected(a.tripChat))
@@ -531,6 +532,22 @@ func (a *API) organizer(w http.ResponseWriter, r *http.Request) error {
 	}
 	if err == nil {
 		write(w, 200, o)
+	}
+	return err
+}
+
+func (a *API) moveReservation(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		ReservationID string `json:"reservation_id"`
+		Destination   string `json:"destination_trip_id"`
+		Revision      int64  `json:"revision"`
+	}
+	if err := decode(w, r, &in); err != nil {
+		return err
+	}
+	updated, err := a.Store.MoveReservation(r.Context(), user(r), r.PathValue("trip"), in.Destination, in.ReservationID, in.Revision)
+	if err == nil {
+		write(w, 200, updated)
 	}
 	return err
 }
