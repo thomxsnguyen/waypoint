@@ -166,6 +166,7 @@ func (a *API) Router() http.Handler {
 	mux.HandleFunc("POST /api/v1/trips/{trip}/suggestions", a.protected(a.suggestions))
 	mux.HandleFunc("GET /api/v1/trips/{trip}/organizer", a.protected(a.organizer))
 	mux.HandleFunc("PUT /api/v1/trips/{trip}/organizer", a.protected(a.organizer))
+	mux.HandleFunc("GET /api/v1/days/{day}/reservation-schedule", a.protected(a.reservationSchedule))
 	mux.HandleFunc("POST /api/v1/trips/{trip}/organizer/move", a.protected(a.moveReservation))
 	mux.HandleFunc("GET /api/v1/trips/{trip}/days", a.protected(a.days))
 	mux.HandleFunc("POST /api/v1/planner-chat", a.wrap(a.intake))
@@ -550,4 +551,16 @@ func (a *API) moveReservation(w http.ResponseWriter, r *http.Request) error {
 		write(w, 200, updated)
 	}
 	return err
+}
+
+func (a *API) reservationSchedule(w http.ResponseWriter, r *http.Request) error {
+	s, err := a.Store.ReservationSchedule(r.Context(), user(r), r.PathValue("day"))
+	if err != nil {
+		return err
+	}
+	write(w, 200, map[string]any{
+		"busy": s.Busy.Intervals(), "flights": s.Flights.Intervals(), "incomplete": s.Incomplete,
+		"check_in_minutes": domain.AirportCheckInMinutes, "transfer_minutes": domain.AirportTransferMinutes,
+	})
+	return nil
 }

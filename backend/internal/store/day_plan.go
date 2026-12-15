@@ -22,18 +22,32 @@ func (s *Store) ReservationBlocks(ctx context.Context, user, day string) (domain
 	return reservationBlocks(ctx, s.Pool, user, day, 0)
 }
 
-func reservationBlocks(ctx context.Context, q interface {
+type scheduleReader interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
-}, user, day string, offset int) (domain.DayBlocks, error) {
+}
+
+func (s *Store) ReservationSchedule(ctx context.Context, user, day string) (domain.ReservationSchedule, error) {
+	if err := validID(day); err != nil {
+		return domain.ReservationSchedule{}, err
+	}
+	return reservationSchedule(ctx, s.Pool, user, day, 0)
+}
+
+func reservationBlocks(ctx context.Context, q scheduleReader, user, day string, offset int) (domain.DayBlocks, error) {
+	schedule, err := reservationSchedule(ctx, q, user, day, offset)
+	return schedule.Busy, err
+}
+
+func reservationSchedule(ctx context.Context, q scheduleReader, user, day string, offset int) (domain.ReservationSchedule, error) {
 	var date, zone, destination string
 	var bookings []domain.Reservation
 	err := q.QueryRow(ctx, `SELECT (d.date + $3::int)::text, t.timezone,t.destination,t.organizer->'reservations'
  FROM itinerary_days d JOIN trips t ON t.id=d.trip_id
  WHERE d.id=$1 AND t.user_id=$2`, day, user, offset).Scan(&date, &zone, &destination, &bookings)
 	if err != nil {
-		return domain.DayBlocks{}, mapped(err)
+		return domain.ReservationSchedule{}, mapped(err)
 	}
-	return domain.ScheduleForDay(date, zone, destination, bookings).Busy, nil
+	return domain.ScheduleForDay(date, zone, destination, bookings), nil
 }
 
 // Append the entire proposal under the same trip lock as ordinary activity edits.

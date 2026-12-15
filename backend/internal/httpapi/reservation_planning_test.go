@@ -120,3 +120,33 @@ func TestOvernightUndoChecksBothDates(t *testing.T) {
 	c.call("PUT", base+"/organizer", string(data), 200)
 	c.call("PATCH", path, undo, 409)
 }
+
+func TestFlightConstraintsArePrivateAndRecomputed(t *testing.T) {
+	_, owner, editor, id := sharedItinerary(t)
+	base := "/api/v1/trips/" + id
+	day := decodeData[[]domain.Day](t, owner.call("GET", base+"/days", "", 200))[0]
+	schedule := "/api/v1/days/" + day.ID + "/reservation-schedule"
+	editor.call("GET", schedule, "", 404)
+	o := decodeData[domain.Organizer](t, owner.call("GET", base+"/organizer", "", 200))
+	o.Reservations = []domain.Reservation{{Kind: "Flight", Name: "PRIVATE ticket", Date: day.Date, Details: &domain.BookingDetails{Segments: []domain.FlightSegment{{
+		Origin: "LAX", Destination: "JFK", DepartureDate: day.Date, DepartureTime: "07:00", ArrivalDate: day.Date, ArrivalTime: "15:00", Passengers: []string{"PRIVATE traveler"},
+	}}}}}
+	check := func(want [][2]int) {
+		t.Helper()
+		raw, _ := json.Marshal(o)
+		o = decodeData[domain.Organizer](t, owner.call("PUT", base+"/organizer", string(raw), 200))
+		response := owner.call("GET", schedule, "", 200)
+		var blocks = decodeData[struct {
+			Busy, Flights [][2]int
+			Incomplete    bool
+		}](t, response)
+		if blocks.Incomplete || !reflect.DeepEqual(blocks.Busy, want) || !reflect.DeepEqual(blocks.Flights, want) {
+			t.Fatalf("%+v expected %v", blocks, want)
+		}
+	}
+	check([][2]int{{240, 780}})
+	o.Reservations[0].Details.Segments[0].ArrivalTime = "17:00"
+	check([][2]int{{240, 900}})
+	o.Reservations[0].Status = "cancelled"
+	check([][2]int{})
+}
