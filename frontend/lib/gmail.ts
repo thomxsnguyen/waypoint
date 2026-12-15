@@ -586,7 +586,6 @@ function bookingKind(
 }
 
 export function sameBooking(a: Booking, b: Booking) {
-  if (a.source_hash && a.source_hash === b.source_hash) return true;
   const code = (v: string) => v.toUpperCase().replace(/[\s-]/g, "");
   const left = code(a.reference),
     right = code(b.reference);
@@ -620,6 +619,8 @@ export function sameBooking(a: Booking, b: Booking) {
       title(a.name) === title(b.name)
     );
   }
+  // Older bundled imports can share a source hash across booking kinds.
+  if (a.source_hash && a.source_hash === b.source_hash) return true;
   if (left && right) {
     if (left !== right) return false;
     if (
@@ -647,8 +648,26 @@ export function sameBooking(a: Booking, b: Booking) {
   if (
     a.kind === "Flight" &&
     (a.details?.segments?.length || b.details?.segments?.length)
-  )
-    return sharesFlight(a.details?.segments ?? [], b.details?.segments ?? []);
+  ) {
+    // Without a shared locator, a matching flight identifies a service,
+    // not a traveler. A boarding pass may cover just one member of a party.
+    let shared = false;
+    for (const leg of a.details?.segments ?? []) {
+      for (const other of b.details?.segments ?? []) {
+        if (!sharesFlight([leg], [other])) continue;
+        shared = true;
+        const first = leg.passengers;
+        const second = other.passengers;
+        if (!first?.length || !second?.length) continue;
+        if (
+          !first.every((name) => second.includes(name)) &&
+          !second.every((name) => first.includes(name))
+        )
+          return false;
+      }
+    }
+    return shared;
+  }
   if (differentProviders) return false;
   const subject = title(a.name);
   if (subject !== title(b.name)) return false;
@@ -913,6 +932,7 @@ async function parseDocument(
           (rawBody) => ({ rawBody, jsonLD: scripts }),
         );
   const split = parts.length > 1;
+  const firstKind = new Map<string, string>();
   const results: Booking[] = [];
   for (const { rawBody, jsonLD } of parts) {
     const subject = rawBody.trim().split("\n", 1)[0].slice(0, 120);
@@ -943,10 +963,14 @@ async function parseDocument(
       !item.details?.segments?.length
     )
       continue;
-    if (split)
-      item.source_hash = await sourceHash(
-        hash + "/" + (item.reference || rawBody),
-      );
+    if (split) {
+      // Keep existing hashes except when a package reuses one locator
+      // for different products, such as a flight plus a hotel.
+      const key = item.reference || rawBody;
+      if (!firstKind.has(key)) firstKind.set(key, item.kind);
+      const suffix = firstKind.get(key) === item.kind ? "" : "/" + item.kind;
+      item.source_hash = await sourceHash(hash + "/" + key + suffix);
+    }
     results.push(item);
   }
   return results;
