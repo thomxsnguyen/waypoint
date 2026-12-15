@@ -14,7 +14,12 @@ import {
   kinds,
   type Booking,
 } from "@/lib/gmail";
-import { duringTrip, mergeFlight } from "@/lib/flight-bookings";
+import { duringTrip } from "@/lib/flight-bookings";
+import {
+  type ReviewRow,
+  collectCandidates,
+  ReviewHistory,
+} from "@/lib/booking-review";
 import { GmailError } from "@/lib/gmail-reader";
 import { APIError, json, useAPI, useResource } from "@/lib/api";
 import { dateLabel } from "@/lib/dates";
@@ -27,43 +32,6 @@ import { providerNames } from "@/lib/stay-providers";
 import type { Trip, Organizer } from "@/lib/types";
 import { confirmationText } from "@/lib/confirmation-file";
 import styles from "./confirmation.module.css";
-
-type ReviewRow = Booking & { selected: boolean };
-
-function mergeBooking(rows: ReviewRow[], candidate: Booking) {
-  const i = rows.findIndex((r) => sameBooking(r, candidate));
-  if (i < 0) {
-    rows.push({ ...candidate, selected: false });
-    return;
-  }
-  const row = rows[i];
-  if (
-    row.kind === "Flight" &&
-    (row.details?.segments || candidate.details?.segments)
-  ) {
-    // An itinerary can link a boarding pass (no code) to a return
-    // receipt we saw earlier (same code, different leg).
-    let merged = mergeFlight(row, candidate);
-    let selected = row.selected;
-    for (let j = rows.length - 1; j > i; j--) {
-      if (!sameBooking(merged, rows[j])) continue;
-      selected ||= rows[j].selected;
-      merged = mergeFlight(merged, rows[j]);
-      rows.splice(j, 1);
-    }
-    rows[i] = { ...merged, selected };
-    return;
-  }
-  const preferDate =
-    candidate.date && (!row.date || (row.inferred && !candidate.inferred));
-  rows[i] = {
-    ...row,
-    details: { ...candidate.details, ...row.details },
-    date: preferDate ? candidate.date : row.date,
-    inferred: preferDate ? candidate.inferred : row.inferred,
-    reference: row.reference || candidate.reference,
-  };
-}
 
 export function Bookings({ trip }: { trip: Trip }) {
   const path = `/api/v1/trips/${trip.id}/organizer`;
@@ -303,7 +271,7 @@ export function GmailImport({
   const [paused, setPaused] = useState<{
     key: string;
     cursor: GmailSearch;
-    alreadySaved: Set<string>;
+    history: ReviewHistory;
   }>();
   const [searching, setSearching] = useState(false);
   const [rows, setRows] = useState<ReviewRow[]>([]);
@@ -329,9 +297,11 @@ export function GmailImport({
   );
   const pending = rows.filter(
     (row) =>
+      !!row.before ||
       !organizer?.reservations.some((r) => r.source_hash === row.source_hash),
   );
   const selected = pending.filter((row) => row.selected);
+  const updating = selected.some((row) => row.before);
   const term = keyword.trim().toLowerCase();
   const suggestions =
     staysOnly && term.length >= 2
@@ -349,13 +319,8 @@ export function GmailImport({
       const text = file ? await confirmationText(file) : pasted;
       const candidates = await parseConfirmation(text, file ? "file" : "paste");
       const merged: ReviewRow[] = [];
-      for (const item of candidates) {
-        if (
-          item.change !== "cancelled" &&
-          !organizer.reservations.some((saved) => sameBooking(saved, item))
-        )
-          mergeBooking(merged, item);
-      }
+      const history = new ReviewHistory();
+      collectCandidates(merged, organizer.reservations, candidates, history);
       setRows(merged);
       if (merged.length) {
         setPasted("");
@@ -364,7 +329,7 @@ export function GmailImport({
         );
       } else
         setNotice(
-          candidates.some((c) => c.change !== "cancelled")
+          history.saved.size
             ? "This booking is already saved."
             : "No booking found. Include the confirmation code, itinerary or check-in dates.",
         );
@@ -390,16 +355,18 @@ export function GmailImport({
     const merged: ReviewRow[] = resume ? [...rows] : [];
     if (!resume) setRows([]);
     setPaused(undefined);
-    const alreadySaved = resume?.alreadySaved ?? new Set<string>();
+    const history = resume?.history ?? new ReviewHistory();
     const cursor = resume?.cursor ?? new GmailSearch();
     let checked = cursor.completed.size;
     const summary = (showNew = true) =>
       [
         `${checked} ${checked === 1 ? "email" : "emails"} checked`,
         showNew
-          ? `${merged.length} new ${merged.length === 1 ? "booking" : "bookings"}`
+          ? merged.some((r) => r.before)
+            ? `${merged.length} to review`
+            : `${merged.length} new ${merged.length === 1 ? "booking" : "bookings"}`
           : "",
-        alreadySaved.size ? `${alreadySaved.size} already saved` : "",
+        history.saved.size ? `${history.saved.size} already saved` : "",
       ]
         .filter(Boolean)
         .join(" · ");
@@ -433,17 +400,12 @@ export function GmailImport({
         },
       )) {
         checked = batch.checked;
-        for (const candidate of batch.candidates) {
-          if (candidate.change === "cancelled") continue;
-          const existing = organizer?.reservations.find((saved) =>
-            sameBooking(saved, candidate),
-          );
-          if (existing)
-            alreadySaved.add(
-              existing.id || existing.source_hash || candidate.source_hash!,
-            );
-          else mergeBooking(merged, candidate);
-        }
+        collectCandidates(
+          merged,
+          organizer?.reservations ?? [],
+          batch.candidates,
+          history,
+        );
         if (batch.candidates.length) setRows([...merged]);
         setBusy(`Searching Gmail… ${summary()}`);
       }
@@ -458,7 +420,7 @@ export function GmailImport({
         stopped ||
         (e instanceof GmailError ? e.retryable : e instanceof TypeError);
       if (recoverable && grant.current && grant.current.until > Date.now()) {
-        setPaused({ key: searchKey, cursor, alreadySaved });
+        setPaused({ key: searchKey, cursor, history });
       } else if (!stopped) {
         setConnected(false);
         grant.current = null;
@@ -486,27 +448,41 @@ export function GmailImport({
     setBusy("Saving bookings…");
     onSaving?.(true);
     try {
-      const additions = selected.map(
-        ({
-          name,
-          kind,
-          date,
-          reference,
-          source_hash,
-          source,
-          inferred,
-          details,
-        }) => ({
-          details,
-          source,
-          inferred,
-          name: name.trim(),
-          kind,
-          date,
-          reference: reference.trim(),
-          source_hash,
-        }),
-      );
+      const replacements = new Map<string, Booking>();
+      for (const { before, date, details, status } of selected) {
+        if (!before?.id) continue;
+        const saved = organizer.reservations.find((b) => b.id === before.id);
+        if (JSON.stringify(saved) !== JSON.stringify(before)) {
+          setNotice(
+            "This booking changed during review. Check the latest version and search again.",
+          );
+          return;
+        }
+        replacements.set(before.id, { ...before, date, details, status });
+      }
+      const additions = selected
+        .filter((r) => !r.before)
+        .map(
+          ({
+            name,
+            kind,
+            date,
+            reference,
+            source_hash,
+            source,
+            inferred,
+            details,
+          }) => ({
+            details,
+            source,
+            inferred,
+            name: name.trim(),
+            kind,
+            date,
+            reference: reference.trim(),
+            source_hash,
+          }),
+        );
       for (const booking of additions) {
         if (booking.kind !== "Flight" || booking.details?.segments?.length)
           continue;
@@ -534,7 +510,12 @@ export function GmailImport({
         `/api/v1/trips/${trip.id}/organizer`,
         json("PUT", {
           ...organizer,
-          reservations: [...organizer.reservations, ...additions],
+          reservations: [
+            ...organizer.reservations.map((b) =>
+              b.id && replacements.has(b.id) ? replacements.get(b.id)! : b,
+            ),
+            ...additions,
+          ],
         }),
       );
       onSaved(result);
@@ -543,7 +524,11 @@ export function GmailImport({
       setOpen(false);
       setLocal(false);
       setPasted("");
-      setNotice("Saved to your trip.");
+      setNotice(
+        updating
+          ? "Booking changes saved. Check your itinerary for conflicts."
+          : "Saved to your trip.",
+      );
     } catch (e) {
       if (e instanceof APIError && e.status === 409) reload();
       setNotice((e as Error).message);
@@ -815,12 +800,51 @@ export function GmailImport({
               row.kind === "Flight" ? row.details?.segments : undefined;
             const update = (patch: Partial<typeof row>) =>
               setRows((old) =>
-                old.map((r) =>
-                  r.source_hash === row.source_hash ? { ...r, ...patch } : r,
-                ),
+                old.map((r) => (r === row ? { ...r, ...patch } : r)),
               );
             return (
-              <fieldset key={row.source_hash} disabled={!!busy}>
+              <fieldset
+                key={row.before?.id || row.source_hash}
+                disabled={!!busy}
+              >
+                {row.before && (
+                  <div className={styles.change}>
+                    <strong>
+                      {row.status === "cancelled"
+                        ? "Cancellation notice"
+                        : "Schedule change"}
+                    </strong>
+                    <small>
+                      {row.before.reference} ·{" "}
+                      {row.status === "cancelled"
+                        ? "Marks this whole booking as cancelled in Waypoint. Check for a refund separately. Recorded expenses stay in your budget."
+                        : "Review the new schedule below. Your planned activities won’t move."}
+                    </small>
+                    {!row.status && (
+                      <div>
+                        Previously
+                        {row.before.details?.segments?.length ? (
+                          <FlightSummary
+                            segments={row.before.details.segments}
+                          />
+                        ) : (
+                          <span>
+                            {" "}
+                            ·{" "}
+                            {[
+                              row.before.date,
+                              row.before.details?.arrival_time,
+                              row.before.details?.checkout,
+                              row.before.details?.departure_time,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
                 <label className="gmail-match">
                   <input
                     type="checkbox"
@@ -855,6 +879,22 @@ export function GmailImport({
                     )}
                   </small>
                 </label>
+                {row.details?.passengers?.length && (
+                  <small className={styles.detail}>
+                    {row.details.passengers.join(", ")}
+                  </small>
+                )}
+                {!segments?.length && row.details && (
+                  <small className={styles.detail}>
+                    {[
+                      row.details.arrival_time,
+                      row.details.checkout,
+                      row.details.departure_time,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
+                )}
                 {row.details?.total && (
                   <small className={styles.detail}>
                     Total · {row.details.total}
@@ -871,6 +911,7 @@ export function GmailImport({
                 {!local &&
                   row.kind === "Flight" &&
                   !segments?.length &&
+                  !row.before &&
                   !row.date &&
                   row.reference && (
                     <a
@@ -885,7 +926,7 @@ export function GmailImport({
                       Find ticket in Gmail ↗
                     </a>
                   )}
-                {row.selected && (
+                {row.selected && !row.before && (
                   <details className="booking-edit">
                     <summary>Edit details</summary>
                     <div className="booking-fields">
@@ -973,7 +1014,8 @@ export function GmailImport({
             );
           })}
           <button disabled={!selected.length || !!busy}>
-            Import selected ({selected.length})
+            {updating ? "Apply selected changes" : "Import selected"} (
+            {selected.length})
           </button>
         </form>
       )}

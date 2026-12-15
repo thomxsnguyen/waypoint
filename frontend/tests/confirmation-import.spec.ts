@@ -111,3 +111,135 @@ test("Organizer handles a partial bundled import, the remaining ticket and a Spa
     },
   ]);
 });
+
+const delay = outbound
+  .replace("Your flight itinerary", "Your flight was rescheduled")
+  .replace("15:00", "21:15")
+  .split("Passenger:")[0];
+const cancellation = "Flight cancelled\nConfirmation code: JET812";
+
+test("pasted changes require approval, preserve the original ID and passenger fields, and can be replayed", async ({
+  page,
+}) => {
+  const path = "/trips/" + (await create(page)).id;
+  await login(page, path);
+  await paste(page, outbound);
+  const check = page.getByRole("checkbox");
+  await check.check();
+  await button(page, "Import selected (1)").click();
+  await expect(button(page, "Paste or upload")).toBeVisible();
+  const [saved] = await reservations(page, path);
+  await paste(page, delay);
+  await expect(check).not.toBeChecked();
+  await expect(
+    page.getByText("Schedule change", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("fieldset")).toContainText("15:00");
+  await expect(page.locator("fieldset")).toContainText("21:15");
+  await check.check();
+  await button(page, "Close").click();
+  expect(await reservations(page, path)).toEqual([saved]);
+  await paste(page, delay);
+  await check.check();
+  await button(page, "Apply selected changes (1)").click();
+  await expect(button(page, "Paste or upload")).toBeVisible();
+  const [newTime] = await reservations(page, path);
+  expect(newTime).toEqual({
+    ...saved,
+    details: {
+      ...saved.details,
+      segments: [{ ...saved.details!.segments![0], arrival_time: "21:15" }],
+    },
+  });
+  await paste(page, delay);
+  await expect(page.getByRole("status")).toContainText("already saved");
+  await button(page, "Close").click();
+  await paste(page, cancellation);
+  await expect(page.getByText("Cancellation notice")).toBeVisible();
+  expect(await reservations(page, path)).toEqual([newTime]);
+  await check.check();
+  await button(page, "Apply selected changes (1)").click();
+  await expect(button(page, "Paste or upload")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".booking-row")).toContainText("Cancelled");
+  expect(await reservations(page, path)).toEqual([
+    { ...newTime, status: "cancelled" },
+  ]);
+  await paste(page, outbound);
+  await expect(page.getByRole("status")).toContainText("already saved");
+  await expect(check).toHaveCount(0);
+});
+
+test("Gmail detects a reschedule and a cancellation while filtering unmatched notices and old receipts", async ({
+  page,
+}) => {
+  const path = "/trips/" + (await create(page)).id;
+  const messages = [
+    delay,
+    outbound,
+    cancellation.replace("JET812", "CANCEL1"),
+    outbound.replace("JET812", "CANCEL1"),
+  ];
+  const queries: string[] = [];
+  await page.route("https://accounts.google.com/gsi/client**", (r) =>
+    r.fulfill({
+      contentType: "application/javascript",
+      body: `window.google=window.google||{};google.accounts={oauth2:{initTokenClient:o=>({requestAccessToken(){o.callback({access_token:"test",expires_in:3600})}})}}`,
+    }),
+  );
+  await page.route("https://gmail.googleapis.com/**", (r) => {
+    const url = new URL(r.request().url());
+    const id = url.pathname.split("/").pop()!;
+    if (id === "messages") {
+      queries.push(url.searchParams.get("q")!);
+      const ids = messages.map((_, i) => ({ id: String(i) }));
+      if (messages.length === 5) ids.unshift(ids.pop()!);
+      return r.fulfill({ json: { messages: ids } });
+    }
+    const [subject, ...body] = messages[Number(id)].split("\n");
+    return r.fulfill({
+      json: {
+        id,
+        payload: {
+          headers: [{ name: "Subject", value: subject }],
+          mimeType: "text/plain",
+          body: { data: Buffer.from(body.join("\n")).toString("base64url") },
+        },
+      },
+    });
+  });
+  await login(page, path);
+  await paste(page, outbound);
+  const check = page.getByRole("checkbox");
+  await check.check();
+  await button(page, "Import selected (1)").click();
+  await expect(button(page, "Import from Gmail")).toBeVisible();
+  const [saved] = await reservations(page, path);
+  await button(page, "Import from Gmail").click();
+  await button(page, "Connect Gmail").click();
+  await expect(page.getByRole("status")).toContainText("4 emails checked");
+  await expect(check).toHaveCount(1);
+  await expect(
+    page.getByText("Schedule change", { exact: true }),
+  ).toBeVisible();
+  expect(await reservations(page, path)).toEqual([saved]);
+  await check.check();
+  await button(page, "Apply selected changes (1)").click();
+  await expect(button(page, "Import from Gmail")).toBeVisible();
+  const [newTime] = await reservations(page, path);
+  expect(newTime.details!.segments![0].arrival_time).toBe("21:15");
+  messages.push(cancellation);
+  await button(page, "Import from Gmail").click();
+  await expect(page.getByRole("status")).toContainText("5 emails checked");
+  expect(queries[0]).toContain("subject:cancelled");
+  expect(queries[0]).not.toContain("-subject:cancel");
+  await expect(page.getByText("Cancellation notice")).toBeVisible();
+  await expect(check).not.toBeChecked();
+  expect(await reservations(page, path)).toEqual([newTime]);
+  await check.check();
+  await button(page, "Apply selected changes (1)").click();
+  await expect(button(page, "Import from Gmail")).toBeVisible();
+  expect(await reservations(page, path)).toEqual([
+    { ...newTime, status: "cancelled" },
+  ]);
+});
