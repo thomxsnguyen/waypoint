@@ -121,3 +121,42 @@ func TestOrganizerUnicodeBoundaries(t *testing.T) {
 		*field = name
 	}
 }
+
+func TestLinkedBookingChargesAndPassengers(t *testing.T) {
+	makeTrip := func() Organizer {
+		return Organizer{Expenses: []Expense{{Name: "Stay", Category: "Lodging", Cents: 9999, Travelers: []string{"A", "B"}, ReservationID: "1"}},
+			Packing: []PackingItem{}, Destinations: []string{},
+			Reservations: []Reservation{{ID: "1", Name: "Stay", Kind: "Hotel", SourceHash: strings.Repeat("b", 64), Source: "paste"}},
+		}
+	}
+	if err := makeTrip().Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []func(*Organizer){
+		func(o *Organizer) { o.Expenses = append(o.Expenses, o.Expenses[0]) },
+		func(o *Organizer) { o.Expenses[0].ReservationID = "other" },
+		func(o *Organizer) { o.Expenses[0].Travelers = []string{"Jane", " jane "} },
+		func(o *Organizer) { o.Expenses[0].Travelers = []string{"A\nB"} },
+		func(o *Organizer) { o.Reservations[0].Status = "unknown" },
+		func(o *Organizer) { o.Reservations[0].Source = "other" },
+	} {
+		o := makeTrip()
+		bad(&o)
+		if o.Validate() == nil {
+			t.Error("accepted invalid organizer")
+		}
+	}
+	leg := FlightSegment{Origin: "HND", Destination: "SFO", DepartureOffset: "+09:00", ArrivalOffset: "-07:00", Passengers: []string{"Noël Smith", "李"}}
+	if err := leg.validate(); err != nil {
+		t.Fatal(err)
+	}
+	leg.ArrivalOffset = "+23:61"
+	if leg.validate() == nil {
+		t.Fatal("invalid offset")
+	}
+	leg.ArrivalOffset = "Z"
+	leg.Passengers = []string{strings.Repeat("x", 121)}
+	if leg.validate() == nil {
+		t.Fatal("oversize passenger")
+	}
+}

@@ -69,18 +69,30 @@ export type FlightSegment = {
   arrival_time?: string;
   cabin?: string;
   seat?: string;
+  passengers?: string[];
+  departure_offset?: string;
+  arrival_offset?: string;
 };
 
 export type Organizer = {
   revision: number;
   budget: number;
-  expenses: { name: string; category: string; cents: number }[];
+  expenses: {
+    name: string;
+    category: string;
+    cents: number;
+    reservation_id?: string;
+    travelers?: string[];
+  }[];
   reservations: {
     id?: string;
     inferred?: boolean;
     source_hash?: string;
+    source?: "paste" | "file";
+    status?: "cancelled";
     details?: {
       segments?: FlightSegment[];
+      passengers?: string[];
       provider?: string;
       checkout?: string;
       arrival_time?: string;

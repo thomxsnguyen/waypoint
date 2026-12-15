@@ -11,11 +11,14 @@ const MaxMoneyCents = 99999999999
 const MaxOrganizerBytes = 2 << 20
 
 type Expense struct {
-	Name     string `json:"name"`
-	Category string `json:"category"`
-	Cents    int64  `json:"cents"`
+	ReservationID string   `json:"reservation_id,omitempty"`
+	Travelers     []string `json:"travelers,omitempty"`
+	Name          string   `json:"name"`
+	Category      string   `json:"category"`
+	Cents         int64    `json:"cents"`
 }
 type BookingDetails struct {
+	Passengers    []string        `json:"passengers,omitempty"`
 	Segments      []FlightSegment `json:"segments,omitempty"`
 	Provider      string          `json:"provider,omitempty"`
 	Checkout      string          `json:"checkout,omitempty"`
@@ -27,6 +30,8 @@ type BookingDetails struct {
 	URL           string          `json:"url,omitempty"`
 }
 type Reservation struct {
+	Source     string          `json:"source,omitempty"`
+	Status     string          `json:"status,omitempty"`
 	Details    *BookingDetails `json:"details,omitempty"`
 	ID         string          `json:"id,omitempty"`
 	Inferred   bool            `json:"inferred,omitempty"`
@@ -54,13 +59,30 @@ func (o Organizer) Validate() error {
 	if o.Revision < 0 || o.Budget < 0 || o.Budget > MaxMoneyCents || o.Expenses == nil || o.Reservations == nil || o.Packing == nil || o.Destinations == nil {
 		return Invalid("Provide a valid budget and organizer lists.")
 	}
+	links := map[string]bool{}
 	for _, e := range o.Expenses {
+		if !validNames(e.Travelers, 80, true) {
+			return Invalid("Use up to 50 distinct traveler names.")
+		}
+		if e.ReservationID != "" {
+			if links[e.ReservationID] {
+				return Invalid("This booking is already recorded as an expense.")
+			}
+			links[e.ReservationID] = true
+		}
 		if !label(e.Name) || !label(e.Category) || e.Cents <= 0 || e.Cents > MaxMoneyCents {
 			return Invalid("Each expense needs a name, category and positive amount.")
 		}
 	}
 	imports := map[string]bool{}
 	for _, r := range o.Reservations {
+		delete(links, r.ID)
+		if r.Status != "" && r.Status != "cancelled" {
+			return Invalid("Check the reservation status.")
+		}
+		if r.Source != "" && (r.SourceHash == "" || r.Source != "paste" && r.Source != "file") {
+			return Invalid("Check the reservation source.")
+		}
 		if r.SourceHash != "" {
 			if len(r.SourceHash) != 64 || imports[r.SourceHash] {
 				return Invalid("Check for duplicate booking imports.")
@@ -73,6 +95,9 @@ func (o Organizer) Validate() error {
 			return Invalid("Check the reservation name, type, date and reference.")
 		}
 		if d := r.Details; d != nil {
+			if !validNames(d.Passengers, 120, false) || len(d.Passengers) > 0 && r.Kind != "Flight" {
+				return Invalid("Check the flight passengers.")
+			}
 			if len(d.Segments) > 24 || (len(d.Segments) > 0 && r.Kind != "Flight") {
 				return Invalid("Only flight bookings can have segments, up to 24 per booking.")
 			}
@@ -98,6 +123,9 @@ func (o Organizer) Validate() error {
 		default:
 			return Invalid("Check the reservation name, type, date and reference.")
 		}
+	}
+	if len(links) > 0 {
+		return Invalid("Link each expense to a booking in this trip.")
 	}
 	for _, p := range o.Packing {
 		if !label(p.Name) {
