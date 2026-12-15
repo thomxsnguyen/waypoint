@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./fixtures/test";
-import { create, login, read } from "./fixtures/traveler";
+import { create, login, read, tokyo } from "./fixtures/traveler";
 import { bundled, spanish } from "./audit-providers.fixtures";
 import type { Organizer } from "../lib/types";
 
@@ -242,4 +242,41 @@ test("Gmail detects a reschedule and a cancellation while filtering unmatched no
   expect(await reservations(page, path)).toEqual([
     { ...newTime, status: "cancelled" },
   ]);
+});
+
+test("suggest the matching airport trip but only redirect a save after an explicit choice", async ({
+  page,
+}) => {
+  const osaka = await create(page, {
+    ...tokyo,
+    name: "Osaka break",
+    destination: "Osaka",
+  });
+  const right = await create(page, { ...tokyo, name: "Tokyo holiday" });
+  const here = "/trips/" + osaka.id;
+  const there = "/trips/" + right.id;
+  await login(page, here);
+  await paste(page, outbound);
+  await expect(page.getByText(/Suggested trip · Tokyo holiday/)).toBeVisible();
+  await expect(page.getByText("Saving to Osaka break")).toBeVisible();
+  const check = page.getByRole("checkbox");
+  await check.check();
+  expect(await reservations(page, here)).toEqual([]);
+  expect(await reservations(page, there)).toEqual([]);
+  await button(page, "Save to Tokyo holiday").click();
+  await expect(page.getByRole("status")).toContainText(
+    "Saved to Tokyo holiday.",
+  );
+  await expect(
+    page.getByRole("link", { name: /Review booking costs/ }),
+  ).toHaveAttribute("href", there + "/organizer#reservations-heading");
+  expect(await reservations(page, here)).toEqual([]);
+  const saved = await reservations(page, there);
+  expect(saved).toMatchObject([{ reference: "JET812" }]);
+  await paste(page, outbound);
+  await check.check();
+  await button(page, "Save to Tokyo holiday").click();
+  await expect(page.getByRole("status")).toContainText("already saved");
+  expect(await reservations(page, there)).toEqual(saved);
+  expect(await reservations(page, here)).toEqual([]);
 });

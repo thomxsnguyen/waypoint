@@ -32,6 +32,7 @@ import { providerNames } from "@/lib/stay-providers";
 import type { Trip, Organizer } from "@/lib/types";
 import { confirmationText } from "@/lib/confirmation-file";
 import styles from "./confirmation.module.css";
+import { indexTrip, suggestTrip, type TripMatch } from "@/lib/booking-trip";
 
 export function Bookings({ trip }: { trip: Trip }) {
   const path = `/api/v1/trips/${trip.id}/organizer`;
@@ -274,6 +275,8 @@ export function GmailImport({
     history: ReviewHistory;
   }>();
   const [searching, setSearching] = useState(false);
+  const [tripIndex, setTripIndex] = useState<TripMatch[]>([]);
+  const [costTrip, setCostTrip] = useState<Trip>();
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const grant = useRef<{
     token: string;
@@ -302,6 +305,38 @@ export function GmailImport({
   );
   const selected = pending.filter((row) => row.selected);
   const updating = selected.some((row) => row.before);
+  const reviewing = pending.length > 0 && !searching;
+  useEffect(() => {
+    if (!reviewing) return;
+    const abort = new AbortController();
+    async function load() {
+      const index: TripMatch[] = [];
+      for (let offset = 0; ; offset += 50) {
+        const page = await api<Trip[]>("/api/v1/trips?offset=" + offset, {
+          signal: abort.signal,
+        });
+        const own = page.filter((t) => t.role === "owner");
+        index.push(
+          ...(await Promise.all(
+            own.map((t) =>
+              indexTrip(t, t.id === trip.id ? organizer?.destinations : []),
+            ),
+          )),
+        );
+        if (page.length < 50) break;
+      }
+      if (!abort.signal.aborted) setTripIndex(index);
+    }
+    // Trip suggestions are optional. Never block review on a failed lookup.
+    void load().catch(() => {
+      if (!abort.signal.aborted) setTripIndex([]);
+    });
+    return () => abort.abort();
+  }, [reviewing, api, trip.id, organizer?.destinations]);
+  const alternate =
+    !updating && selected.length === 1
+      ? suggestTrip(selected[0], tripIndex)
+      : undefined;
   const term = keyword.trim().toLowerCase();
   const suggestions =
     staysOnly && term.length >= 2
@@ -443,8 +478,10 @@ export function GmailImport({
     }
   }
 
-  async function save() {
-    if (!organizer || !selected.length) return;
+  async function save(destination = trip) {
+    if (!organizer || !selected.length || busy) return;
+    const elsewhere = destination.id !== trip.id;
+    if (elsewhere && (updating || destination.id !== alternate?.id)) return;
     setBusy("Saving bookings…");
     onSaving?.(true);
     try {
@@ -494,10 +531,12 @@ export function GmailImport({
         if (booking.details?.checkout === booking.date)
           booking.details = { ...booking.details, checkout: undefined };
       }
+      const path = `/api/v1/trips/${destination.id}/organizer`;
+      const target = elsewhere ? await api<Organizer>(path) : organizer;
       if (
         additions.some((booking, i) =>
-          [...organizer.reservations, ...additions.slice(0, i)].some(
-            (existing) => sameBooking(existing, booking),
+          [...target.reservations, ...additions.slice(0, i)].some((existing) =>
+            sameBooking(existing, booking),
           ),
         )
       ) {
@@ -507,30 +546,38 @@ export function GmailImport({
         return;
       }
       const result = await api<Organizer>(
-        `/api/v1/trips/${trip.id}/organizer`,
+        path,
         json("PUT", {
-          ...organizer,
+          ...target,
           reservations: [
-            ...organizer.reservations.map((b) =>
+            ...target.reservations.map((b) =>
               b.id && replacements.has(b.id) ? replacements.get(b.id)! : b,
             ),
             ...additions,
           ],
         }),
       );
-      onSaved(result);
+      if (!elsewhere) onSaved(result);
+      setCostTrip(
+        additions.some((item) => item.details?.total) ? destination : undefined,
+      );
       setPaused(undefined);
-      setRows([]);
-      setOpen(false);
-      setLocal(false);
+      const remaining = elsewhere
+        ? pending.filter((row) => row !== selected[0])
+        : [];
+      setRows(remaining);
+      setOpen(!!remaining.length);
+      if (!remaining.length) setLocal(false);
       setPasted("");
       setNotice(
-        updating
-          ? "Booking changes saved. Check your itinerary for conflicts."
-          : "Saved to your trip.",
+        elsewhere
+          ? "Saved to " + destination.name + "."
+          : updating
+            ? "Booking changes saved. Check your itinerary for conflicts."
+            : "Saved to your trip.",
       );
     } catch (e) {
-      if (e instanceof APIError && e.status === 409) reload();
+      if (!elsewhere && e instanceof APIError && e.status === 409) reload();
       setNotice((e as Error).message);
     } finally {
       onSaving?.(false);
@@ -788,6 +835,11 @@ export function GmailImport({
       {(busy || notice || error) && (
         <p role="status">{busy || notice || error}</p>
       )}
+      {!open && notice && costTrip && children && (
+        <Link href={`/trips/${costTrip.id}/organizer#reservations-heading`}>
+          Review booking costs in Organizer →
+        </Link>
+      )}
       {pending.length > 0 && (
         <form
           onSubmit={(e) => {
@@ -796,6 +848,9 @@ export function GmailImport({
           }}
         >
           {pending.map((row) => {
+            const suggestion = row.before
+              ? undefined
+              : suggestTrip(row, tripIndex);
             const segments =
               row.kind === "Flight" ? row.details?.segments : undefined;
             const update = (patch: Partial<typeof row>) =>
@@ -879,6 +934,12 @@ export function GmailImport({
                     )}
                   </small>
                 </label>
+                {suggestion && suggestion.id !== trip.id && (
+                  <small className={styles.detail}>
+                    Suggested trip · <strong>{suggestion.name}</strong> ·{" "}
+                    {dateLabel(suggestion.start_date)}
+                  </small>
+                )}
                 {row.details?.passengers?.length && (
                   <small className={styles.detail}>
                     {row.details.passengers.join(", ")}
@@ -1013,10 +1074,25 @@ export function GmailImport({
               </fieldset>
             );
           })}
-          <button disabled={!selected.length || !!busy}>
-            {updating ? "Apply selected changes" : "Import selected"} (
-            {selected.length})
-          </button>
+          <p>
+            Saving to <strong>{trip.name}</strong>
+          </p>
+          <div className={styles.actions}>
+            <button disabled={!selected.length || !!busy}>
+              {updating ? "Apply selected changes" : "Import selected"} (
+              {selected.length})
+            </button>
+            {alternate && alternate.id !== trip.id && (
+              <button
+                type="button"
+                className="secondary"
+                disabled={!!busy}
+                onClick={() => void save(alternate)}
+              >
+                Save to {alternate.name}
+              </button>
+            )}
+          </div>
         </form>
       )}
       {!open && children}
