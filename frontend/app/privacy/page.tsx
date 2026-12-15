@@ -11,6 +11,14 @@ export default function Privacy() {
         plans. New trips are private.
       </p>
       <p>
+        When you import a booking, your browser reads the pasted text, file or
+        matching Gmail messages. The original documents and inbox access token
+        stay in your browser. Waypoint saves the booking fields you approve,
+        which can include passenger names, confirmation codes, dates, addresses
+        and costs, plus a hash to recognize repeat imports. Names you enter to
+        split an expense stay in the trip owner’s private Organizer.
+      </p>
+      <p>
         If you share a trip, the first other signed-in account to accept each
         invitation can see the trip name, destination, dates, itinerary, saved
         places and their notes. Editors can also change the itinerary and add
