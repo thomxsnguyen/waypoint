@@ -394,19 +394,24 @@ test.describe("synthetic Gmail timings", () => {
       ["Travel newsletter", "Unrelated offers"],
     ];
     let unavailable = true;
+    const identityAttempts: boolean[] = [];
     let lists = 0,
       reads = 0,
       writes = 0;
     page.on("request", (r) => {
       if (r.url() === base + path && r.method() === "PUT") writes++;
     });
-    await page.route("https://accounts.google.com/gsi/client", (route) =>
-      unavailable
-        ? route.abort()
-        : route.fulfill({
-            contentType: "application/javascript",
-            body: 'window.google=window.google||{};window.google.accounts={oauth2:{initTokenClient(o){return {requestAccessToken(){o.callback({access_token:"fixture",expires_in:3600})}}}}};',
-          }),
+    await page.route(
+      /^https:\/\/accounts\.google\.com\/gsi\/client(?:\?retry=\d+)?$/,
+      (route) => {
+        identityAttempts.push(!unavailable);
+        return unavailable
+          ? route.abort()
+          : route.fulfill({
+              contentType: "application/javascript",
+              body: 'window.google=window.google||{};window.google.accounts={oauth2:{initTokenClient(o){return {requestAccessToken(){o.callback({access_token:"fixture",expires_in:3600})}}}}};',
+            });
+      },
     );
     await page.route("https://gmail.googleapis.com/**", (route) => {
       const id = new URL(route.request().url()).pathname.split("/").pop()!;
@@ -447,6 +452,7 @@ test.describe("synthetic Gmail timings", () => {
     const start = performance.now();
     await open.click();
     await expect(connect).toBeEnabled();
+    expect(identityAttempts).toEqual([false, true]);
     const scan = await time(async () => {
       await connect.click();
       await page
