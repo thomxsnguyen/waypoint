@@ -1,6 +1,11 @@
 import { airportCodes } from "./airport-search";
 import { flightTitle, sharesFlight } from "./flight-bookings";
-import { dates, extractFlight, times } from "./flight-details";
+import {
+  dates,
+  extractFlight,
+  times,
+  listedPassengers,
+} from "./flight-details";
 import {
   airlineDomains,
   airlineQuery,
@@ -771,6 +776,9 @@ async function parseBooking(
     name.slice(0, 120);
   if (kind === "Flight") {
     const from = header(msg, "from");
+    const passengers = listedPassengers(rawBody);
+    if (passengers && !segments.length) details.passengers = passengers;
+    for (const leg of segments) leg.passengers ??= passengers;
     const agency =
       itinerary?.provider ?? airlineSender(from) ?? staySender(from)?.name;
     if (agency) details.provider = agency;
@@ -789,6 +797,7 @@ async function parseBooking(
       source_hash,
       details: {
         ...(details.provider && { provider: details.provider }),
+        total: flight.total ?? details.total,
         segments: segments.length ? segments : undefined,
       },
     };

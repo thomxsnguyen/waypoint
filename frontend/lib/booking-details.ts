@@ -102,6 +102,10 @@ export function extractDetails(
   const details: Details = {};
   const url = links.map(officialBooking).find(Boolean);
   if (url) details.url = url;
+  const total = body.match(
+    /\b(?:total(?: paid| price| amount| cost)?|grand total|amount paid)\s*:?\s*((?:USD|EUR|GBP|CAD|AUD|JPY|[$€£¥])\s*\d(?:[\d,.]*\d)?(?:\s*(?:USD|EUR|GBP|CAD|AUD|JPY))?|\d(?:[\d,.]*\d)?\s*(?:USD|EUR|GBP|CAD|AUD|JPY|[$€£¥]))/i,
+  )?.[1];
+  if (total && total.length <= 80) details.total = total;
   if (!stay) return details;
   const time = (label: string) =>
     body.match(
@@ -129,9 +133,5 @@ export function extractDetails(
     !/@|password|access code|PIN\b/i.test(address)
   )
     details.address = address;
-  const total = body.match(
-    /\b(?:total paid|total price|grand total|total amount|amount paid)\s*:?\s*((?:USD|EUR|GBP|CAD|AUD|JPY|[$€£¥])\s*[\d,.]+(?:\s*(?:USD|EUR|GBP|CAD|AUD|JPY))?)/i,
-  )?.[1];
-  if (total) details.total = total;
   return details;
 }

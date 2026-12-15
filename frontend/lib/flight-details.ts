@@ -5,6 +5,8 @@ type Flight = {
   segments: FlightSegment[];
   reference?: string;
   excluded?: boolean;
+  cancelled?: boolean;
+  total?: string;
 };
 
 function field(value: unknown, max: number) {
@@ -39,11 +41,21 @@ function dateOnly(year: number, month: number, day: number) {
 // the browser's time zone, even when the email includes a UTC offset.
 function localTime(value: unknown) {
   const iso = field(value, 50)?.match(
-    /^(\d{4})-(\d\d)-(\d\d)(?:T((?:[01]\d|2[0-3]):[0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d)?)?$/i,
+    /^(\d{4})-(\d\d)-(\d\d)(?:T((?:[01]\d|2[0-3]):[0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(Z|[+-]\d\d:?\d\d)?)?$/i,
   );
   if (!iso) return {};
   const date = dateOnly(+iso[1], +iso[2] - 1, +iso[3]);
-  return date ? { date, time: iso[4] } : {};
+  const offset = iso[5]?.toUpperCase().replace(/^([+-]\d\d)(\d\d)$/, "$1:$2");
+  return date
+    ? {
+        date,
+        time: iso[4],
+        offset:
+          offset && /^(Z|[+-](?:0\d|1[0-3]):[0-5]\d|[+-]14:00)$/.test(offset)
+            ? offset
+            : undefined,
+      }
+    : {};
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -59,6 +71,27 @@ function array(value: unknown): unknown[] {
 function iata(value: unknown) {
   const code = field(record(value).iataCode ?? value, 3)?.toUpperCase();
   if (code && /^[A-Z]{3}$/.test(code)) return code;
+}
+
+function names(values: unknown[]) {
+  const unique = new Set<string>();
+  for (const value of values) {
+    const name = field(record(value).name ?? value, 120);
+    if (name && /^[\p{L}][\p{L}\p{M} '.’/-]+$/u.test(name)) unique.add(name);
+  }
+  if (unique.size && unique.size <= 50) return [...unique];
+}
+
+// A labelled passenger list may cover every leg of a single confirmation.
+// Never parse birthdays, ticket numbers, account details or loose prose.
+export function listedPassengers(text: string) {
+  return names(
+    [
+      ...text.matchAll(
+        /^[ \t]*(?:passengers?|travell?ers?|pasajeros?)(?: names?)?[ \t]*:[ \t]*([^\r\n]+)/gim,
+      ),
+    ].flatMap((m) => m[1].split(/[,;&]/)),
+  );
 }
 
 function fromSchema(
@@ -89,17 +122,20 @@ function fromSchema(
         : number,
     departure_date: departure.date,
     departure_time: departure.time,
+    departure_offset: departure.offset,
     arrival_date: arrival.date,
     arrival_time: arrival.time,
+    arrival_offset: arrival.offset,
+    passengers: names(array(reservation.underName ?? reservation.passenger)),
     cabin: field(record(cabin).name ?? cabin, 80),
     seat: field(reservation.airplaneSeat ?? reservation.seatNumber, 32),
   };
 }
 
-function structuredFlight(scripts: string[]): Flight | undefined {
-  const segments: FlightSegment[] = [];
-  let reference;
-  let excluded = false;
+// Multiple passengers can have separate schema records for the same leg.
+// Different confirmation codes must never share fields.
+export function structuredGroups(scripts: string[]) {
+  const groups = new Map<string, Record<string, unknown>[]>();
   for (const script of scripts) {
     let json: unknown;
     try {
@@ -116,24 +152,54 @@ function structuredFlight(scripts: string[]): Flight | undefined {
         )
       )
         continue;
+      const code =
+        referenceCode(
+          reservation.reservationNumber ?? reservation.bookingReference,
+        ) ?? "";
+      if (!groups.has(code)) groups.set(code, []);
+      groups.get(code)!.push(reservation);
+    }
+  }
+  return groups;
+}
+
+function structuredFlight(scripts: string[]): Flight | undefined {
+  const groups = structuredGroups(scripts);
+  if (groups.size > 1) return { segments: [] };
+  for (const [code, records] of groups) {
+    const reference = code || undefined;
+    const segments: FlightSegment[] = [];
+    const totals = new Set<string>();
+    for (const reservation of records) {
       const status = field(reservation.reservationStatus, 120);
-      if (status && !/(?:^|\/)(?:Reservation)?Confirmed$/i.test(status)) {
-        excluded = true;
-        continue;
-      }
-      const code = referenceCode(
-        reservation.reservationNumber ?? reservation.bookingReference,
-      );
-      if (code && reference && code !== reference) return { segments: [] };
-      reference ??= code;
+      if (status && !/(?:^|\/)(?:Reservation)?Confirmed$/i.test(status))
+        return {
+          segments: [],
+          reference,
+          excluded: true,
+          cancelled: /(?:^|\/)(?:Reservation)?Cancelled$/i.test(status),
+        };
+      const currency = field(reservation.priceCurrency, 3);
+      const amount = field(reservation.totalPrice, 32);
+      if (
+        currency &&
+        /^[A-Z]{3}$/.test(currency) &&
+        amount &&
+        /^\d+(?:\.\d{1,2})?$/.test(amount)
+      )
+        totals.add(currency + " " + amount);
       for (const value of array(reservation.reservationFor)) {
         const segment = fromSchema(record(value), reservation);
         if (segment) segments.push(segment);
       }
     }
+    if (segments.length)
+      return {
+        segments,
+        reference,
+        total: totals.size === 1 ? [...totals][0] : undefined,
+      };
   }
-  if (segments.length) return { segments, reference };
-  if (excluded) return { segments: [], excluded };
 }
 
 export function dates(text: string) {
@@ -327,8 +393,14 @@ export function extractFlight(text: string, jsonLD: string[] = []): Flight {
       segment.departure_date,
       segment.departure_time,
     ].join("/");
-    if (!legs.has(key)) legs.set(key, segment);
+    const prior = legs.get(key);
+    if (!prior) legs.set(key, segment);
+    else if (segment.passengers)
+      prior.passengers = names([
+        ...(prior.passengers ?? []),
+        ...segment.passengers,
+      ]);
     if (legs.size > 24) return { segments: [] };
   }
-  return { segments: [...legs.values()], reference };
+  return { segments: [...legs.values()], reference, total: flight.total };
 }

@@ -74,10 +74,29 @@ export function mergeFlight(primary: Booking, extra: Booking): Booking {
       if (matches.length === 1) index = segments.indexOf(matches[0]);
     }
     if (index >= 0) {
-      const current = { ...leg };
-      for (const [key, value] of Object.entries(segments[index])) {
-        if (value) current[key as keyof FlightSegment] = value;
+      const existing = segments[index];
+      const current = {
+        ...leg,
+        ...Object.fromEntries(
+          Object.entries(existing).filter(([, value]) => value),
+        ),
+      };
+      for (const [date, time, offset] of [
+        ["arrival_date", "arrival_time", "arrival_offset"],
+        ["departure_date", "departure_time", "departure_offset"],
+      ] as const) {
+        // A manual change may have cleared the original offset intentionally.
+        if (
+          (existing[date] && existing[date] !== leg[date]) ||
+          (existing[time] && existing[time] !== leg[time])
+        ) {
+          current[offset] = existing[offset];
+        }
       }
+      if (leg.passengers?.length && existing.passengers?.length)
+        current.passengers = [
+          ...new Set([...existing.passengers, ...leg.passengers]),
+        ];
       segments[index] = current;
     } else {
       // Preserve the original order within a confirmation, even across

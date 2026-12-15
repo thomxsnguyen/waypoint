@@ -578,7 +578,7 @@ test("codeshare import groups passenger tickets and keeps separate confirmations
     const marketed = item.reservationFor[0];
     return {
       ...item,
-      underName: { name: "Private Test Passenger" },
+      underName: { name: seat === "11B" ? "Ari Miller" : "Casey Adams" },
       ticketNumber: ticket,
       priceCurrency: "USD",
       totalPrice: 999,
@@ -611,10 +611,13 @@ test("codeshare import groups passenger tickets and keeps separate confirmations
   expect(saved.map((r) => r.reference).sort()).toEqual(["ONE001", "TWO002"]);
   for (const row of saved) {
     await verifyDetails(page, path, row, [matrix[0]]);
-    // No passenger/ticket associations or operating carrier field in the model.
-    expect(JSON.stringify(row)).not.toMatch(
-      /Private Test Passenger|TEST000|BAGGAGE_VALUE/,
+    expect(row.details?.segments?.[0].passengers).toEqual(
+      row.reference === "ONE001"
+        ? ["Casey Adams", "Ari Miller"]
+        : ["Casey Adams"],
     );
+    expect(row.details?.total).toBe("USD 999");
+    expect(JSON.stringify(row)).not.toMatch(/TEST000|BAGGAGE_VALUE/);
     await expect(page.getByRole("article")).toContainText(
       "United Airlines · UA911",
     );
