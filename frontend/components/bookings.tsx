@@ -243,6 +243,9 @@ function placeList(places: string[]) {
   return new Intl.ListFormat("en", { type: "disjunction" }).format(names);
 }
 
+const identityClient = "https://accounts.google.com/gsi/client";
+const identityFailure = "waypoint:gsi-load-failed";
+
 export function GmailImport({
   trip,
   organizer,
@@ -266,6 +269,7 @@ export function GmailImport({
   const [open, setOpen] = useState(false);
   const [connected, setConnected] = useState(false);
   const [ready, setReady] = useState(false);
+  const [script, setScript] = useState(identityClient);
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
   const [keyword, setKeyword] = useState("");
@@ -496,6 +500,16 @@ export function GmailImport({
               void search();
               return;
             }
+            // WebKit can reuse a failed script load even after a reload.
+            // Only change the URL on an explicit retry after a failure.
+            if (!open && !ready) {
+              try {
+                if (sessionStorage.getItem(identityFailure))
+                  setScript(identityClient + "?retry=" + Date.now());
+              } catch {
+                // Storage may be disabled. The default URL still works.
+              }
+            }
             setOpen(!open);
             setPaused(undefined);
             setRows([]);
@@ -524,13 +538,21 @@ export function GmailImport({
           {clientId ? (
             <>
               <Script
-                src="https://accounts.google.com/gsi/client"
-                onReady={() => setReady(true)}
-                onError={() =>
+                src={script}
+                onReady={() => {
+                  setReady(true);
+                  try {
+                    sessionStorage.removeItem(identityFailure);
+                  } catch {}
+                }}
+                onError={() => {
+                  try {
+                    sessionStorage.setItem(identityFailure, "1");
+                  } catch {}
                   setNotice(
                     "Google sign-in couldn’t load. Refresh to try again.",
-                  )
-                }
+                  );
+                }}
               />
               <p className="gmail-scope">
                 {isBookingCode(term)

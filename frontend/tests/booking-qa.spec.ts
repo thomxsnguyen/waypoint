@@ -692,8 +692,16 @@ test("Gmail D | review survives another tab and ambiguous refresh keeps original
 test("Gmail D | unavailable identity script offers recovery without saving", async ({
   page,
 }) => {
-  await page.route("https://accounts.google.com/gsi/client", (route) =>
-    route.abort(),
+  let attempts = 0;
+  await page.route(
+    /^https:\/\/accounts\.google\.com\/gsi\/client(?:\?retry=\d+)?$/,
+    (route) =>
+      ++attempts === 1
+        ? route.abort()
+        : route.fulfill({
+            contentType: "application/javascript",
+            body: "window.google=window.google||{};window.google.accounts={oauth2:{}};",
+          }),
   );
   await openTrip(page, groupTrip);
   const card = page.getByRole("region", { name: "Your bookings" });
@@ -702,6 +710,11 @@ test("Gmail D | unavailable identity script offers recovery without saving", asy
     "Google sign-in couldn’t load. Refresh to try again.",
   );
   await expect(button(page, "Connect Gmail")).toBeDisabled();
+  await card.getByRole("button", { name: "Close" }).click();
+  await card.getByRole("button", { name: "Import from Gmail" }).click();
+  await expect(button(page, "Connect Gmail")).toBeEnabled();
+  await expect(card.getByText(/Google sign-in couldn’t load/)).toHaveCount(0);
+  expect(attempts).toBe(2);
   await card.getByRole("button", { name: "Close" }).click();
   await expect(card.getByRole("link", { name: /View details/ })).toHaveCount(0);
   await card.getByRole("link", { name: /Manage reservations/ }).click();
