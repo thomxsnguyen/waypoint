@@ -204,7 +204,11 @@ function structuredFlight(scripts: string[]): Flight | undefined {
           segments: [],
           reference,
           excluded: true,
-          cancelled: /(?:^|\/)(?:Reservation)?Cancelled$/i.test(status),
+          cancelled: records.every((item) =>
+            /(?:^|\/)(?:Reservation)?Cancelled$/i.test(
+              field(item.reservationStatus, 120) ?? "",
+            ),
+          ),
         };
       const currency = field(reservation.priceCurrency, 3);
       const amount = field(reservation.totalPrice, 32);

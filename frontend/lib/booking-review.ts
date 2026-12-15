@@ -43,6 +43,15 @@ export class ReviewHistory {
   saved = new Set<string>();
   cancelled = new Set<string>();
   updated = new Set<string>();
+  manual = new Set<string>();
+
+  get advisory() {
+    return this.manual.size
+      ? "A change notice needs review. Check the original itinerary for " +
+          [...this.manual].slice(0, 3).join(", ") +
+          " before editing it in the Organizer."
+      : "";
+  }
 }
 
 function referenceKey(b: Booking) {
@@ -118,10 +127,27 @@ export function collectCandidates(
 ) {
   for (const candidate of batch) {
     const key = referenceKey(candidate);
-    const match = saved.filter((item) => sameBooking(item, candidate));
+    // An explicit notice may change a hotel's arrival date and title. Require
+    // an unambiguous saved code instead of relying on the old travel dates.
+    const byCode = candidate.reference && candidate.change;
+    const match = saved.filter((item) =>
+      byCode ? referenceKey(item) === key : sameBooking(item, candidate),
+    );
     const existing = match[0];
+    if (byCode && history.updated.has(key)) continue;
+    if (
+      byCode &&
+      (match.length > 1 ||
+        (candidate.change === "cancelled" &&
+          (existing?.details?.segments?.length ?? 0) > 1))
+    ) {
+      // One cancelled flight is insufficient evidence to cancel a whole
+      // itinerary. Leave the other legs and the saved booking untouched.
+      history.manual.add(candidate.reference);
+      history.updated.add(key);
+      continue;
+    }
     if (candidate.reference && candidate.change === "cancelled") {
-      if (history.updated.has(key)) continue;
       history.cancelled.add(key);
       for (let i = rows.length - 1; i >= 0; i--) {
         if (!rows[i].before && sameBooking(rows[i], candidate))
@@ -129,7 +155,10 @@ export function collectCandidates(
       }
     } else if (history.cancelled.has(key)) continue;
     if (!existing) {
-      if (candidate.change !== "cancelled") mergeBooking(rows, candidate);
+      if (candidate.change !== "cancelled") {
+        if (byCode) history.updated.add(key);
+        mergeBooking(rows, candidate);
+      }
       continue;
     }
     if (

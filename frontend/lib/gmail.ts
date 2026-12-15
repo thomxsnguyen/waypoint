@@ -515,6 +515,10 @@ async function bookingQuery({
 // Only skip mail we can rule out from its subject alone. A generic subject
 // like "Welcome" can still have real check-in and check-out dates in the body.
 function skipSubject(subject: string) {
+  subject = subject.replace(
+    /\b(?:(?:free|flexible) cancellation|cancellation (?:policy|terms|fees?))\b/gi,
+    "",
+  );
   return (
     !subject ||
     /\b(?:your flight is approaching|your flight departs soon|online check-in now open|important information for your flight|payment successful|track flight status)\b/i.test(
@@ -797,10 +801,17 @@ function parseBooking(
   );
   const cancelled =
     flight.cancelled ||
-    /\b(?:cancell?ed|cancellation(?! (?:policy|terms|fees?)))\b/i.test(name) ||
+    /\b(?:flight|booking|stay|trip|reservation|itinerary)(?: [a-z0-9]{2} ?\d{1,4})? (?:is |was |has been )?cancell?ed\b/i.test(
+      name,
+    ) ||
+    /^(?:re: |fw: |fwd: )?(?:(?:your )?(?:flight|booking|hotel|reservation|trip) )?cancellation(?:$|\s+(?:confirmed|notice|confirmation|of|for)\b|[: –-]+#?\d)/i.test(
+      name,
+    ) ||
+    /^cancell?ed\b/i.test(name) ||
     /(?<!\bif )\b(?:your|this) (?:booking|reservation|stay|flight)(?: [a-z0-9]{2} ?\d{1,4})? (?:is|was|has been) cancell?ed\b/i.test(
       snippet + " " + body,
     );
+  if (flight.excluded && !flight.cancelled) return;
   if (cancelled) {
     const code = flight.reference || reference;
     if (!code) return;
@@ -817,7 +828,6 @@ function parseBooking(
       change: "cancelled",
     };
   }
-  if (flight.excluded) return;
   const change =
     /\b(?:rescheduled|schedule change|(?:flight|itinerary|reservation|booking) (?:has (?:been )?)?(?:changed|updated|update)|(?:updated|revised|changed) (?:flight|booking|itinerary|reservation)|new (?:departure|arrival) time)\b/i.test(
       name + " " + body.slice(0, 200),

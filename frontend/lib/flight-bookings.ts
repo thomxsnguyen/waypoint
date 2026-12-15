@@ -65,9 +65,13 @@ export function mergeFlight(primary: Booking, extra: Booking): Booking {
           !leg.departure_date ||
           s.departure_date === leg.departure_date),
     );
-    // Refresh may encounter the old date after a manual correction. Only
+    // A receipt can predate a reviewed correction or a newer schedule. Only
     // fill gaps when the saved route and flight number identify one leg.
-    if (index < 0 && primary.id && leg.flight_number) {
+    if (
+      index < 0 &&
+      (primary.id || primary.change === "rescheduled") &&
+      leg.flight_number
+    ) {
       const matches = segments.filter(
         (s) => sameRoute(s, leg) && s.flight_number === leg.flight_number,
       );

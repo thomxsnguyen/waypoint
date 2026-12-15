@@ -360,13 +360,19 @@ export function GmailImport({
       if (merged.length) {
         setPasted("");
         setNotice(
-          "Check the details and select the bookings you want to save.",
+          [
+            "Check the details and select the bookings you want to save.",
+            history.advisory,
+          ]
+            .filter(Boolean)
+            .join(" "),
         );
       } else
         setNotice(
-          history.saved.size
-            ? "This booking is already saved."
-            : "No booking found. Include the confirmation code, itinerary or check-in dates.",
+          history.advisory ||
+            (history.saved.size
+              ? "This booking is already saved."
+              : "No booking found. Include the confirmation code, itinerary or check-in dates."),
         );
     } catch (error) {
       setNotice((error as Error).message);
@@ -402,6 +408,7 @@ export function GmailImport({
             : `${merged.length} new ${merged.length === 1 ? "booking" : "bookings"}`
           : "",
         history.saved.size ? `${history.saved.size} already saved` : "",
+        history.advisory,
       ]
         .filter(Boolean)
         .join(" · ");
@@ -1007,6 +1014,7 @@ export function GmailImport({
                                   departure_time: undefined,
                                   checkout: undefined,
                                   segments: undefined,
+                                  passengers: undefined,
                                 },
                               });
                             } else update({ kind });
