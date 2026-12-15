@@ -15,6 +15,8 @@ import (
 )
 
 var explicitPlanWindow = regexp.MustCompile(`(?i)\b((?:1[0-2]|0?[1-9])(?::[0-5][0-9])?\s*(?:am|pm))\s*(?:to|until|through|[-–—])\s*((?:1[0-2]|0?[1-9])(?::[0-5][0-9])?\s*(?:am|pm))\b`)
+var planAroundBookings = regexp.MustCompile(`(?i)\b(?:plan|schedule|organize|organise|build) (?:everything |things )?around (?:my |our |the |existing |confirmed )*(?:bookings?|flights?|reservations?|appointments?)\b`)
+var beforeFlightRequest = regexp.MustCompile(`(?i)^(?:(?:can|could|would) you )?(?:please )?(?:(?:give|show|suggest|find|plan|add|recommend)(?: me| us)? (?:some )?(?:more |other )?(?:things to do|activities|places to visit|stops|sightseeing)|what (?:else )?(?:can|could|should) (?:i|we) do) (?:before|ahead of) (?:my |our |the )?(?:return |outbound )?flight[.?!]*$`)
 var dayPlanRequest = regexp.MustCompile(`(?i)\b(?:plan|build|create|book|schedule|organize|organise)\s+(?:(?:out|me|my|a|an|the|this|full|whole|entire|new|trip|museum|sightseeing)\s+)*(?:day|today|itinerary)\b`)
 
 func planClock(value string) string {
@@ -69,11 +71,14 @@ func (a *API) generateLandingDay(w http.ResponseWriter, r *http.Request) error {
 			return &domain.Error{Status: 429, Code: "RATE_LIMITED", Message: "Planning is busy. Retry in a minute to resume your trip."}
 		}
 		themes := []string{"local highlights and historic landmarks", "neighborhood markets and food", "parks and gardens", "art and architecture", "local culture and museums", "scenic walks", "independent shops and cafes"}
-		message := fmt.Sprintf("Plan day %d of %d in %s on %s, from 9am to 5pm. Focus on %s. Tailor the search to this group: %s", i+1, len(days), trip.Destination, day.Date, themes[i%len(themes)], trip.Description)
+		start, theme := landingDayPreferences(trip.Description, themes[i%len(themes)], i+1)
+		message := fmt.Sprintf("Plan day %d of %d in %s on %s, from %s to 5pm. Focus on %s.", i+1, len(days), trip.Destination, day.Date, start, theme)
 		return a.buildDay(w, r, trip, message, day, days, saveDay, nil)
 	}
 	return domain.NotFound()
 }
+
+type daySpec struct{ Date, Start, End, Search string }
 
 type planMode int
 
@@ -81,6 +86,7 @@ const (
 	previewDay planMode = iota
 	saveDay
 	addVisit
+	beforeFlight
 )
 
 func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip, message string, selected domain.Day, days []domain.Day, mode planMode, history []string) error {
@@ -88,7 +94,7 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 	if window != nil && planClock(window[2]) <= planClock(window[1]) {
 		return domain.Invalid("The finish must be later on the same day. Did you mean 9am–5pm? Edit your message and send it again.")
 	}
-	var spec struct{ Date, Start, End, Search string }
+	var spec daySpec
 	context, _ := json.Marshal(map[string]any{"trip": currentTripContext(trip, selected), "recent_conversation": history, "request": message})
 	raw, err := a.generateText(r.Context(), `Extract a single day plan from this request. Date=YYYY-MM-DD of requested trip day, default selected_date. Start and End are 24-hour HH:MM. Keep explicit AM/PM exactly: 9pm is 21:00; 5pm is 17:00. Default window 09:00 to 17:00. Search is a short place-search phrase describing the traveler's preferred sights and area, default "top attractions". Input: `+string(context), json.RawMessage(`{"type":"object","properties":{"Date":{"type":"string"},"Start":{"type":"string"},"End":{"type":"string"},"Search":{"type":"string"}},"required":["Date","Start","End","Search"],"additionalProperties":false}`))
 	if err != nil {
@@ -101,7 +107,7 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 		spec.Start = planClock(window[1])
 		spec.End = planClock(window[2])
 	}
-	if mode != previewDay || spec.Date == "" {
+	if mode != previewDay || spec.Date == "" || planAroundBookings.MatchString(message) {
 		spec.Date = selected.Date
 	}
 	var day *domain.Day
@@ -114,6 +120,27 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 	if day == nil {
 		return domain.Invalid("Choose a date within this trip.")
 	}
+	return a.scheduleDay(w, r, trip, day, days, mode, spec)
+}
+
+func (a *API) scheduleDay(w http.ResponseWriter, r *http.Request, trip domain.Trip, day *domain.Day, days []domain.Day, mode planMode, spec daySpec) error {
+	schedule, err := a.Store.ReservationSchedule(r.Context(), user(r), day.ID)
+	if err != nil {
+		return err
+	}
+	if mode == beforeFlight {
+		first, last, known := schedule.BeforeFlight()
+		if !known {
+			write(w, 200, map[string]string{"action": "reply", "reply": "I couldn’t verify a departure time on this day. Check the flight in Organizer or select the day you fly out."})
+			return nil
+		}
+		if last-first < 30 {
+			write(w, 200, map[string]string{"action": "reply", "reply": "There isn’t enough time for a visit after checkout or 9 AM while keeping the airport transfer and check-in time free."})
+			return nil
+		}
+		spec.Start = fmt.Sprintf("%02d:%02d", first/60, first%60)
+		spec.End = fmt.Sprintf("%02d:%02d", last/60, last%60)
+	}
 	start, e1 := time.Parse("15:04", spec.Start)
 	end, e2 := time.Parse("15:04", spec.End)
 	if e1 != nil || e2 != nil || !end.After(start) {
@@ -122,7 +149,7 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 	if len(strings.TrimSpace(spec.Search)) < 2 || len(spec.Search) > 200 {
 		return domain.Invalid("Describe the places you would like to visit.")
 	}
-	if err = a.providerBudget(r, 1); err != nil {
+	if err := a.providerBudget(r, 1); err != nil {
 		return err
 	}
 	places, err := a.Places.Search(r.Context(), spec.Search, trip.Destination)
@@ -146,10 +173,7 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 			}
 		}
 	}
-	occupied, err := a.Store.ReservationBlocks(r.Context(), user(r), day.ID)
-	if err != nil {
-		return err
-	}
+	occupied := schedule.Busy
 	hasBookings := slices.Contains(occupied[:], true)
 	for _, act := range day.Activities {
 		used[providerIDs[act.SavedPlaceID]] = true
@@ -176,6 +200,12 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 	}
 	candidates := make([]domain.Place, 0, 8)
 	for _, p := range places {
+		if mode == saveDay && excludedByPreferences(trip.Description, p) {
+			continue
+		}
+		if mode == addVisit && !matchingVenue(spec.Search, p.PrimaryType) {
+			continue
+		}
 		if p.ProviderPlaceID != "" && !used[p.ProviderPlaceID] {
 			candidates = append(candidates, p)
 			used[p.ProviderPlaceID] = true
@@ -185,6 +215,10 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 		}
 	}
 	if len(candidates) == 0 {
+		if mode == addVisit {
+			write(w, 200, map[string]string{"action": "reply", "reply": "I couldn’t verify a new match. Should I search a different neighborhood or type of place?"})
+			return nil
+		}
 		return domain.Invalid("No new places matched. Try another neighborhood or interest.")
 	}
 	first, last := start.Hour()*60+start.Minute(), end.Hour()*60+end.Minute()
@@ -212,7 +246,7 @@ func (a *API) buildDay(w http.ResponseWriter, r *http.Request, trip domain.Trip,
 		w.WriteHeader(204)
 		return nil
 	}
-	approval, previewErr := a.Store.Preview(r.Context(), trip.ID, day.ID, visits, nil)
+	approval, previewErr := a.Store.Preview(r.Context(), trip.ID, *day, store.DayPlan{Visits: visits, BeforeFlight: mode == beforeFlight})
 	if previewErr != nil {
 		return previewErr
 	}

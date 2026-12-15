@@ -95,6 +95,9 @@ func ScheduleForDay(date string, trip Trip, bookings []Reservation) ReservationS
 		to, hasEnd := bookingMinute(day, endDate, end)
 		switch {
 		case r.Kind == "Flight":
+			if hasStart {
+				schedule.departure(from, from-beforeDeparture)
+			}
 			if hasStart && hasEnd && to > from {
 				schedule.travel(c.tripBoundary(from-beforeDeparture, to+AirportTransferMinutes, from, to))
 			} else {
@@ -117,6 +120,9 @@ func ScheduleForDay(date string, trip Trip, bookings []Reservation) ReservationS
 			}
 			if hasEnd {
 				busy.Reserve(to, to)
+				if stay && to >= 0 && to < len(busy) {
+					schedule.checkoutEnd = max(schedule.checkoutEnd, to+TransferMinutes)
+				}
 			}
 		}
 	}

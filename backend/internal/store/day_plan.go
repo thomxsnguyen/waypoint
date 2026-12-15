@@ -57,16 +57,22 @@ func (s *Store) ApplyDayPlan(ctx context.Context, user, day string, visits []Pla
 	return s.ApplyDayChange(ctx, user, day, visits, nil, "", "")
 }
 
-type proposal struct {
-	Day    string
-	Visits []PlannedVisit
-	Remove []domain.Activity
+type DayPlan struct {
+	Visits       []PlannedVisit
+	Remove       []domain.Activity
+	BeforeFlight bool
 }
 
-func (s *Store) Preview(ctx context.Context, trip, day string, visits []PlannedVisit, remove []domain.Activity) (string, error) {
+type proposal struct {
+	Day      string
+	Revision *int64
+	DayPlan
+}
+
+func (s *Store) Preview(ctx context.Context, trip string, day domain.Day, plan DayPlan) (string, error) {
 	var id string
 	err := s.Pool.QueryRow(ctx, `INSERT INTO optimization_approvals(trip_id,expires,payload)
- VALUES($1,now()+interval '30 minutes',$2) RETURNING id`, trip, proposal{day, visits, remove}).Scan(&id)
+ VALUES($1,now()+interval '30 minutes',$2) RETURNING id`, trip, proposal{Day: day.ID, Revision: &day.Revision, DayPlan: plan}).Scan(&id)
 	return id, err
 }
 
@@ -85,8 +91,8 @@ func (s *Store) ApplyDayChange(ctx context.Context, user, day string, visits []P
 	if err != nil {
 		return err
 	}
+	var plan proposal
 	if approval != "" {
-		var plan proposal
 		var replay bool
 		err = tx.QueryRow(ctx, `SELECT payload, coalesce(status='consumed' AND idempotency_key=$3 AND response_status=204,false)
  FROM optimization_approvals WHERE id=$1 AND trip_id=$2 FOR UPDATE`, approval, trip, key).Scan(&plan, &replay)
@@ -98,6 +104,17 @@ func (s *Store) ApplyDayChange(ctx context.Context, user, day string, visits []P
 		}
 		if replay {
 			return nil
+		}
+		// A changed anchor can invalidate a before/after request without
+		// causing an overlap. Older approval payloads lack a day revision.
+		if plan.Revision != nil {
+			var current int64
+			if err = tx.QueryRow(ctx, "SELECT revision FROM itinerary_days WHERE id=$1", day).Scan(&current); err != nil {
+				return mapped(err)
+			}
+			if current != *plan.Revision {
+				return domain.Conflict("The itinerary changed. Ask for a fresh preview before saving.")
+			}
 		}
 		result, err := tx.Exec(ctx, `UPDATE optimization_approvals SET status='consumed', consumed_at=clock_timestamp(), idempotency_key=$2,response_status=204
  WHERE id=$1 AND status='pending' AND expires>clock_timestamp()`, approval, key)
@@ -114,7 +131,7 @@ func (s *Store) ApplyDayChange(ctx context.Context, user, day string, visits []P
 	}
 	// Saving a reservation also writes this trip row. Recheck after obtaining
 	// its lock, without invalidating idempotent replays of committed plans.
-	busy, err := reservationBlocks(ctx, tx, user, day, 0)
+	schedule, err := reservationSchedule(ctx, tx, user, day, 0)
 	if err != nil {
 		return err
 	}
@@ -142,7 +159,14 @@ func (s *Store) ApplyDayChange(ctx context.Context, user, day string, visits []P
 		if e != nil || len(v.Start) != 5 || v.Minutes < 1 || v.Minutes+t.Hour()*60+t.Minute() > 1440 {
 			return domain.Invalid("Invalid visit time.")
 		}
-		if busy.Overlaps(t.Hour()*60+t.Minute(), v.Minutes) {
+		start := t.Hour()*60 + t.Minute()
+		if plan.BeforeFlight {
+			first, last, known := schedule.BeforeFlight()
+			if !known || start < first || start+v.Minutes > last {
+				return domain.Conflict("The time available before your flight changed. Ask for a fresh plan.")
+			}
+		}
+		if schedule.Busy.Overlaps(start, v.Minutes) {
 			return domain.Conflict("A reservation now overlaps this visit or its travel time. Ask for a fresh plan.")
 		}
 		var conflict bool

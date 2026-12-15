@@ -20,6 +20,11 @@ test("destination suggestions preserve the rest of an answer", () => {
     ["New Yrok", "New York"],
     ["Japna", "Japan"],
     ["Las Vgeas", "Las Vegas"],
+    [
+      "Make me a 3 day LA itinerary without a car.",
+      "Make me a 3 day Los Angeles itinerary without a car.",
+    ],
+    ["What to do in Kytoo just plan it", "What to do in Kyoto just plan it"],
     ["Plan a Kytoo trip", "Plan a Kyoto trip"],
     [
       "Plan a three-day Kytoo trip for two",

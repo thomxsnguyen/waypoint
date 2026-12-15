@@ -1,7 +1,7 @@
 # Optional local itinerary assistant. Combine with compose.yaml and compose.routing.yaml.
 services:
   ollama:
-    image: ollama/ollama:0.6.8
+    image: ollama/ollama:${OLLAMA_VERSION:-0.40.22}
     volumes:
       - itinerary_models:/root/.ollama
     healthcheck:
@@ -10,16 +10,16 @@ services:
       timeout: 3s
       retries: 20
   model-init:
-    image: ollama/ollama:0.6.8
+    image: ollama/ollama:${OLLAMA_VERSION:-0.40.22}
     environment:
       OLLAMA_HOST: http://ollama:11434
-    command: ["pull", "qwen2.5:1.5b"]
+    command: ["pull", &local-model "${OLLAMA_MODEL:-qwen2.5:1.5b}"]
     depends_on:
       ollama:
         condition: service_healthy
   api:
     environment:
       OLLAMA_BASE_URL: http://ollama:11434
-      OLLAMA_MODEL: qwen2.5:1.5b
+      OLLAMA_MODEL: *local-model
 volumes:
   itinerary_models:

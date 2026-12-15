@@ -64,6 +64,11 @@
   background: #eff5f0;
   border-color: #94b5a1;
 }
+.options button:first-child:is(:hover, :focus-visible, :active):enabled {
+  background: var(--green);
+  border-color: var(--green);
+  color: white;
+}
 .overview :global(.booking-heading) {
   margin-top: 1rem;
   padding-top: 1rem;

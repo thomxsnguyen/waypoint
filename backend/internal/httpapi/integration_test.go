@@ -301,7 +301,7 @@ func TestApprovalProof(t *testing.T) {
 	c := client{t, handler, "user-a"}
 	trip := decodeData[domain.Trip](t, c.call("POST", "/api/v1/trips", tripBody, 201))
 	day := decodeData[[]domain.Day](t, c.call("GET", "/api/v1/trips/"+trip.ID+"/days", "", 200))[0]
-	id, err := db.Preview(context.Background(), trip.ID, day.ID, []store.PlannedVisit{{ProviderID: "museum", Start: "09:00", Minutes: 60}}, nil)
+	id, err := db.Preview(context.Background(), trip.ID, day, store.DayPlan{Visits: []store.PlannedVisit{{ProviderID: "museum", Start: "09:00", Minutes: 60}}})
 	if err != nil {
 		t.Fatal(err)
 	}

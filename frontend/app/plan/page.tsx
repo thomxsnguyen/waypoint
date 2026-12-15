@@ -13,17 +13,13 @@ import {
   suggestDestination,
 } from "@/lib/destination-spelling";
 import { json, request } from "@/lib/api";
-import {
-  PlannerChoices,
-  travelPreferences,
-  plannedUSD,
-  wantsIdeas,
-} from "./choices";
+import { PlannerChoices, plannedUSD, wantsIdeas } from "./choices";
+import { draftReply, travelPreferences } from "./preferences";
 import { planKey, type PlanBrief } from "@/lib/landing-plan";
 import "../landing.css";
 
 type Brief = PlanBrief & { days: number };
-type Turn = { speaker: "Waypoint" | "You"; text: string };
+type Turn = { speaker: "Waypoint" | "You"; text: string; note?: string };
 const openingQuestion = "Where would you like to go?";
 const openingHint = "A city, a country, or even a rough idea is enough.";
 const greeting = `${openingQuestion} ${openingHint}`;
@@ -149,6 +145,20 @@ export default function Planner() {
     setDraft("");
     setTurns((t) => [...t, { speaker: "You", text: action || message }]);
     try {
+      const nextPreferences = travelPreferences(preferences, message);
+      if (nextPreferences.length > 600) {
+        throw new Error(
+          "Your preferences are full. Shorten them to 600 characters so I can keep this change.",
+        );
+      }
+      const note =
+        !confirmedDestination &&
+        draftReply(message, preferences, brief?.travelers);
+      if (note) {
+        setPreferences(nextPreferences);
+        setTurns((t) => [...t, { speaker: "Waypoint", text: question, note }]);
+        return;
+      }
       const d = new Date();
       const today = [
         d.getFullYear(),
@@ -190,7 +200,7 @@ export default function Planner() {
       setQuestion(result.question);
       setReady(result.ready);
       const b = result.brief;
-      if (message) setPreferences((old) => travelPreferences(old, message));
+      if (message) setPreferences(nextPreferences);
       if (result.question === openingQuestion && !wantsIdeas(message)) {
         setDraft(message);
       }
@@ -259,6 +269,20 @@ export default function Planner() {
     }
   }, [restored, busy, turns, brief, ready, question, draft, preferences]);
   const budgetCents = plannedUSD(preferences);
+  function startOver() {
+    if (!window.confirm("Clear the trip draft and preferences in this tab?"))
+      return;
+    clearLocation();
+    setCorrection(undefined);
+    setTurns([{ speaker: "Waypoint", text: greeting }]);
+    setBrief(null);
+    setQuestion(greeting);
+    setReady(false);
+    setPreferences("");
+    setDraft("");
+    setError("");
+    editor.current?.focus();
+  }
   function plan(bookingsFirst: boolean) {
     try {
       sessionStorage.setItem(
@@ -297,6 +321,9 @@ export default function Planner() {
                   key={correction ? "suggestion" : turns.length}
                   className="travel-message"
                 >
+                  {!correction && turns.at(-1)?.note && (
+                    <p>{turns.at(-1)?.note}</p>
+                  )}
                   {correction ? (
                     <>
                       {correction.choices.length === 1 ? (
@@ -520,6 +547,15 @@ export default function Planner() {
                 </button>
               )}
             </form>
+            {!busy && turns.length > 1 && (
+              <button
+                type="button"
+                className="planner-link"
+                onClick={startOver}
+              >
+                Start over
+              </button>
+            )}
           </>
         )}
       </section>

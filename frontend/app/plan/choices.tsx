@@ -37,57 +37,7 @@ function recommendations(message: string) {
   return ideas.culture;
 }
 
-export function budgetMention(message: string) {
-  const match = message.match(
-    /\b(?:i have|(?:my |our )?budget(?: is| of)?)\s*[:=]?\s*([$€£](?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\b(?![.,]\d)/i,
-  );
-  if (!match || match.index === undefined) return;
-  // Only treat a trip total as an Organizer budget. Don't strip a rate
-  // or currency qualifier while copying an amount out of a sentence.
-  const before =
-    message
-      .slice(0, match.index)
-      .split(/[.!?\n]/)
-      .at(-1) ?? "";
-  const after = message
-    .slice(match.index + match[0].length)
-    .split(/[.!?\n]/)[0];
-  if (
-    /^\s*(?:a |\/\s*)(?:day|night|week|person|traveler|head)\b/i.test(after) ||
-    /\b(?:per|each|daily|nightly|CAD|AUD|NZD|HKD|SGD|MXN)\b/i.test(
-      before + " " + after,
-    )
-  )
-    return;
-  return match[1];
-}
-
-export function plannedUSD(preferences: string) {
-  const mention = budgetMention(preferences);
-  if (!mention?.startsWith("$")) return;
-  const cents = Math.round(Number(mention.slice(1).replaceAll(",", "")) * 100);
-  if (cents > 0 && cents <= 99999999999) return cents;
-}
-
-// Carry explicit interests into the editable preferences without copying the
-// entire chat or stale destinations into future day-planning requests.
-export function travelPreferences(old: string, message: string) {
-  const budget = budgetMention(message);
-  if (budget) {
-    const prior = budgetMention(old);
-    old = prior
-      ? old.replace(prior, budget)
-      : "Trip budget " + budget + (old ? ". " + old : "");
-  }
-  const interest = message
-    .match(
-      /\b(?:i|we)\s+(?:love|enjoy|prefer|like|(?:am|are) interested in|want to (?:eat|see|try|explore))\s+[^.!?\n]+/i,
-    )?.[0]
-    .trim();
-  if (interest && !old.includes(interest))
-    old = (old ? old + "\n" : "") + interest;
-  return old.slice(0, 600);
-}
+export { budgetMention, plannedUSD, travelPreferences } from "./preferences";
 
 export function wantsIdeas(message: string) {
   return /\b(?:where should (?:i|we) go|somewhere|anywhere|undecided|surprise me|idk)\b/i.test(

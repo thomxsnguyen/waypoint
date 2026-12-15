@@ -40,6 +40,18 @@ test("regional qualifiers stay with the chosen destination", () => {
       featuredNames,
     ),
   ).toBe("Paris, Texas");
+  expect(
+    destinationInRequest(
+      "Idk what to do in Paris just plan it.",
+      featuredNames,
+    ),
+  ).toBe("Paris");
+  expect(
+    destinationInRequest(
+      "Things to do in Paris, Texas for a week",
+      featuredNames,
+    ),
+  ).toBe("Paris, Texas");
   expect(destinationInRequest("Paris, TX", featuredNames)).toBe("Paris, TX");
   expect(destinationInRequest("Paris, for 3 days", featuredNames)).toBe(
     "Paris",

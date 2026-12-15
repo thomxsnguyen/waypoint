@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChatHeader, ChatSend } from "./chat-controls";
 import { dateLabel, durationLabel } from "@/lib/dates";
 import { waypointHelp } from "@/lib/waypoint-help";
+import { budgetQuestion } from "@/app/plan/preferences";
 import { APIError, json, useAPI } from "@/lib/api";
 import type { Activity, Day, SavedPlace } from "@/lib/types";
 
@@ -29,7 +30,12 @@ type DayPlan = {
   }[];
 };
 type Preview = { plan: DayPlan; replacements: string[] };
-type Turn = { role: "You" | "Waypoint"; text: string; preview?: Preview };
+type Turn = {
+  role: "You" | "Waypoint";
+  text: string;
+  preview?: Preview;
+  private?: boolean;
+};
 
 function PlanPreview({ plan, replacements }: Preview) {
   return (
@@ -127,9 +133,12 @@ export function TripAssistant({
     }
     setBusy(true);
     setDraft("");
-    setPlan(null);
-    setProposal(null);
-    setTurns((t) => [...t, { role: "You", text: message }]);
+    const recallBudget = budgetQuestion.test(message);
+    if (!recallBudget) {
+      setPlan(null);
+      setProposal(null);
+    }
+    setTurns((t) => [...t, { role: "You", text: message, private: recallBudget }]);
     const names = day.activities.map(
       (a, i) =>
         a.name || places.find((p) => p.id === a.saved_place_id)?.details?.name ||
@@ -137,12 +146,12 @@ export function TripAssistant({
     );
     try {
       const help = waypointHelp(message);
-      if (help) {
+      if (help && !recallBudget) {
         reply(help);
         return;
       }
       const result = await api<
-        Intent | DayPlan | { action: "reply"; reply: string }
+        Intent | DayPlan | { action: "reply"; reply: string; private?: boolean }
       >(
         `/api/v1/trips/${tripId}/days/${day.id}/assistant`,
         json("POST", {
@@ -151,13 +160,16 @@ export function TripAssistant({
           ids: day.activities.map((a) => a.id),
           previous,
           history: turns
-
+            .filter((turn) => !turn.private)
             .slice(-6)
             .map((t) => t.role + ": " + t.text.slice(0, 500)),
         }),
       );
       if (result.action === "reply") {
-        reply(result.reply);
+        setTurns((t) => [
+          ...t,
+          { role: "Waypoint", text: result.reply, private: result.private },
+        ]);
         return;
       }
       if (result.action === "plan") {

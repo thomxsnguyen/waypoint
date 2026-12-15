@@ -84,7 +84,7 @@ export default function Trips() {
         !search &&
         status === "All trips" &&
         offset === 0 ? (
-        <section className="empty panel">
+        <section className="empty">
           <span className="empty-icon" aria-hidden="true">
             ↗
           </span>

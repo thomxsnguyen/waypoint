@@ -39,6 +39,8 @@ func (testAuth) Verify(ctx context.Context, token string) (string, error) {
 
 type testPlaces struct{}
 
+var coffee = domain.Place{Provider: "google", ProviderPlaceID: "tokyo-qa-coffee", Name: "QA Coffee", PrimaryType: "cafe", Address: "Ueno, Tokyo", Location: &domain.Location{Lat: 35.717, Lng: 139.776}, Attributions: []domain.Attribution{}}
+
 var fixtures = []domain.Place{
 	{Provider: "google", ProviderPlaceID: "tokyo-museum", Rating: new(4.6), UserRatingCount: new(820), Name: "Tokyo National Museum", Address: "Ueno Park, Tokyo", Location: &domain.Location{Lat: 35.7188, Lng: 139.7765}, ExternalURL: "https://maps.google.com/", Attributions: []domain.Attribution{}},
 	{Provider: "google", ProviderPlaceID: "sensoji", Name: "Sensō-ji", Address: "Asakusa, Tokyo", Location: &domain.Location{Lat: 35.7148, Lng: 139.7967}, ExternalURL: "https://maps.google.com/", Attributions: []domain.Attribution{}},
@@ -60,6 +62,9 @@ func (testPlaces) Search(ctx context.Context, q, destination string) ([]domain.P
 	case "nothing":
 		return []domain.Place{}, nil
 	}
+	if strings.Contains(strings.ToLower(destination), "tokyo") && strings.Contains(strings.ToLower(q), "coffee") {
+		return []domain.Place{coffee}, nil
+	}
 	if strings.Contains(strings.ToLower(destination), "san diego") {
 		matches := []domain.Place{}
 		for _, place := range sanDiegoPlaces {
@@ -72,6 +77,9 @@ func (testPlaces) Search(ctx context.Context, q, destination string) ([]domain.P
 	return fixtures, nil
 }
 func (testPlaces) Details(ctx context.Context, id string) (domain.Place, error) {
+	if id == coffee.ProviderPlaceID {
+		return coffee, nil
+	}
 	for _, p := range sanDiegoPlaces {
 		if p.ProviderPlaceID == id {
 			return p, nil
@@ -129,6 +137,14 @@ func run() error {
 		port = "18081"
 		api.ModelURL = "http://127.0.0.1:18434"
 		api.ModelName = "qwen2.5:1.5b"
+		if os.Getenv("WAYPOINT_NATIVE_E2E") == "1" {
+			port = "18082"
+			api.ModelURL = "http://127.0.0.1:18435"
+			api.ModelName = os.Getenv("OLLAMA_MODEL")
+			if api.ModelName == "" {
+				return errors.New("set OLLAMA_MODEL for the native evaluation")
+			}
+		}
 	}
 	router := api.Router()
 	// Only the day generator gets an extraction fixture. Leave the offline

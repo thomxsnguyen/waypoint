@@ -349,11 +349,11 @@
   margin-bottom: 1rem;
 }
 .route-switch button,
-.chat-turn button {
+.chat-sheet .chat-turn button {
   border-radius: 2px;
   background: transparent;
 }
-.chat-turn button {
+.chat-sheet .chat-turn button {
   color: #164e70;
   border: 1px solid #9cacb2;
 }
@@ -412,7 +412,7 @@
   letter-spacing: -0.04em;
   margin: 1rem 0;
 }
-.chat-turn {
+.chat-sheet .chat-turn {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -420,7 +420,7 @@
   border-top: 1px solid #ced5d3;
   padding: 0.8rem 0;
 }
-.chat-turn button {
+.chat-sheet .chat-turn button {
   white-space: normal;
 }
 .chat-sheet label {

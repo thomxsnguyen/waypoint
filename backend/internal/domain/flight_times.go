@@ -98,9 +98,28 @@ func (c tripClock) matches(code string) bool {
 }
 
 type ReservationSchedule struct {
-	Busy       DayBlocks
-	Flights    DayBlocks
-	Incomplete bool
+	Busy            DayBlocks
+	Flights         DayBlocks
+	Incomplete      bool
+	checkoutEnd     int
+	departureCutoff *int
+}
+
+// Only known departures on the selected local date establish a planning
+// deadline. An arrival, overnight flight or transfer mask alone cannot do so.
+func (s *ReservationSchedule) departure(at, cutoff int) {
+	if at >= 0 && at < len(s.Busy) && (s.departureCutoff == nil || cutoff < *s.departureCutoff) {
+		s.departureCutoff = &cutoff
+	}
+}
+
+// BeforeFlight uses the usual 09:00 start, after checkout if applicable.
+// Keep the actual booking details private and the airport buffer intact.
+func (s *ReservationSchedule) BeforeFlight() (start, end int, known bool) {
+	if s.departureCutoff == nil {
+		return 0, 0, false
+	}
+	return max(9*60, s.checkoutEnd), *s.departureCutoff, true
 }
 
 func (s *ReservationSchedule) travel(start, end int) {
@@ -124,6 +143,9 @@ func (s *ReservationSchedule) segments(c tripClock, legs []FlightSegment) {
 		var start, end int
 		if !dep.IsZero() {
 			start = c.minute(dep.Add(-beforeDeparture * time.Minute))
+			if !c.matches(leg.Destination) {
+				s.departure(c.minute(dep), start)
+			}
 		}
 		if !arr.IsZero() {
 			end = c.minute(arr.Add(AirportTransferMinutes * time.Minute))

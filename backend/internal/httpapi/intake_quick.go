@@ -102,7 +102,7 @@ func (in intakeInput) quickAnswer() (intakeBrief, bool) {
 			return b, true
 		}
 	}
-	if message == "tomorrow" || message == "this weekend" || soloAnswer.MatchString(message) || durationCue.FindString(message) == message {
+	if message == "tomorrow" || message == "this weekend" || soloAnswer.MatchString(message) || headcountOnly.MatchString(message) || durationCue.FindString(message) == message {
 		return b, true
 	}
 	switch message {

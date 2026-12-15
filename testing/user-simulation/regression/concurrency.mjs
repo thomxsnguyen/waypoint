@@ -2,7 +2,9 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+const benchmarks = resolve(process.env.QA_OUTPUT || "testing/user-simulation", "benchmarks");
+mkdirSync(benchmarks, { recursive: true });
 const client = new Client({ name: "approval-race", version: "1" });
 await client.connect(
   new StdioClientTransport({
@@ -91,7 +93,7 @@ try {
     arguments: { code },
   });
   writeFileSync(
-    "testing/user-simulation/benchmarks/concurrency.json",
+    resolve(benchmarks, "concurrency.json"),
     JSON.stringify(
       {
         error: !!r.isError,

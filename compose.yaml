@@ -5,8 +5,8 @@ services:
       POSTGRES_DB: waypoint
       POSTGRES_USER: waypoint
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-    ports:
-      - "127.0.0.1:5432:5432"
+    # The API reaches PostgreSQL at db:5432 on the Compose network.
+    # No host port is needed, so an existing local database can keep port 5432.
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

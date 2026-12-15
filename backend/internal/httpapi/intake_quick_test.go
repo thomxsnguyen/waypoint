@@ -161,6 +161,40 @@ func TestPlannerQuickGroup(t *testing.T) {
 	}
 }
 
+func TestPlannerGroupContinuity(t *testing.T) {
+	unknown := submitQuickTurn(t, plannerTurn{Question: destinationQuestion}, "Plan everything for me.", "")
+	if unknown.Ready || unknown.Question != destinationQuestion || unknown.Brief != (intakeBrief{}) {
+		t.Fatalf("guessed details without a destination: %+v", unknown)
+	}
+	open := plannerTurn{Question: destinationQuestion, Brief: intakeBrief{Destination: "Tokyo", Timezone: "Asia/Tokyo"}}
+	turn := submitQuickTurn(t, open, "I'm going to Tokyo for 7 days.", "")
+	turn = submitQuickTurn(t, turn, "There's 4 of us.", "")
+	if turn.Brief.Travelers != 4 || turn.Brief.Days != 7 {
+		t.Fatalf("lost count or duration: %+v", turn)
+	}
+	ask := plannerChat(t)
+	for _, preference := range []string{"One of us is vegetarian.", "Two of us prefer walking.", "One of us has mobility needs."} {
+		got := ask(turn, preference)
+		if got.Brief != turn.Brief {
+			t.Fatalf("preference %q changed the group: %+v", preference, got)
+		}
+	}
+	mixed := ask(turn, "One of us is vegetarian. There are five of us.")
+	if mixed.Brief.Travelers != 5 {
+		t.Fatalf("explicit party size lost: %+v", mixed)
+	}
+	turn = submitQuickTurn(t, turn, "Plan the entire trip.", "")
+	if !turn.Ready || turn.Brief.Destination != "Tokyo" || !turn.Brief.SuggestedStart || turn.Brief.Days != 7 {
+		t.Fatalf("wrong trip in review: %+v", turn)
+	}
+	revised := submitQuickTurn(t, turn, "Actually there's only 3 of us now.", "")
+	expected := turn.Brief
+	expected.Travelers = 3
+	if !revised.Ready || revised.Brief != expected {
+		t.Fatalf("correction changed unrelated fields: %+v", revised)
+	}
+}
+
 func TestPlannerSkipAfterInvalidInput(t *testing.T) {
 	initial := plannerTurn{Brief: intakeBrief{
 		Destination: "Seoul", Timezone: "Asia/Seoul", SkipOrigin: true,

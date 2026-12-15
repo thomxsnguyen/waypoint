@@ -645,10 +645,24 @@ func (s *Store) UpdateActivity(ctx context.Context, user, id string, p ActivityP
 		if p.DayID != nil {
 			day = *p.DayID
 		}
-		// An undo can restore an overnight activity. Check both dates while
-		// holding the trip lock, even when it ends beyond the last trip day.
 		t, _ := time.Parse("15:04", *in.StartTime)
 		start, left := t.Hour()*60+t.Minute(), in.DurationMinutes
+		// Another timed stop may have appeared since the assistant's
+		// preview. Check again under the trip lock, excluding this visit.
+		var overlap bool
+		err = tx.QueryRow(ctx, `SELECT EXISTS(
+			SELECT 1 FROM activities WHERE day_id=$1 AND id<>$2 AND start_time IS NOT NULL
+			AND extract(epoch FROM start_time)/60 < $3::int
+			AND extract(epoch FROM start_time)/60 + duration_minutes > $4::int
+		)`, day, id, start+left, start).Scan(&overlap)
+		if err != nil {
+			return a, err
+		}
+		if overlap {
+			return a, domain.Conflict("That time overlaps another stop. Review the current schedule and try again.")
+		}
+		// An undo can restore an overnight activity. Check both dates for
+		// reservations, even when it ends beyond the last trip day.
 		for offset := 0; left > 0; offset++ {
 			busy, err := reservationBlocks(ctx, tx, user, day, offset)
 			if err != nil {

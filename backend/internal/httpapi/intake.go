@@ -37,6 +37,11 @@ var thisWeekend = regexp.MustCompile(`(?i)\bthis weekend\b`)
 var companionCue = regexp.MustCompile(`(?i)\b(solo|alone|just me|myself|partner|girlfriend|boyfriend|wife|husband|spouse|couple|friends?|family|kids?|children|parents?|siblings?|mom|dad|brother|sister)\b`)
 var countCue = regexp.MustCompile(`(?i)\b(travell?ers?|people|persons?|guests?|adults?|kids?|children|both|of us|party of|group of|family of)\b`)
 var partyCount = regexp.MustCompile(`\b(\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten)\s+of us\b`)
+var headcountOnly = regexp.MustCompile(`^(?:actually[, ]+)?(?:(?:there(?:['’]s| are| is)|it['’]s) )?(?:only |just )?` + partyCount.String() + `(?: now| in total)?[.!]*$`)
+var groupPreference = regexp.MustCompile(`^\s+(?:is|are|has|have|needs?|prefers?|wants?|likes?|dislikes?|can(?:not|['’]t)|do(?:es)?(?: not|n['’]t))\b`)
+var groupTravel = regexp.MustCompile(`^\s+(?:is|are)\s+(?:coming|going|travell?ing|joining)\b`)
+var planAll = regexp.MustCompile(`(?i)^(?:please )?plan (?:everything|(?:(?:my|our|the) )?(?:whole|entire) trip)(?: for me| for us)?[.!]*$`)
+var accompanyingFriends = regexp.MustCompile(`\bwith (?:my )?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten) friends?\b`)
 var friendGroup = regexp.MustCompile(`\bfor\s+(\d{1,3}|two|three|four|five|six|seven|eight|nine|ten)\s+friends\b`)
 var soloAnswer = regexp.MustCompile(`^(?:(?:i am |i['’]?m )?(?:travell?ing |going )?(?:alone|solo)|just me|(?:by )?myself)[.! ]*$`)
 var tomorrowStart = regexp.MustCompile(`(?:^|\b(?:leaving|starting|move it to|move the trip to) )tomorrow\b`)
@@ -50,7 +55,7 @@ func explicitDestination(message string) string {
 		if match := pattern.FindStringSubmatch(message); match != nil {
 			city := strings.TrimSpace(match[1])
 			switch strings.ToLower(city) {
-			case "a", "an", "the", "my", "our":
+			case "a", "an", "the", "my", "our", "the entire", "the whole", "my entire", "my whole", "our entire", "our whole", "entire", "whole":
 				continue
 			}
 			return city
@@ -97,6 +102,15 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
 	if !a.allow(r.Context(), "intake:"+ip, 1, 15) {
 		return &domain.Error{Status: 429, Code: "RATE_LIMITED", Message: "Give me a minute, then try again."}
+	}
+	// A complete planning request can fill the same disclosed suggestions
+	// as the defaults button. The traveler still reviews before creation.
+	if in.Action == "" && planAll.MatchString(strings.TrimSpace(in.Message)) {
+		if in.Brief.Destination == "" {
+			writeIntake(w, in.Brief, true)
+			return nil
+		}
+		in.Action, in.Message = "defaults", ""
 	}
 	if in.Action != "" {
 		if (in.Action != "defaults" && in.Action != "skip") || in.Message != "" {
@@ -229,11 +243,22 @@ func (a *API) intake(w http.ResponseWriter, r *http.Request) error {
 	}
 	if soloAnswer.MatchString(message) {
 		b.Travelers = 1
+	} else if match := accompanyingFriends.FindStringSubmatch(message); match != nil && !countCue.MatchString(message) {
+		friends, _ := intakeCount(match[1])
+		b.Travelers, b.Companion = friends+1, "Friends"
 	} else if match := friendGroup.FindStringSubmatch(message); match != nil {
 		b.Travelers, _ = intakeCount(match[1])
 		b.Companion = "Friends"
-	} else if match := partyCount.FindStringSubmatch(message); match != nil {
-		b.Travelers, _ = intakeCount(match[1])
+	} else if partyCount.MatchString(message) {
+		// "One of us is vegetarian" describes a subset, even if the model
+		// inferred solo. An explicit total elsewhere still takes precedence.
+		b.Travelers = in.Brief.Travelers
+		for _, match := range partyCount.FindAllStringSubmatchIndex(message, -1) {
+			tail := message[match[1]:]
+			if !groupPreference.MatchString(tail) || groupTravel.MatchString(tail) {
+				b.Travelers, _ = intakeCount(message[match[2]:match[3]])
+			}
+		}
 	} else if strings.Contains(question, "how many people") && isNumber {
 		b.Travelers = number
 	} else if b.Companion == "Partner" && partnerCue.MatchString(message) && in.Brief.Travelers < 2 && !countCue.MatchString(message) {

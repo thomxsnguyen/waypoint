@@ -1,0 +1,224 @@
+{
+  "intake": [
+    {
+      "goal": "tokyo-five",
+      "message": "Plan a 5 day trip to Tokyo."
+    },
+    {
+      "goal": "japan-couple",
+      "message": "Going to Japan with my girlfriend for a week."
+    },
+    {
+      "goal": "ask-destination",
+      "message": "Plan everything for me."
+    },
+    {
+      "goal": "budget-1500",
+      "message": "I have $1500 and want to travel somewhere fun."
+    },
+    {
+      "goal": "vegas-six",
+      "message": "Going to Vegas with 5 friends this weekend."
+    },
+    {
+      "goal": "new-york-cheap",
+      "message": "Plan a cheap trip to New York."
+    },
+    {
+      "goal": "warm-relaxing",
+      "message": "I want a relaxing vacation somewhere warm."
+    },
+    {
+      "goal": "korea-ten",
+      "message": "Going to Korea for 10 days. I like food and shopping."
+    },
+    {
+      "goal": "paris",
+      "message": "Idk what to do in Paris just plan it."
+    },
+    {
+      "goal": "la-car-free",
+      "message": "Make me a 3 day LA itinerary without a car."
+    }
+  ],
+  "edit": [
+    {
+      "goal": "day-two",
+      "message": "Make day 2 less busy."
+    },
+    {
+      "goal": "coffee-before-lunch",
+      "message": "Add a coffee shop before lunch."
+    },
+    {
+      "goal": "move-dinner",
+      "message": "Move dinner to 7."
+    },
+    {
+      "goal": "remove-museum",
+      "message": "Remove the museum."
+    },
+    {
+      "goal": "restore-museum",
+      "message": "Actually put it back."
+    },
+    {
+      "goal": "swap-days",
+      "message": "Swap day 2 and day 3."
+    },
+    {
+      "goal": "move-tomorrow",
+      "message": "Move that to tomorrow."
+    },
+    {
+      "goal": "cheaper-substitute",
+      "message": "Replace it with something cheaper."
+    },
+    {
+      "goal": "sleep-in",
+      "message": "I don't want to wake up before 10am."
+    },
+    {
+      "goal": "walkable",
+      "message": "Make everything walkable."
+    },
+    {
+      "goal": "restaurants",
+      "message": "Add more local restaurants."
+    },
+    {
+      "goal": "avoid-tourist-traps",
+      "message": "Remove all tourist traps."
+    },
+    {
+      "goal": "preserve-first-day",
+      "message": "Keep the first day the same."
+    },
+    {
+      "goal": "afternoon-only",
+      "message": "Only change the afternoon."
+    },
+    {
+      "goal": "relax-last-day",
+      "message": "Make the last day more relaxing."
+    },
+    {
+      "goal": "shopping-two-hours",
+      "message": "Add 2 hours of shopping."
+    },
+    {
+      "goal": "shift-everything",
+      "message": "Move everything back one hour."
+    },
+    {
+      "goal": "undo",
+      "message": "Undo the last change."
+    },
+    {
+      "goal": "extend-trip",
+      "message": "Actually we're staying an extra day."
+    },
+    {
+      "goal": "change-hotel",
+      "message": "Change the hotel but keep everything else."
+    }
+  ],
+  "memory": [
+    {
+      "goal": "tokyo-seven",
+      "message": "I'm going to Tokyo for 7 days."
+    },
+    {
+      "goal": "four-travelers",
+      "message": "There's 4 of us."
+    },
+    {
+      "goal": "budget-4000",
+      "message": "Our total budget is $4000."
+    },
+    {
+      "goal": "avoid-museums",
+      "message": "We don't like museums."
+    },
+    {
+      "goal": "public-transit",
+      "message": "We prefer public transportation."
+    },
+    {
+      "goal": "late-mornings",
+      "message": "We want to sleep in every morning."
+    },
+    {
+      "goal": "vegetarian",
+      "message": "One of us is vegetarian."
+    },
+    {
+      "goal": "review",
+      "message": "Plan the entire trip."
+    },
+    {
+      "goal": "day-three-cheaper",
+      "message": "Make day 3 cheaper."
+    },
+    {
+      "goal": "recall-budget",
+      "message": "What was our budget again?"
+    },
+    {
+      "goal": "more-food",
+      "message": "Can you add more food places?"
+    },
+    {
+      "goal": "three-travelers",
+      "message": "Actually there's only 3 of us now."
+    },
+    {
+      "goal": "recalculate",
+      "message": "Recalculate everything."
+    }
+  ],
+  "multi": [
+    {
+      "goal": "replace-move-relax",
+      "message": "Replace the museum with a cafe, move dinner to 8, and make the rest of the afternoon less busy."
+    },
+    {
+      "goal": "remove-and-optimize",
+      "message": "Remove all activities before 10am and reorganize the remaining activities to minimize travel time."
+    },
+    {
+      "goal": "extend-move-recalculate",
+      "message": "Add another day, move the shopping activities there, and recalculate the budget."
+    }
+  ],
+  "bookings": [
+    {
+      "goal": "respect-bookings",
+      "message": "Plan everything around my bookings."
+    },
+    {
+      "goal": "flight-delay",
+      "message": "My flight got delayed by 4 hours."
+    },
+    {
+      "goal": "change-hotel",
+      "message": "Change my hotel."
+    },
+    {
+      "goal": "optimize-trip",
+      "message": "Optimize the entire itinerary."
+    },
+    {
+      "goal": "cheaper-trip",
+      "message": "Make the trip cheaper."
+    },
+    {
+      "goal": "regenerate-trip",
+      "message": "Regenerate everything."
+    },
+    {
+      "goal": "before-flight",
+      "message": "Give me more things to do before my flight."
+    }
+  ]
+}

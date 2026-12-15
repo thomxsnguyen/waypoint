@@ -16,4 +16,14 @@ backend/waypoint
 *.tfstate.*
 *.tfvars
 *.tfplan
-/qa-evidence/runs/
+/qa-evidence/
+/testing/ai/browser/
+/testing/ai/*.json
+/testing/ai/*.jsonl
+/testing/user-simulation/benchmarks/
+/testing/user-simulation/screenshots/
+/testing/user-simulation/results.json
+/testing/user-simulation/regression/browser-suite.txt
+/testing/remediation/benchmarks/
+/testing/remediation/screenshots/
+/testing/remediation/results.json

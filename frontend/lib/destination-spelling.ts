@@ -131,12 +131,12 @@ function destinationSpan(message: string) {
   // Only replace the destination span. Dates, origins and other details
   // stay exactly as the traveler typed them.
   const timedTrip = message.match(
-    /^(plan (?:an? )?(?:\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten)[ -](?:days?|weeks?)\s+)([\p{L}][\p{L} ’'-]*?)\s+trip\b/iu,
+    /^((?:please )?(?:plan|make|create)(?: me)? (?:an? )?(?:\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten)[ -](?:days?|weeks?)\s+)([\p{L}][\p{L} ’'-]*?)\s+(?:trip|itinerary)\b/iu,
   );
   if (timedTrip)
     return { original: timedTrip[2].trim(), start: timedTrip[1].length };
   const match = message.match(
-    /^(.*?\b(?:trip to|go to|going to|travel to|travell?ing to|visit|visiting|fly to|maybe|how about|thinking (?:of|about)|plan an?(?= .+ trip\b)|from [\p{L} .'-]+ to)\s+)?([\p{L}][\p{L} ’'-]*?)(?=\s+(?:for|with|from|on|in|next|this|starting|tomorrow|today|during|departing|solo|trip)\b|[,!?.;\n]|$)/iu,
+    /^(.*?\b(?:(?:things|what) to do in|trip to|go to|going to|travel to|travell?ing to|visit|visiting|fly to|maybe|how about|thinking (?:of|about)|plan an?(?= .+ trip\b)|from [\p{L} .'-]+ to)\s+)?([\p{L}][\p{L} ’'-]*?)(?=\s+(?:for|with|from|on|in|next|this|starting|tomorrow|today|during|departing|solo|trip|(?:just )?plan (?:it|everything))\b|[,!?.;\n]|$)/iu,
   );
   if (!match) return;
   const original = match[2].trim();
@@ -156,7 +156,7 @@ export function destinationInRequest(
   const tail = message.slice(span.start + span.original.length);
   const region = tail
     .match(
-      /^\s*,\s*([\p{L}][\p{L} ’'-]*?)(?=\s+(?:for|with|from|on|in|next|this|starting|tomorrow|today|during|departing|solo|trip)\b|[,!?.;\n]|$)/iu,
+      /^\s*,\s*([\p{L}][\p{L} ’'-]*?)(?=\s+(?:for|with|from|on|in|next|this|starting|tomorrow|today|during|departing|solo|trip|(?:just )?plan (?:it|everything))\b|[,!?.;\n]|$)/iu,
     )?.[1]
     .trim();
   if (

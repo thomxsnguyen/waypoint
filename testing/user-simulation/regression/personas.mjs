@@ -2,9 +2,11 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { writeFileSync, readFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
 const root = resolve(process.env.QA_OUTPUT || "testing/user-simulation");
+mkdirSync(resolve(root, "benchmarks"), { recursive: true });
+mkdirSync(resolve(root, "screenshots"), { recursive: true });
 const personas = [
   "first-time-tourist",
   "time-constrained-traveler",

@@ -36,14 +36,25 @@ func (a *API) suggestions(w http.ResponseWriter, r *http.Request) error {
 	write(w, 200, response)
 	return nil
 }
+
+// A hosted endpoint can use an arbitrary model ID. Only the local Qwen
+// family has been tested with the thinking flag and extra classifier rules.
+func (a *API) localQwen35() bool {
+	name := strings.ToLower(a.ModelName)
+	return a.OpenAIKey == "" && (name == "qwen3.5" || strings.HasPrefix(name, "qwen3.5:"))
+}
+
 func (a *API) generateText(ctx context.Context, prompt string, format any) (string, error) {
 	unavailable := &domain.Error{Status: 503, Code: "MODEL_UNAVAILABLE", Message: "The AI model is unavailable. Try again or enter the settings manually."}
 	options := map[string]any{"num_predict": 256}
 	input := map[string]any{"model": a.ModelName, "system": waypointInstructions, "stream": false, "prompt": prompt, "options": options}
+	// Keep reasoning out of the short generation budget for hybrid Qwen models.
+	if a.localQwen35() {
+		input["think"] = false
+	}
 	if format != nil {
 		input["format"] = format
 		options["temperature"] = 0
-		options["num_predict"] = 256
 		options["num_ctx"] = 4096
 		options["num_thread"] = 4
 	}
@@ -96,10 +107,11 @@ func (a *API) generateText(ctx context.Context, prompt string, format any) (stri
 		return "", unavailable
 	}
 	var result struct {
-		Response string
-		Done     bool
+		Response   string
+		Done       bool
+		DoneReason string `json:"done_reason"`
 	}
-	if res.StatusCode != 200 || json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&result) != nil || !result.Done || strings.TrimSpace(result.Response) == "" {
+	if res.StatusCode != 200 || json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&result) != nil || !result.Done || result.DoneReason == "length" || strings.TrimSpace(result.Response) == "" {
 		return "", unavailable
 	}
 	return result.Response, nil

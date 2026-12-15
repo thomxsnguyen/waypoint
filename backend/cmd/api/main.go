@@ -93,7 +93,7 @@ func run() error {
 		api.ModelURL = "https://api.openai.com/v1"
 		api.ModelName = os.Getenv("OPENAI_MODEL")
 		if api.ModelName == "" {
-			api.ModelName = "gpt-5-mini"
+			return errors.New("OPENAI_MODEL is required when OPENAI_API_KEY is set")
 		}
 	}
 
