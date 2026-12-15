@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { flightTitle } from "@/lib/flight-bookings";
-import { useEffect, useState } from "react";
-import { airportCodes } from "@/lib/airport-search";
+import { useResource } from "@/lib/api";
 import type { Activity, Organizer } from "@/lib/types";
 
 type Booking = Organizer["reservations"][number];
@@ -45,7 +44,6 @@ type DayEvent = {
   title?: string;
   label: string;
   time?: string;
-  endpoint?: { airport: string; landing: boolean };
 };
 
 function firstTime(events: DayEvent[]) {
@@ -62,6 +60,7 @@ function firstTime(events: DayEvent[]) {
 
 export function dayReservations(date: string, bookings: Booking[]) {
   const groups = bookings.map((booking): DayEvent[] => {
+    if (booking.status === "cancelled") return [];
     const legs = booking.details?.segments;
     if (booking.kind === "Flight" && legs?.length) {
       const generatedName = booking.name === flightTitle(legs);
@@ -76,7 +75,6 @@ export function dayReservations(date: string, bookings: Booking[]) {
             booking,
             title,
             label: "Takeoff from " + leg.origin,
-            endpoint: { airport: leg.origin, landing: false },
             time: leg.departure_time,
           });
         // A date-line crossing can skip a calendar date. Show the route,
@@ -98,7 +96,6 @@ export function dayReservations(date: string, bookings: Booking[]) {
             booking,
             title,
             label: "Landing at " + leg.destination,
-            endpoint: { airport: leg.destination, landing: true },
             time: leg.arrival_time,
           });
         return events;
@@ -112,69 +109,101 @@ export function dayReservations(date: string, bookings: Booking[]) {
   return groups.sort((a, b) => firstTime(a) - firstTime(b)).flat();
 }
 
-function FlightChecks({
-  activities,
-  destination,
-  events,
-}: {
-  activities: Activity[];
-  destination: string;
-  events: DayEvent[];
-}) {
-  const [airports, setAirports] = useState<string[]>([]);
-  useEffect(() => {
-    let active = true;
-    airportCodes([destination.split(",")[0]])
-      .then((codes) => {
-        if (active) setAirports(codes);
-      })
-      .catch(() => {}); // The general warning still applies offline.
-    return () => {
-      active = false;
-    };
-  }, [destination]);
+type Window = [number, number];
+type Schedule = {
+  busy: Window[];
+  flights: Window[];
+  incomplete: boolean;
+  check_in_minutes: number;
+  transfer_minutes: number;
+};
 
-  // Only compare clocks at the trip destination. A connection or a return
-  // to a different time zone cannot be ordered using these local times.
-  const warnings = events.flatMap(({ endpoint, time }) => {
-    if (!endpoint || !time || !airports.includes(endpoint.airport)) return [];
-    const { landing, airport } = endpoint;
-    const [hour, minute] = time.split(":").map(Number);
-    const count = activities.filter((a) => {
-      if (!a.start_time) return false;
-      if (landing) return a.start_time < time;
-      const [h, m] = a.start_time.split(":").map(Number);
-      return h * 60 + m + a.duration_minutes > hour * 60 + minute;
-    }).length;
-    if (!count) return [];
-    const subject = count === 1 ? "1 activity" : `${count} activities`;
-    const verb = (landing ? "start" : "end") + (count === 1 ? "s" : "");
-    const when = landing ? "before landing at" : "after takeoff from";
-    return [`${subject} ${verb} ${when} ${airport} (${time}).`];
+function minutes(clock: string) {
+  const [h, m] = clock.split(":").map(Number);
+  return h * 60 + m;
+}
+function clock(t: number) {
+  return [Math.floor(t / 60), t % 60]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+}
+function overlaps(ranges: Window[], start: number, duration: number) {
+  return ranges.some(([a, b]) => start < b && a < start + duration);
+}
+
+// Offer each displaced stop a distinct opening. The original itinerary stays
+// intact until a traveler reviews and saves an individual edit.
+function suggestions(
+  schedule: Schedule,
+  activities: Activity[],
+  previous: Activity[],
+) {
+  const occupied = [...schedule.busy];
+  const conflicts: Activity[] = [];
+  function reserve(start: number, duration: number) {
+    occupied.push([start - 15, start + duration + 15]);
+  }
+  for (const a of previous) {
+    if (a.start_time) reserve(minutes(a.start_time) - 1440, a.duration_minutes);
+  }
+  for (const a of activities) {
+    if (!a.start_time) continue;
+    const start = minutes(a.start_time);
+    reserve(start, a.duration_minutes);
+    if (overlaps(schedule.flights, start, a.duration_minutes))
+      conflicts.push(a);
+  }
+  return conflicts.map((activity) => {
+    const length = activity.duration_minutes;
+    let best: number | undefined;
+    const original = minutes(activity.start_time!);
+    for (let start = 8 * 60; start + length <= 21 * 60; start += 15) {
+      if (overlaps(occupied, start, length)) continue;
+      if (
+        best === undefined ||
+        Math.abs(start - original) < Math.abs(best - original)
+      )
+        best = start;
+    }
+    if (best !== undefined) reserve(best, length);
+    return { activity, time: best === undefined ? undefined : clock(best) };
   });
-  return (
-    <small>
-      {warnings.length > 0 && (
-        <strong>Possible conflict. {warnings.join(" ")} </strong>
-      )}
-      Flight times are local to each airport. Check your plan for conflicts with
-      these flights.
-    </small>
-  );
 }
 
 export function DayBookings({
   tripId,
+  dayId,
+  organizer,
   activities,
-  destination,
+  previous,
   events,
+  titleFor,
+  review,
 }: {
   tripId: string;
+  dayId: string;
+  organizer: Organizer | null;
   activities: Activity[];
-  destination: string;
-  events: ReturnType<typeof dayReservations>;
+  previous: Activity[];
+  events: DayEvent[];
+  titleFor: (activity: Activity) => string;
+  review: (activity: Activity, start?: string) => void;
 }) {
-  if (!events.length) return null;
+  const hasFlights = organizer?.reservations.some(
+    (r) => r.kind === "Flight" && r.status !== "cancelled",
+  );
+  const {
+    data: schedule,
+    error,
+    reload,
+  } = useResource<Schedule>(
+    hasFlights ? "/api/v1/days/" + dayId + "/reservation-schedule" : null,
+    String(organizer?.revision),
+  );
+  const flightDay = events.some(({ booking }) => booking.kind === "Flight");
+  if (!events.length && !schedule?.flights.length && !error) return null;
+  const changes =
+    schedule && !error ? suggestions(schedule, activities, previous) : [];
   return (
     <section className="day-bookings" aria-label="Day reservations">
       <h4>Your reservations</h4>
@@ -196,18 +225,59 @@ export function DayBookings({
           <span aria-hidden="true">↗</span>
         </Link>
       ))}
-      {events.some(({ booking }) => booking.details?.segments?.length) ? (
-        <FlightChecks
-          key={destination}
-          activities={activities}
-          destination={destination}
-          events={events}
-        />
+      {error ? (
+        <small>
+          Flight checks unavailable.{" "}
+          <button className="small outline" onClick={reload}>
+            Try again
+          </button>
+        </small>
+      ) : flightDay || schedule?.flights.length ? (
+        <small>
+          {events.some(({ booking }) => booking.details?.segments?.length) &&
+            "Flight times are local to each airport. "}
+          {schedule && (
+            <>
+              {schedule.flights.length > 0 && (
+                <strong>
+                  Travel in trip time ·{" "}
+                  {schedule.flights
+                    .map(([start, end]) => clock(start) + "–" + clock(end))
+                    .join(", ")}
+                  .{" "}
+                </strong>
+              )}
+              Allow {schedule.check_in_minutes} min for check-in and{" "}
+              {schedule.transfer_minutes} min each way for airport transfers.
+              {schedule.incomplete &&
+                " Some flight times couldn’t be verified. Check the original booking."}
+            </>
+          )}
+        </small>
       ) : (
         <small>
           Waypoint leaves 15 minutes around timed bookings when planning.
           Date-only bookings stay flexible.
         </small>
+      )}
+      {changes.length > 0 && (
+        <div className="flight-adjustments" role="status">
+          <strong>Flight conflict</strong>
+          {changes.map(({ activity, time }) => (
+            <div key={activity.id}>
+              <span>
+                {titleFor(activity)} at {activity.start_time} overlaps travel.{" "}
+                {time ? "" : "Try another day."}
+              </span>
+              <button
+                className="small outline"
+                onClick={() => review(activity, time)}
+              >
+                {time ? "Review " + time : "Edit activity"}
+              </button>
+            </div>
+          ))}
+        </div>
       )}
     </section>
   );

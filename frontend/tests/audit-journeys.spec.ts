@@ -1,5 +1,5 @@
 import { expect, test, type Page, fetchForPage } from "./fixtures/test";
-import { base, create, login, read, tokyo } from "./fixtures/traveler";
+import { base, create, headers, login, read, tokyo } from "./fixtures/traveler";
 import type { Day, Organizer } from "../lib/types";
 
 const tripPath = (id: string) => "/trips/" + id;
@@ -191,8 +191,9 @@ test.describe("A | scenario 1", () => {
     const early = days[0].activities.filter(
       (a) => a.start_time && a.start_time < "15:00",
     );
-    if (early.length)
-      await expect(events(page)).toContainText("before landing at HND");
+    expect(early).toEqual([]);
+    expect(days[0].activities.map((a) => a.start_time)).toEqual(["16:00"]);
+    await expect(events(page)).toContainText("00:00–16:00");
     await info.attach("arrival-review", {
       body: await events(page).screenshot(),
       contentType: "image/png",
@@ -257,9 +258,9 @@ test("C | scenarios 3 and 8. Correct a six-hour delay, replace a cancelled fligh
   await page.goto(path + "/itinerary");
   await expect(events(page)).toContainText("21:00");
   await expect(events(page)).not.toContainText("15:00");
-  await expect(events(page)).toContainText("Check your plan for conflicts");
+  await expect(events(page)).toContainText("Flight conflict");
   await expect(events(page)).toContainText(
-    "2 activities start before landing at HND",
+    "16:00 overlaps travel. Try another day.",
   );
   expect(await read(page, path + "/days")).toEqual(plan);
   await page.goto(path + "/organizer?planning=1");
@@ -287,7 +288,7 @@ test("C | scenarios 3 and 8. Correct a six-hour delay, replace a cancelled fligh
   await expect(page).toHaveURL(path + "/itinerary", { timeout: 30000 });
   await expect(events(page)).toContainText("Japan Airlines replacement");
   await expect(events(page)).not.toContainText("UA781");
-  await expect(events(page)).not.toContainText("before landing at HND");
+  await expect(events(page)).toContainText("00:00–17:30");
   expect(await read(page, path + "/days")).toEqual(plan);
   const after = await org(page, path);
   expect(after.reservations).toHaveLength(2);
@@ -533,13 +534,23 @@ test("D | only the destination clock flags activities after takeoff, never a dis
   await choose(page, 1);
   await page.getByRole("button", { name: "Plan open days" }).click();
   await expect(page).toHaveURL(path + "/itinerary", { timeout: 30000 });
-  await expect(events(page)).toContainText(
-    "1 activity ends after takeoff from HND (10:10)",
-  );
-  await expect(events(page)).not.toContainText("before landing at LAX");
   const days: Day[] = await read(page, path + "/days");
-  expect(days[0].activities.map((a) => a.start_time)).toEqual([
-    "09:00",
-    "10:15",
-  ]);
+  expect(days[0].activities).toHaveLength(0);
+  await expect(events(page)).toContainText("07:10–24:00");
+  const result = await page.request.post(
+    base + "/days/" + days[0].id + "/activities",
+    {
+      headers,
+      data: {
+        name: "Departure lunch",
+        start_time: "10:15",
+        duration_minutes: 60,
+      },
+    },
+  );
+  expect(result.status()).toBe(201);
+  await page.reload();
+  await expect(events(page)).toContainText(
+    "Departure lunch at 10:15 overlaps travel. Try another day.",
+  );
 });

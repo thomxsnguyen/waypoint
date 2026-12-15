@@ -1856,6 +1856,9 @@ summary {cursor:pointer; font-weight:600; padding-block:.5rem;}
   margin-block: 1rem;
   overflow-wrap: anywhere;
 }
+.flight-adjustments {margin-top:.8rem; padding:.8rem; border-radius:.8rem; background:#fff7e7; color:#613d15; font-size:.9rem;}
+.flight-adjustments > div {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem; margin-top:.5rem;}
+.flight-adjustments span {flex:1 1 12rem; overflow-wrap:anywhere;}
 .day-bookings h4, .plan-bookings p {margin: 0 0 .5rem;}
 .day-bookings a {display: flex; justify-content: space-between; gap: 1rem; color: var(--green); align-items: center; padding-block: .45rem;}
 .day-bookings a:hover strong {text-decoration: underline;}

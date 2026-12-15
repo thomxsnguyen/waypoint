@@ -5,6 +5,7 @@ import { APIError, json, useAPI } from "@/lib/api";
 import { ErrorMessage } from "./ui";
 export function ActivityForm({
   activity: initial,
+  suggestedStart,
   initialPlaceId,
   dayId,
   days,
@@ -13,6 +14,7 @@ export function ActivityForm({
   onSaved,
 }: {
   activity?: Activity;
+  suggestedStart?: string;
   initialPlaceId?: string;
   dayId: string;
   days?: Day[];
@@ -25,7 +27,10 @@ export function ActivityForm({
   // that seeded the form until the traveler explicitly reviews a conflict.
   const [{ activity, draft }, setSnapshot] = useState({
     activity: initial,
-    draft: initial,
+    draft:
+      initial && suggestedStart
+        ? { ...initial, start_time: suggestedStart }
+        : initial,
   });
   const dayRemoved = !activity && days && !days.some((d) => d.id === dayId);
   const [conflict, setConflict] = useState(false);
@@ -105,6 +110,7 @@ export function ActivityForm({
           ? json("PATCH", {
               ...body,
               revision: activity.revision,
+              respect_reservations: suggestedStart ? true : undefined,
               expected: {
                 name: activity.name,
                 start_time: activity.start_time,

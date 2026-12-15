@@ -88,15 +88,14 @@ try {
   const [today, tomorrow] = await api<Day[]>(path + "/days");
   expect(await api<Organizer>(organizer)).toEqual(saved);
   expect(tomorrow.activities).toHaveLength(0);
-  // Only the first 60-minute slot between flight and lunch fits. The gap
-  // between lunch and hotel is too short once both margins are reserved.
+  // With a one-hour airport transfer neither gap before check-in fits a visit.
   expect(today.activities).toMatchObject([
-    { start_time: "10:15", duration_minutes: 60 },
     { start_time: "13:45", duration_minutes: 60 },
+    { start_time: "15:00", duration_minutes: 60 },
   ]);
   await expect(
     page.getByRole("region", { name: "Daily itinerary" }).getByRole("listitem"),
-  ).toContainText(["10:15", "13:45"]);
+  ).toContainText(["13:45", "15:00"]);
   console.log(
     JSON.stringify({
       planMs,

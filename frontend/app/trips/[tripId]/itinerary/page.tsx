@@ -43,6 +43,7 @@ export default function Itinerary() {
   const [editing, setEditing] = useState<{
     dayId: string;
     activity?: Activity;
+    suggestedStart?: string;
   } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -283,9 +284,24 @@ export default function Itinerary() {
                   </div>
                   <DayBookings
                     tripId={trip.id}
+                    key={[
+                      trip.timezone,
+                      trip.destination,
+                      organizer.data?.revision,
+                    ].join("/")}
+                    dayId={day.id}
                     events={bookings}
+                    organizer={organizer.data}
                     activities={day.activities}
-                    destination={trip.destination}
+                    previous={previousDay?.activities ?? []}
+                    titleFor={(a) =>
+                      a.name ||
+                      placeById.get(a.saved_place_id)?.details?.name ||
+                      "Activity"
+                    }
+                    review={(activity, suggestedStart) =>
+                      setEditing({ dayId: day.id, activity, suggestedStart })
+                    }
                   />
                   <ErrorMessage
                     message={organizer.error}
@@ -507,6 +523,7 @@ export default function Itinerary() {
         >
           <ActivityForm
             activity={editing.activity}
+            suggestedStart={editing.suggestedStart}
             onConflict={days.reload}
             dayId={editing.dayId}
             days={days.data || []}

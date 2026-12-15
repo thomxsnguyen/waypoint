@@ -12,9 +12,9 @@ export function PlanOpenDays({ trip }: { trip: Trip }) {
   return (
     <div className="plan-bookings">
       <p>
-        Waypoint keeps days you’ve already planned and leaves room for bookings
-        timed in your trip’s time zone. Check imported flights against the plan.
-        Airport-local times don’t block activities.
+        Waypoint keeps your planned days and leaves room for timed bookings,
+        including airport transfers and check-in. Check imported flights for
+        missing dates or times before planning.
       </p>
       <button
         onClick={() => {
