@@ -169,6 +169,12 @@ The heuristic may miss a different feasible route; estimates are not guarantees.
 
 GET /api/v1/trips/{trip}/organizer returns revision, budget (USD cents), expenses (name, category, cents), reservations (kind, name, date, reference), packing (name, packed) and destinations (strings). PUT the complete organizer with the revision returned by GET. The revision increments on success. A stale revision returns 409; fetch the latest organizer before retrying. These endpoints require the owning user. Place search accepts an optional destination query parameter and defaults to the trip's primary destination.
 
+Reservations can have a stable `id`, optional `source` of `paste` or `file`, a deduplication `source_hash`, `details` and an optional `cancelled` status. A flight can carry passenger names in `details.passengers` or on individual `details.segments`. Each leg can specify `departure_offset` and `arrival_offset` as `Z` or signed hours and minutes such as `-07:00`. Expenses may reference a unique `reservation_id` within the organizer and list up to 50 distinct `travelers`. Unlink expenses before removing the corresponding reservation in the same PUT.
+
+`POST /api/v1/trips/{trip}/organizer/move` accepts `reservation_id`, `destination_trip_id` and the source organizer’s `revision`. The server locks both owned trips in UUID order and transfers the reservation ID and details in one transaction. It keeps the source expense and removes the link. Success returns the updated source organizer. An outdated source revision or duplicate reservation returns 409. Unavailable trips return 404.
+
+`GET /api/v1/days/{day}/reservation-schedule` requires the owner. It returns `busy` and `flights` as ranges of trip-local minutes with inclusive start and exclusive end in [0, 1440]. The response includes `incomplete`, `check_in_minutes` and `transfer_minutes`. It omits private booking fields. A suggested edit uses `respect_reservations: true` on the existing activity PATCH so the server checks current bookings under the trip lock.
+
 GET /api/v1/trips/{trip}/suggestions reports whether a model is configured. POST requests destination-based activity ideas, returning text. An unconfigured or unavailable provider returns 503. Suggestions are limited to five per user per minute.
 
 ## Background jobs

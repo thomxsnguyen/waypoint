@@ -111,3 +111,29 @@ Stop the two foreground servers with Ctrl+C. Remove only the disposable containe
 docker stop waypoint-qa-ollama
 docker stop waypoint-qa-test waypoint-qa-redis
 ```
+
+## Reservation regression
+
+Run the [test database and browser setup](#reproduce-the-regression) first. These checks use temporary PostgreSQL schemas and synthetic mail, files and accounts. Model output for this browser suite is deterministic. The Gmail tests exercise simulated Google responses. They cannot measure inbox coverage or consent for a real Google account.
+
+```sh
+(cd backend && go test -count=1 -race ./... && go vet ./...)
+(cd frontend && QA_RUN=wp-final npm run test:e2e -- /audit-actions.spec.ts /audit-journeys.spec.ts /reservation-schedule.spec.ts /booking-identity.spec.ts /booking-notices.spec.ts /confirmation-import.spec.ts /confirmation-files.spec.ts /organizer-management.spec.ts --workers=3)
+(cd frontend && QA_NO_GMAIL=1 QA_RUN=wp-no-gmail npm run test:e2e -- --workers=2)
+```
+
+The [trip scenario](frontend/tests/audit-journeys.spec.ts) imports four synthetic messages as three bookings without typing booking fields. For a 15:00 Tokyo arrival the first visit starts at 16:00. The hotel check-in at 15:00 prompts a reminder. A six-hour delay triggers a conflict with the saved visit. The [schedule cases](frontend/tests/reservation-schedule.spec.ts) also exercise a suggested move to 18:45 and a second change before save. The API rejects a suggestion that would now overlap a transfer.
+
+The [Organizer cases](frontend/tests/organizer-management.spec.ts) search passenger lists, move bookings between owned trips and test simultaneous expense saves from two tabs. The [document tests](frontend/tests/confirmation-files.spec.ts) generate text and scanned PDFs, PNG and JPEG confirmations locally. The [notice tests](frontend/tests/booking-notices.spec.ts) cover ambiguous cancellations and stale receipts. The [identity tests](frontend/tests/booking-identity.spec.ts) cover passengers with separate tickets and packages with one code across booking types.
+
+### Local results on December 14, 2026
+
+At `63891b2` the focused browser command reported `120 passed (1.6m)` in Chromium, Firefox and WebKit. The Gmail-disabled command reported `3 passed (5.0s)`. Neither had skips, retries or unexpected outcomes. The API passed the Go race suite and vet at `ed9a8a7`, the last backend change. The web and API production images built locally.
+
+An earlier, wider run during development had 442 passes and two WebKit failures in 444 cases. Navigation interrupted a read during the carrier-link and departure-day tests. The tests now wait for saved bookings and exercise manual entry through the UI. Both cases passed in the focused run. The wider suite was not repeated in full.
+
+The optional [local Ollama probe](BOOKING_AUDIT.md#waypoint-booking-audit) used `qwen2.5:1.5b` with synthetic places. For a 07:00–10:00 flight, 11:30–12:30 lunch and 13:30 hotel check-in, `node tests/booking-day.live.ts` printed the following result on one run.
+
+```json
+{"planMs":7531,"unchangedBookings":3,"visits":["13:45","15:00"]}
+```

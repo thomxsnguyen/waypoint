@@ -1,5 +1,7 @@
 # Waypoint booking audit
 
+> This is the original audit. The [booking guide](README.md#bookings-and-trip-costs) and [regression checks](TESTING.md#reservation-regression) describe subsequent scheduling, import, management and budget changes. The observations and scores below describe the earlier commits.
+
 December 14, 2026 · Local test environment · Main suite at `0a3e464` · Additional checks at `745e108` · Verification at `2556fa3`
 
 **Can a first-time traveler hand over their confirmations and trust the whole itinerary? Only with review.** In a simulated tablet session, four synthetic Gmail messages became a round trip, an Airbnb stay and a restaurant reservation. Selecting those three bookings required **zero typed fields**. The planner generated ten visits over five days. Two of those visits started at 09:00 and 10:15 before the 15:00 arrival in Tokyo. Waypoint now reports that two activities conflict, along with the airport and landing time. The traveler still has to move them. Check-in also coincided with landing, leaving no transfer time.

@@ -70,11 +70,11 @@ See the [implementation plan and local proof runs](docs/engineering/trip-collabo
 Start at [Plan a trip](http://localhost:3000/plan). Try “I want to visit Japan for a week in April with my girlfriend. Budget is $3,000.” Review the suggested start date and change it before saving. An explicit total in dollars seeds the Organizer’s USD budget. Waypoint does not check live prices or enforce a spending cap.
 
 - **Help me choose** offers a few destination ideas. **Skip this question** handles one answer. **Use suggested details** fills in missing dates, trip length and party size for review. The defaults are a week from today, three days and one traveler when no group is specified.
-- **Add bookings first** opens the Organizer before generating activities. Add reservations or review Gmail suggestions, then choose **Plan open days**. The planner leaves existing itineraries alone and continues past days with no room for another stop.
-- **Plan this day** fills an empty day around timed bookings. Use the trip’s time zone for both ends of a flight, including the arrival date for overnight trips. A date without a time stays visible and leaves the schedule open. Hotel check-in and check-out reserve separate time slots.
+- **Add bookings first** opens the Organizer before generating activities. Add reservations manually or review a Gmail message, pasted confirmation, PDF or screenshot. Then choose **Plan open days**. The planner leaves existing itineraries alone and continues past days with no room for another stop.
+- **Plan this day** fills an empty day around timed bookings. For manual flights, enter both times in the trip’s time zone and include the arrival date. Imported flight legs use local airport clocks. A date without a time stays visible and leaves the schedule open. Hotel check-in and check-out reserve separate time slots.
 - **Add to Day** saves a place and schedules a flexible one-hour visit in one step. Repeating the action preserves an existing visit on that date. Use the activity editor for a second visit. On phones the previous and next day buttons stay in reach while scrolling the itinerary.
 
-Automatic plans leave 15 minutes around timed bookings. Between newly generated stops they estimate travel from straight-line distance at 30 km/h, rounded up to five minutes with a 15-minute minimum. Without coordinates they use 15 minutes. Allow extra time for traffic, airport procedures and transfers.
+Automatic plans leave 15 minutes around timed bookings other than flights. For flights they allow two hours for check-in and an hour each way for airport transfers. Between newly generated stops they estimate travel from straight-line distance at 30 km/h, rounded up to five minutes with a 15-minute minimum. Without coordinates they use 15 minutes. Allow extra time for traffic, airport procedures and transfers.
 
 After setting up the [isolated test database and browsers](TESTING.md#reproduce-the-regression), run the planning and booking checks locally. The tests use synthetic travelers, messages and place results, and verify saved data through the Go API and PostgreSQL.
 
@@ -86,7 +86,7 @@ After setting up the [isolated test database and browsers](TESTING.md#reproduce-
 # 04c9977 · Chromium, Firefox and WebKit · 111 passed (2.7m)
 ```
 
-In the [booking-first test](frontend/tests/ease.spec.ts), the seven-day trip kept its $3,000 budget and 10:00–11:30 lunch. Day one’s visits started at 09:00 and 11:45. The [overnight flight test](frontend/tests/reservation-schedule.spec.ts) left two travel days free of new activities, then planned the first visit 15 minutes after landing.
+In the [booking-first test](frontend/tests/ease.spec.ts), the seven-day trip kept its $3,000 budget and 10:00–11:30 lunch. Day one’s visits started at 09:00 and 11:45. The [overnight flight test](frontend/tests/reservation-schedule.spec.ts) left two travel days free of new activities, then planned the first visit at 11:30 after a 10:30 landing.
 
 ## Repository guide
 
@@ -175,9 +175,19 @@ after requests=100 failed=0 p95_ms=4.96
 total=400 failed=0
 ```
 
+### Bookings and trip costs
+
+In **Overview** or **Organizer**, choose **Paste or upload** to review a confirmation without signing in to Gmail. Paste the text or select a PDF, PNG or JPEG. PDF.js reads embedded text and Tesseract reads screenshots and scanned pages in the browser. The build copies decoder files from npm packages to the same origin. The file limit is 10 MiB and the PDF limit is 10 pages. OCR uses English. The parser also recognizes selected Spanish, French and German labels and month names in text. Ambiguous numeric dates need review.
+
+Choose individual reservations before saving. Waypoint can separate confirmations with distinct locators or headings and group multiple legs of one flight booking. A matching destination, airport or date can suggest an owned trip. When one booking is selected, you can choose the suggested trip instead of the open one. Ties have no recommendation.
+
+In **Organizer**, search by passenger, reference, provider, date or airport and filter by booking type or cancellation. Use **Move** to transfer a booking between trips you own. **Edit → Departure and arrival** lets you review passengers for each flight. A manual flight uses one passenger list.
+
+When Waypoint finds a total, **Add to budget** offers to record it as an expense. Review the amount in USD and optionally split it evenly by name. Extra pennies go to the first names in order. Foreign amounts require a USD amount from you. A linked booking can be charged once per trip. Review a matching unlinked expense before adding another. Moving or removing a booking keeps any expense in the original budget and removes its booking link. A cancellation leaves the charge in place for refund review.
+
 ### Optional Gmail booking import
 
-See the [booking audit](BOOKING_AUDIT.md) for synthetic provider results, clock checks and remaining limitations. To correct a saved reservation, open **Organizer → Edit**. Removing a reservation requires confirmation and only changes Waypoint. The organizer has a 2 MiB limit including generated fields.
+See the [original booking audit](BOOKING_AUDIT.md) for the baseline and [current checks](TESTING.md#reservation-regression) for the follow-up. To correct a saved reservation, open **Organizer → Edit**. Removing a reservation requires confirmation and only changes Waypoint. The organizer has a 2 MiB limit including generated fields.
 
 1. Enable the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) in your Google Cloud project. Configure the OAuth consent screen for `https://www.googleapis.com/auth/gmail.readonly` and add your account as a test user during testing.
 2. Create a **Web application** OAuth client. Add `http://localhost:3000` as an authorized JavaScript origin, plus the exact HTTPS origin for any hosted deployment.
@@ -194,9 +204,9 @@ The [Google browser token flow](https://developers.google.com/identity/oauth2/we
 
 #### Reviewing a flight
 
-Waypoint reads [structured flight reservations](https://developers.google.com/workspace/gmail/markup/reference/flight-reservation) and common English itineraries from the message body. Each leg can include the airports, carrier, flight number, cabin, seat, and local departure and arrival dates and times. A matching confirmation code can combine outbound and return receipts. A boarding pass without a code can match by airport pair, flight number and departure date. Different known references stay separate.
+Waypoint reads [structured flight reservations](https://developers.google.com/workspace/gmail/markup/reference/flight-reservation) and common English itineraries from the message body. Each leg can include the airports, carrier, flight number, cabin, seat, and local departure and arrival dates and times. A matching confirmation code can combine outbound and return receipts. A boarding pass without a code can match by airport pair, flight number and departure date when known passenger names are compatible. Different known references stay separate.
 
-The importer recognizes specific timetable formats from Air Premia, Chase Travel, Trip.com and Priceline. It can also group Korean-language e-ticket notices from Air Seoul by reference. If the schedule appears only in an attachment, check the original ticket in Gmail. A separate cancellation notice can leave an older confirmation in search results.
+The importer recognizes specific timetable formats from Air Premia, Chase Travel, Trip.com and Priceline. It can also group Korean-language e-ticket notices from Air Seoul by reference. If the schedule appears only in an attachment, download the ticket and use **Paste or upload**.
 
 Booking cards use locally stored logos for supported providers. If a travel agency issued a ticket, the preview shows the agency alongside the airline. Unknown providers get a category icon. No image URLs from the email are loaded.
 
@@ -204,7 +214,13 @@ Booking cards use locally stored logos for supported providers. If a travel agen
 2. Select the reservation. Use **Edit details → Departure and arrival** to correct the local dates or times, then **Import selected**. If the email lacks a recognizable route, you may see a basic flight reservation instead. Attachments are skipped.
 3. Open **View details** in Overview or Organizer to see the legs and copy the confirmation code. **Manage flight** opens the airline’s lookup page for supported single-carrier itineraries (United, American, Delta, Southwest, Alaska and JetBlue). The link contains no passenger information or booking code.
 
-The itinerary lists takeoffs and landings by airport date and shows intervening dates in transit. Automatic planning leaves airport-local segments out of the trip-clock schedule. When the airport matches the main destination, a warning counts activities starting before landing or ending after takeoff. Check the itinerary yourself, especially for connections, overnight flights and transfers. Refresh can fill missing details. It does not track schedule changes, rebook or cancel flights.
+The itinerary displays each airport’s local date and time. Go converts flights to the trip clock before planning. It uses an explicit UTC offset first, then the [airport time zone directory](backend/internal/domain/airport_zones.LICENSE). A repeated hour uses the wider interval if the offset is missing. Unknown airports and nonexistent local times trigger a review message when a flight is listed. A known endpoint still protects part of the day. Check incomplete flights before planning.
+
+For a matching airport city or code, the arrival day stays clear until landing plus an hour and the departure day stays clear from three hours before takeoff. If the destination is a region or a manual flight has no airport, first-day arrivals and last-day departures use those rules. Other flights reserve the elapsed journey and buffers. Same-ticket connections of up to 12 hours at the same intermediate airport are blocked. These estimates have no traffic or live carrier data.
+
+Run another search or paste a notice to review changes. An explicit cancellation or schedule change with a unique matching type and code can update an existing reservation after approval. Check ambiguous notices and multi-leg cancellations with the provider. **Refresh from Gmail** fills missing details. It does not continuously monitor the inbox, rebook or cancel anything with a provider.
+
+If an existing activity overlaps a flight, the **Trip planner** suggests a free time between 08:00 and 21:00 in the trip time zone or recommends another day. The editor lets you review the suggestion before saving. The API checks reservations again on save. When a hotel appointment overlaps a flight or transfer, Waypoint suggests arranging a different check-in or checkout with the property. Cancelled bookings stop blocking the schedule.
 
 #### Search and privacy
 
@@ -214,7 +230,7 @@ Waypoint retries a request twice with [backoff](https://developers.google.com/wo
 
 A dated check-in and checkout can identify a stay even when the subject is generic. The [stay directory](frontend/lib/stay-sites.ts) maps 269 domains to names from the December 2026 Waypoint Stay Booking Directory. These are matching hints. A portal such as Chase Travel can send several kinds of mail, so a stay needs lodging evidence such as check-in and checkout fields. Missing details, unusual sender domains and generic subjects can cause missed matches. Sender matches do not verify a reservation or authorize links in emails.
 
-Review the suggestions and choose **Import selected**. Editing is optional. Waypoint recognizes ISO dates and English month names with a year. For a range like Nov 20–22 it may suggest a year based on the message timestamp. Check the estimated year before saving. You can also save a booking without a date. The organizer stores the approved fields, including any identified provider, and a hash of the message ID. Email bodies stay in the browser. Attachments and automatic booking updates are outside the import.
+Review the suggestions and choose **Import selected**. Editing is optional. Waypoint recognizes ISO dates and English month names with a year. For a range like Nov 20–22 it may suggest a year based on the message timestamp. Check the estimated year before saving. You can also save a booking without a date. The organizer stores the approved fields, including any identified provider, and a hash of the message ID. Email bodies stay in the browser. Gmail attachments are skipped. You can choose the file directly in **Paste or upload**.
 
 Within a trip, Waypoint groups matching message IDs and confirmations with the same type and normalized reference. If a code is missing, it compares the type, subject and date or stay range, keeping different known providers separate. A second confirmation may supply missing details. Review requests are skipped.
 
