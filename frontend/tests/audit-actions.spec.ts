@@ -108,6 +108,11 @@ test("all six supported carrier actions open only their lookup page and mixed ca
   expect(result.status()).toBe(200);
   const saved: Organizer = await read(page, endpoint);
   await login(page, endpoint);
+  // Wait for the Organizer read before leaving the page. WebKit can report
+  // an interrupted initial fetch as an access error during navigation.
+  await expect(
+    page.getByRole("region", { name: "Reservations" }).getByRole("article"),
+  ).toHaveCount(saved.reservations.length);
   for (const [index, booking] of saved.reservations.entries()) {
     await page.goto(path + "/bookings/" + booking.id);
     const card = page.getByRole("article");
